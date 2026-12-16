@@ -1,0 +1,166 @@
+<script lang="ts">
+	import { editor } from '@/core/editor.svelte.ts';
+	import { boundsOf, boundsOfMany, r2 } from '@/core/geometry.ts';
+	import type { ShapeType } from '@/core/types.ts';
+	import Btn from './ui/Btn.svelte';
+	import Row from './ui/Row.svelte';
+
+	const ss = $derived(editor.selShapes);
+	const one = $derived(ss.length === 1 ? ss[0] : null);
+	const multi = $derived(ss.length > 1);
+	const s = $derived(ss[0] ?? editor.style);
+	const GEO: Partial<Record<ShapeType, string[]>> = {
+		rect: ['x', 'y', 'w', 'h'],
+		ellipse: ['x', 'y', 'w', 'h'],
+		line: ['x1', 'y1', 'x2', 'y2'],
+		path: ['x', 'y', 'w', 'h']
+	};
+	const G = $derived(one ? (GEO[one.type] ?? null) : null);
+	// Paths store a `d` string, not x/y/w/h, so report their bounding box instead.
+	const pathBox = $derived(one && one.type === 'path' ? boundsOf(one) : null);
+	// Combined outer dimension of a multi-selection.
+	const combo = $derived(multi ? boundsOfMany(ss) : null);
+	const geoVal = (k: string) => {
+		if (pathBox) return +(pathBox as unknown as Record<string, number>)[k] || 0;
+		return +((one as unknown as Record<string, number>)[k] ?? 0) || 0;
+	};
+	const vals = $derived(editor.radVals());
+	const same = $derived(vals.every((v) => r2(v) === r2(vals[0])));
+	const rots = $derived(ss.map((x) => r2(x.rot ?? 0)));
+	// Display rotation as a fixed `00.0` style (always one decimal, zero-padded).
+	const rotFmt = (v: number) => {
+		const sign = v < 0 ? '-' : '';
+		return sign + Math.abs(v).toFixed(1).padStart(4, '0');
+	};
+	const sameRot = $derived(rots.length > 0 && rots.every((v) => v === rots[0]));
+	const isCustom = (v: string) => v !== 'none' && v !== 'currentColor';
+	const colorOf = (v: string) => (isCustom(v) && /^#[0-9a-f]{6}$/i.test(v) ? v : '#5b3df5');
+</script>
+
+{#snippet paint(k: string, label: string, value: string)}
+	<div class="my-1 flex items-center gap-1.5">
+		<span class="w-16 shrink-0 text-mut">{label}</span>
+		<select
+			class="w-0 flex-1"
+			value={isCustom(value) ? 'custom' : value}
+			onchange={(e) => {
+				const v = e.currentTarget.value;
+				editor.setProp(k, v === 'custom' ? colorOf(value) : v);
+			}}
+		>
+			<option value="none">None</option>
+			<option value="currentColor">Icon color</option>
+			<option value="custom">Custom</option>
+		</select>
+		<input
+			type="color"
+			aria-label={`${label} color`}
+			value={colorOf(value)}
+			onchange={(e) => editor.setProp(k, e.currentTarget.value)}
+		/>
+	</div>
+{/snippet}
+
+{#snippet num(k: string, label: string, value: number, st = 0.5, disabled = false)}
+	<Row {label}>
+		<input
+			type="number"
+			class="w-0 flex-1"
+			value={r2(value)}
+			step={st}
+			disabled={disabled}
+			onchange={(e) => editor.setProp(k, parseFloat(e.currentTarget.value) || 0)}
+		/>
+	</Row>
+{/snippet}
+
+{#snippet selRow(k: string, label: string, opts: string[], value: string)}
+	<Row {label}>
+		<select
+			class="w-0 flex-1"
+			value={value}
+			onchange={(e) => editor.setProp(k, e.currentTarget.value)}
+		>
+			{#each opts as o (o)}
+				<option value={o}>{o}</option>
+			{/each}
+		</select>
+	</Row>
+{/snippet}
+
+{#if editor.edit}
+	<div class="mb-1.5 flex flex-wrap gap-1">
+		<Btn id="edone" small onclick={() => (editor.edit = null)}>Done</Btn>
+		<Btn id="epdel" small onclick={() => editor.delPt()}>Delete point</Btn>
+		<Btn id="eclose" small onclick={() => editor.toggleClose()}>Close / open</Btn>
+	</div>
+{/if}
+
+<h3 class="mb-1.5 mt-3.5 text-[13px] font-bold first:mt-0">
+	{ss.length ? (ss.length > 1 ? `${ss.length} shapes` : one!.type) : 'Default style'}
+</h3>
+
+{@render paint('fill', 'Fill', s.fill)}
+{@render paint('stroke', 'Stroke', s.stroke)}
+{@render num('sw', 'Weight', s.sw, 0.25)}
+{@render selRow('cap', 'Ends', ['round', 'butt', 'square'], s.cap)}
+
+{#if ss.length}
+	<Row label="Rotate">
+		<input
+			aria-label="Rotation in degrees"
+			title="Degrees clockwise — [ and ] rotate by 15°, with Shift by 90°"
+			type="text"
+			class="w-0 flex-1"
+			placeholder="Mixed"
+			value={sameRot ? rotFmt(rots[0]) : ''}
+			onchange={(e) => {
+				if (e.currentTarget.value !== '')
+					editor.setRot(parseFloat(e.currentTarget.value) || 0);
+			}}
+		/>
+	</Row>
+	{#if !vals.length}
+		<Row label="Radius">
+			<input disabled placeholder="n/a" title="No corners can be rounded here" />
+		</Row>
+	{:else}
+		<Row label="Radius">
+			<input
+				type="number"
+				class="w-0 flex-1"
+				min="0"
+				step=".5"
+				placeholder="Mixed"
+				value={same ? r2(vals[0]) : ''}
+				onchange={(e) => {
+					if (e.currentTarget.value !== '')
+						editor.applyRadius(Math.max(0, parseFloat(e.currentTarget.value) || 0));
+				}}
+			/>
+		</Row>
+		<p class="my-1 text-mut">
+			{editor.edit && editor.edit.pi != null
+				? 'Applies to the selected point.'
+				: 'Applies to every corner.'}
+		</p>
+	{/if}
+{/if}
+
+{#if one && one.type === 'path'}
+	{@render selRow('fr', 'Fill rule', ['nonzero', 'evenodd'], one.fr)}
+{/if}
+
+{#if G || combo}
+	{#if one && G}
+		{#each G as k (k)}
+			{@render num(k, k, geoVal(k), 0.5, one.type === 'path')}
+		{/each}
+	{:else if combo}
+		<Row label="Bounds">
+			<span class="w-0 flex-1 text-mut text-sm"
+				>x {r2(combo.x)}&nbsp; y {r2(combo.y)}&nbsp; w {r2(combo.w)}&nbsp; h {r2(combo.h)}</span
+			>
+		</Row>
+	{/if}
+{/if}

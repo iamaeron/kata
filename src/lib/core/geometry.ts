@@ -1,0 +1,507 @@
+import type { Box, Corner, Icon, Seg, Shape, Style, SubPath, Variant } from './types';
+
+export const r2 = (n: number) => +(+n).toFixed(2);
+export const uid = () => Math.random().toString(36).slice(2, 8);
+export const esc = (s: unknown) =>
+	String(s).replace(
+		/[&<>"']/g,
+		(c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]!
+	);
+export const slug = (s: unknown) =>
+	String(s)
+		.toLowerCase()
+		.replace(/[^a-z0-9]+/g, '-')
+		.replace(/^-|-$/g, '') || 'icon';
+export const ST = (): Style => ({ fill: 'none', stroke: 'currentColor', sw: 2, cap: 'round' });
+export const mk = (type: Shape['type'], g: Partial<Shape>, st: Style): Shape => ({
+	id: uid(),
+	type,
+	...g,
+	...st,
+	fr: 'nonzero'
+});
+export const cloneShapes = (a: Shape[]) => a.map((s) => ({ ...s, id: uid() }));
+
+export type ElMode = 'plain' | 'ed' | 'hit';
+
+export function shapeAttrs(s: Shape, mode: ElMode = 'plain'): Record<string, string | number> {
+	let g: Record<string, string | number>;
+	if (s.type === 'rect')
+		g = {
+			x: r2(s.x!),
+			y: r2(s.y!),
+			width: r2(s.w!),
+			height: r2(s.h!),
+			rx: r2(Math.min(s.rx || 0, s.w! / 2, s.h! / 2))
+		};
+	else if (s.type === 'ellipse')
+		g = {
+			cx: r2(s.x! + s.w! / 2),
+			cy: r2(s.y! + s.h! / 2),
+			rx: r2(s.w! / 2),
+			ry: r2(s.h! / 2)
+		};
+	else if (s.type === 'line')
+		g = { x1: r2(s.x1!), y1: r2(s.y1!), x2: r2(s.x2!), y2: r2(s.y2!) };
+	else g = { d: pd(s) };
+
+	const rot = rotOf(s);
+	if (rot) {
+		const c = centerOf(s);
+		g.transform = `rotate(${rot} ${r2(c[0])} ${r2(c[1])})`;
+	}
+
+	if (mode === 'hit')
+		return {
+			...g,
+			fill: 'none',
+			stroke: 'rgba(0,0,0,0)',
+			'stroke-width': Math.max(s.sw, 1.4),
+			'pointer-events': 'stroke',
+			'data-id': s.id
+		};
+
+	const out: Record<string, string | number> = {
+		...g,
+		fill: s.fill,
+		stroke: s.stroke,
+		'stroke-width': r2(s.sw),
+		'stroke-linecap': s.cap,
+		'stroke-linejoin': s.cap === 'round' ? 'round' : 'miter'
+	};
+	if (s.fr === 'evenodd') out['fill-rule'] = 'evenodd';
+	if (mode === 'ed') {
+		out.class = 'sh';
+		out['data-id'] = s.id;
+	}
+	return out;
+}
+
+export function el(s: Shape, mode?: ElMode): string {
+	const a = shapeAttrs(s, mode);
+	const attrs = Object.entries(a)
+		.map(([k, v]) => `${k}="${v}"`)
+		.join(' ');
+	const tag = s.type === 'path' ? 'path' : s.type;
+	return `<${tag} ${attrs}/>`;
+}
+
+export const svgOf = (v: Variant, n: number) =>
+	`<svg xmlns="http://www.w3.org/2000/svg" width="${n}" height="${n}" viewBox="0 0 24 24" fill="none">\n  ${v.shapes
+		.map((s) => el(s))
+		.join('\n  ')}\n</svg>`;
+
+const TSX_ATTR: Record<string, string> = {
+	'stroke-width': 'strokeWidth',
+	'stroke-linecap': 'strokeLineCap',
+	'stroke-linejoin': 'strokeLineJoin',
+	'fill-rule': 'fillRule'
+};
+
+/** CamelCase an SVG attribute name for JSX (keeps plain names as-is). */
+export function tsxAttr(k: string): string {
+	return TSX_ATTR[k] ?? k.replace(/-([a-z])/g, (_, c) => c.toUpperCase());
+}
+
+/** React component TSX rendering the variant as an inline SVG icon. */
+export function tsxOf(v: Variant, n: number): string {
+	const raw = slug(v.name) || 'Icon';
+	const ident = raw
+		.charAt(0)
+		.toUpperCase()
+		.concat(raw.slice(1).replace(/[^a-zA-Z0-9]/g, ''));
+	const shapes = v.shapes
+		.map((s) => {
+			const a = shapeAttrs(s, 'plain');
+			const props = Object.entries(a)
+				.map(([k, v]) => {
+					const key = tsxAttr(k);
+					const val = typeof v === 'number' ? v : JSON.stringify(v);
+					return `${key}={${val}}`;
+				})
+				.join(' ');
+			const tag = s.type === 'path' ? 'path' : s.type;
+			return `    <${tag} ${props} />`;
+		})
+		.join('\n');
+	return `import type { SVGProps } from 'react';\n\nexport const ${ident} = (props: SVGProps<SVGSVGElement>) => (\n  <svg\n    xmlns="http://www.w3.org/2000/svg"\n    viewBox="0 0 24 24"\n    fill="none"\n    width="${n}"\n    height="${n}"\n    {...props}\n  >\n${shapes}\n  </svg>\n);`;
+}
+
+export function sprite(list: Icon[]) {
+	return (
+		`<svg xmlns="http://www.w3.org/2000/svg" style="display:none">\n` +
+		list
+			.flatMap((i) =>
+				i.variants.map(
+					(v) =>
+						`<symbol id="${slug(i.name)}-${slug(v.name)}" viewBox="0 0 24 24" fill="none">${v.shapes
+							.map((s) => el(s))
+							.join('')}</symbol>`
+				)
+			)
+			.join('\n') +
+		`\n</svg>`
+	);
+}
+
+function localD(s: Shape): string {
+	if (s.type === 'path') return pd(s);
+	if (s.type === 'line') return `M ${r2(s.x1!)} ${r2(s.y1!)} L ${r2(s.x2!)} ${r2(s.y2!)}`;
+	if (s.type === 'ellipse') {
+		const rx = s.w! / 2,
+			ry = s.h! / 2,
+			cy = s.y! + ry;
+		return `M ${r2(s.x!)} ${r2(cy)} A ${r2(rx)} ${r2(ry)} 0 1 0 ${r2(s.x! + s.w!)} ${r2(cy)} A ${r2(rx)} ${r2(ry)} 0 1 0 ${r2(s.x!)} ${r2(cy)} Z`;
+	}
+	const { x, y, w, h } = s as Required<Pick<Shape, 'x' | 'y' | 'w' | 'h'>>;
+	const q = Math.min(s.rx || 0, w / 2, h / 2);
+	if (!q)
+		return `M ${r2(x)} ${r2(y)} L ${r2(x + w)} ${r2(y)} L ${r2(x + w)} ${r2(y + h)} L ${r2(x)} ${r2(y + h)} Z`;
+	const A = (a: number, b: number) => `A ${r2(q)} ${r2(q)} 0 0 1 ${r2(a)} ${r2(b)}`;
+	return `M ${r2(x + q)} ${r2(y)} L ${r2(x + w - q)} ${r2(y)} ${A(x + w, y + q)} L ${r2(x + w)} ${r2(y + h - q)} ${A(x + w - q, y + h)} L ${r2(x + q)} ${r2(y + h)} ${A(x, y + h - q)} L ${r2(x)} ${r2(y + q)} ${A(x + q, y)} Z`;
+}
+
+/** Path data with the shape's rotation baked in (used for flatten / point editing). */
+export function toD(s: Shape): string {
+	const d = localD(s);
+	const rot = rotOf(s);
+	return rot ? rotateD(d, centerOf(s), rot) : d;
+}
+
+export function shift(d: string, dx: number, dy: number) {
+	return d
+		.replace(/([MLAZ])([^MLAZ]*)/g, (_m, c: string, a: string) => {
+			if (c === 'Z') return 'Z';
+			const n = a.trim().split(/[\s,]+/).map(Number);
+			if (c === 'A') for (let i = 0; i + 6 < n.length; i += 7) {
+				n[i + 5] += dx;
+				n[i + 6] += dy;
+			}
+			else for (let i = 0; i < n.length; i += 2) {
+				n[i] += dx;
+				n[i + 1] += dy;
+			}
+			return c + ' ' + n.map(r2).join(' ') + ' ';
+		})
+		.replace(/ +/g, ' ')
+		.replace(/ Z/g, ' Z')
+		.trim();
+}
+
+export function moved(o: Shape, dx: number, dy: number): Shape {
+	const s = { ...o };
+	if (s.type === 'path') s.d = shift(o.d!, dx, dy);
+	else if (s.type === 'line') {
+		s.x1! += dx;
+		s.x2! += dx;
+		s.y1! += dy;
+		s.y2! += dy;
+	} else {
+		s.x! += dx;
+		s.y! += dy;
+	}
+	return s;
+}
+
+export function scaled(
+	o: Shape,
+	bx: number,
+	by: number,
+	sx: number,
+	sy: number,
+	nx: number,
+	ny: number
+): Shape {
+	const s = { ...o };
+	const X = (x: number) => nx + (x - bx) * sx;
+	const Y = (y: number) => ny + (y - by) * sy;
+	if (s.type === 'path')
+		s.d = o
+			.d!.replace(/([MLAZ])([^MLAZ]*)/g, (_m, c: string, a: string) => {
+				if (c === 'Z') return 'Z';
+				const n = a.trim().split(/[\s,]+/).map(Number);
+				if (c === 'A')
+					for (let i = 0; i + 6 < n.length; i += 7) {
+						n[i] *= sx;
+						n[i + 1] *= sy;
+						n[i + 5] = X(n[i + 5]);
+						n[i + 6] = Y(n[i + 6]);
+					}
+				else
+					for (let i = 0; i < n.length; i += 2) {
+						n[i] = X(n[i]);
+						n[i + 1] = Y(n[i + 1]);
+					}
+				return c + ' ' + n.map(r2).join(' ') + ' ';
+			})
+			.trim();
+	else if (s.type === 'line') {
+		s.x1 = X(o.x1!);
+		s.x2 = X(o.x2!);
+		s.y1 = Y(o.y1!);
+		s.y2 = Y(o.y2!);
+	} else {
+		s.x = X(o.x!);
+		s.y = Y(o.y!);
+		s.w = o.w! * sx;
+		s.h = o.h! * sy;
+	}
+	return s;
+}
+
+const RAD = Math.PI / 180;
+
+export const normDeg = (d: number) => r2(((d % 360) + 360) % 360);
+
+export function rotPt(p: number[], c: number[], deg: number): number[] {
+	if (!deg) return [p[0], p[1]];
+	const rad = deg * RAD,
+		cos = Math.cos(rad),
+		sin = Math.sin(rad),
+		dx = p[0] - c[0],
+		dy = p[1] - c[1];
+	return [c[0] + dx * cos - dy * sin, c[1] + dx * sin + dy * cos];
+}
+
+export const rotOf = (s: Shape) => normDeg(s.rot || 0);
+
+/** Center of the shape's unrotated geometry; also the rotation pivot. */
+export function centerOf(s: Shape): number[] {
+	if (s.type === 'line') return [r2((s.x1! + s.x2!) / 2), r2((s.y1! + s.y2!) / 2)];
+	if (s.type === 'path') {
+		const b = boundsOf(s);
+		return [r2(b.x + b.w / 2), r2(b.y + b.h / 2)];
+	}
+	return [r2(s.x! + s.w! / 2), r2(s.y! + s.h! / 2)];
+}
+
+export function boundsOf(s: Shape): Box {
+	if (s.type === 'line')
+		return {
+			x: Math.min(s.x1!, s.x2!),
+			y: Math.min(s.y1!, s.y2!),
+			w: Math.abs(s.x2! - s.x1!),
+			h: Math.abs(s.y2! - s.y1!)
+		};
+	if (s.type === 'path') {
+		const pts = parseD(pd(s)).flatMap((g) => (g.p ? [g.p] : []));
+		if (!pts.length) return { x: 0, y: 0, w: 0, h: 0 };
+		const xs = pts.map((p) => p[0]),
+			ys = pts.map((p) => p[1]);
+		const x = Math.min(...xs),
+			y = Math.min(...ys);
+		return { x, y, w: Math.max(...xs) - x, h: Math.max(...ys) - y };
+	}
+	return { x: s.x!, y: s.y!, w: s.w!, h: s.h! };
+}
+
+/** Combined axis-aligned bounds of several shapes, rotation included. */
+export function boundsOfMany(ss: Shape[]): Box | null {
+	let x1 = 1e9,
+		y1 = 1e9,
+		x2 = -1e9,
+		y2 = -1e9;
+	ss.forEach((s) => {
+		const b = rotBounds(s);
+		x1 = Math.min(x1, b.x);
+		y1 = Math.min(y1, b.y);
+		x2 = Math.max(x2, b.x + b.w);
+		y2 = Math.max(y2, b.y + b.h);
+	});
+	return x1 < 1e9 ? { x: r2(x1), y: r2(y1), w: r2(x2 - x1), h: r2(y2 - y1) } : null;
+}
+
+/** Axis-aligned bounds after the shape's rotation is applied. */
+export function rotBounds(s: Shape): Box {
+	const b = boundsOf(s);
+	const rot = rotOf(s);
+	if (!rot) return b;
+	const c = centerOf(s);
+	const pts = [
+		[b.x, b.y],
+		[b.x + b.w, b.y],
+		[b.x, b.y + b.h],
+		[b.x + b.w, b.y + b.h]
+	].map((p) => rotPt(p, c, rot));
+	const xs = pts.map((p) => p[0]),
+		ys = pts.map((p) => p[1]);
+	const x = Math.min(...xs),
+		y = Math.min(...ys);
+	return { x, y, w: Math.max(...xs) - x, h: Math.max(...ys) - y };
+}
+
+export function rotateD(d: string, c: number[], deg: number): string {
+	if (!deg) return d;
+	return fmtD(
+		parseD(d).map((g) => {
+			if (g.c === 'Z') return g;
+			const p = rotPt(g.p!, c, deg);
+			if (g.c === 'A')
+				return { ...g, a: [g.a![0], g.a![1], r2(+(g.a![2] || 0) + deg), g.a![3], g.a![4]], p };
+			return { ...g, p };
+		})
+	);
+}
+
+/** Rotate a shape by `deg`; with no pivot it spins about its own center. */
+export function rotated(s: Shape, deg: number, pivot?: number[]): Shape {
+	if (!deg) return s;
+	const c = centerOf(s);
+	let o: Shape = { ...s, rot: normDeg(rotOf(s) + deg) };
+	if (pivot) {
+		const q = rotPt(c, pivot, deg);
+		const dx = r2(q[0] - c[0]),
+			dy = r2(q[1] - c[1]);
+		if (dx || dy) o = moved(o, dx, dy);
+	}
+	return o;
+}
+
+export function parseD(d: string): Seg[] {
+	const out: Seg[] = [];
+	d.replace(/([MLAZ])([^MLAZ]*)/g, (_m, c: string, a: string) => {
+		if (c === 'Z') {
+			out.push({ c: 'Z' });
+			return '';
+		}
+		const n = a.trim().split(/[\s,]+/).map(Number);
+		if (c === 'A')
+			for (let i = 0; i + 6 < n.length; i += 7)
+				out.push({ c: 'A', a: n.slice(i, i + 5), p: [n[i + 5], n[i + 6]] });
+		else
+			for (let i = 0; i + 1 < n.length; i += 2)
+				out.push({ c: i ? 'L' : (c as 'M' | 'L'), p: [n[i], n[i + 1]] });
+		return '';
+	});
+	return out;
+}
+
+export const fmtD = (a: Seg[]) =>
+	a
+		.map((s) =>
+			s.c === 'Z'
+				? 'Z'
+				: s.c === 'A'
+					? `A ${s.a!.map(r2).join(' ')} ${r2(s.p![0])} ${r2(s.p![1])}`
+					: `${s.c} ${r2(s.p![0])} ${r2(s.p![1])}`
+		)
+		.join(' ');
+
+export const shiftRad = (r: Record<number, number> | undefined, i: number, d: number) => {
+	const o: Record<number, number> = {};
+	Object.entries(r || {}).forEach(([key, val]) => {
+		const k = +key;
+		if (d > 0) o[k >= i ? k + 1 : k] = val;
+		else if (k !== i) o[k > i ? k - 1 : k] = val;
+	});
+	return o;
+};
+
+export function geom(a: Seg[]): SubPath[] {
+	const subs: SubPath[] = [];
+	let cur: SubPath | null = null;
+	a.forEach((g, i) => {
+		if (g.c === 'M') {
+			cur = { idx: [i], closed: false };
+			subs.push(cur);
+		} else if (g.c === 'Z') {
+			if (cur) (cur as SubPath).closed = true;
+		} else if (cur) (cur as SubPath).idx.push(i);
+	});
+	return subs;
+}
+
+export function cornerOf(A: number[], P: number[], B: number[]): Omit<Corner, 'i'> | null {
+	const u = [A[0] - P[0], A[1] - P[1]],
+		v = [B[0] - P[0], B[1] - P[1]],
+		lu = Math.hypot(u[0], u[1]),
+		lv = Math.hypot(v[0], v[1]);
+	if (lu < 1e-6 || lv < 1e-6) return null;
+	const ux = u[0] / lu,
+		uy = u[1] / lu,
+		vx = v[0] / lv,
+		vy = v[1] / lv,
+		cr = ux * vy - uy * vx,
+		dt = ux * vx + uy * vy;
+	if (Math.abs(cr) < 1e-4) return null;
+	const tn = Math.tan(Math.acos(Math.max(-1, Math.min(1, dt))) / 2);
+	return { ux, uy, vx, vy, cr, tn, max: (Math.min(lu, lv) / 2) * tn };
+}
+
+export function corners(s: Shape): Corner[] {
+	if (s.type !== 'path') return [];
+	const a = parseD(s.d!);
+	if (a.some((g) => g.c === 'A')) return [];
+	const out: Corner[] = [];
+	geom(a).forEach((sb) => {
+		const n = sb.idx.length;
+		if (n < 3) return;
+		sb.idx.forEach((ix, j) => {
+			let pj = j - 1,
+				nj = j + 1;
+			if (sb.closed) {
+				pj = (j + n - 1) % n;
+				nj = (j + 1) % n;
+			} else if (j === 0 || j === n - 1) return;
+			const c = cornerOf(a[sb.idx[pj]].p!, a[ix].p!, a[sb.idx[nj]].p!);
+			if (c) out.push({ i: ix, ...c });
+		});
+	});
+	return out;
+}
+
+export function roundD(s: Shape) {
+	const a = parseD(s.d!),
+		cs: Record<number, Corner> = {},
+		out: Seg[] = [];
+	corners(s).forEach((c) => (cs[c.i] = c));
+	geom(a).forEach((sb) => {
+		const n = sb.idx.length,
+			P = (j: number) => a[sb.idx[j]].p!;
+		const R: ({ t1: number[]; t2: number[]; r: number; sw: number } | null)[] = [];
+		for (let j = 0; j < n; j++) {
+			const ix = sb.idx[j],
+				c = cs[ix],
+				r = c ? Math.min(+(s.rad?.[ix] ?? 0), c.max) : 0;
+			if (r <= 0.001) {
+				R.push(null);
+				continue;
+			}
+			const t = r / c.tn,
+				p = P(j);
+			R.push({
+				t1: [p[0] + c.ux * t, p[1] + c.uy * t],
+				t2: [p[0] + c.vx * t, p[1] + c.vy * t],
+				r,
+				sw: c.cr < 0 ? 1 : 0
+			});
+		}
+		const arc = (q: { r: number; t2: number[]; sw: number }): Seg => ({
+			c: 'A',
+			a: [q.r, q.r, 0, 0, q.sw],
+			p: q.t2
+		});
+		out.push({ c: 'M', p: R[0] ? R[0]!.t2 : P(0) });
+		for (let j = 1; j < n; j++) {
+			if (R[j]) out.push({ c: 'L', p: R[j]!.t1 }, arc(R[j]!));
+			else out.push({ c: 'L', p: P(j) });
+		}
+		if (sb.closed) {
+			if (R[0]) out.push({ c: 'L', p: R[0]!.t1 }, arc(R[0]!));
+			out.push({ c: 'Z' });
+		}
+	});
+	return fmtD(out);
+}
+
+export const pd = (s: Shape) =>
+	s.rad && Object.values(s.rad).some((v) => v > 0) ? roundD(s) : s.d!;
+
+export function radTargets(s: Shape | undefined | null, pi: number | null): number[] | null {
+	if (!s) return null;
+	if (s.type === 'rect') return pi == null && s.w! > 0 && s.h! > 0 ? [0] : null;
+	const l = corners(s)
+		.map((x) => x.i)
+		.filter((i) => pi == null || i === pi);
+	return l.length ? l : null;
+}
