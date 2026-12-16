@@ -7,7 +7,8 @@
 		{ kind: 'copy', label: 'Copy', hint: 'Duplicate the current variant' },
 		{ kind: 'bold', label: 'Bold', hint: 'Thicker strokes' },
 		{ kind: 'light', label: 'Light', hint: 'Thinner strokes' },
-		{ kind: 'filled', label: 'Filled', hint: 'Fill closed shapes' }
+		{ kind: 'filled', label: 'Filled', hint: 'Fill closed shapes' },
+		{ kind: 'duotone', label: 'Duotone', hint: 'Outline plus a secondary tinted fill' }
 	];
 
 	let open = $state(false);
@@ -46,8 +47,7 @@
 			e.preventDefault();
 			const all = items();
 			const i = all.indexOf(document.activeElement as HTMLButtonElement);
-			const n =
-				e.key === 'ArrowDown' ? (i + 1) % all.length : (i - 1 + all.length) % all.length;
+			const n = e.key === 'ArrowDown' ? (i + 1) % all.length : (i - 1 + all.length) % all.length;
 			all[n]?.focus();
 		}
 	}

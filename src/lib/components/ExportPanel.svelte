@@ -28,9 +28,11 @@
 </Row>
 <div class="my-1.5 flex flex-wrap gap-1.5">
 	<Btn id="xsvg" onclick={() => editor.exportSVG()}>Save SVG</Btn>
+	<Btn id="xsvelte" onclick={() => editor.exportSvelte()}>Save Svelte</Btn>
 	<Btn id="xtsx" onclick={() => editor.exportTSX()}>Save TSX</Btn>
 	<Btn id="xpng" onclick={() => editor.exportPNG()}>Save PNG</Btn>
 	<Btn id="copy" onclick={() => editor.copySVG()}>Copy SVG</Btn>
+	<Btn id="copysvelte" onclick={() => editor.copySvelte()}>Copy Svelte</Btn>
 	<Btn id="copytsx" onclick={() => editor.copyTSX()}>Copy TSX</Btn>
 </div>
 <div class="my-1.5 flex flex-wrap gap-1.5">

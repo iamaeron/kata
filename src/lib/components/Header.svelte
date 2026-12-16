@@ -50,6 +50,11 @@ const tools = [
 		title="Merge the selected shapes (or all shapes) into one path"
 		onclick={() => editor.flatten()}>Flatten</Btn
 	>
+	<Btn
+		id="subtract"
+		title="First selected shape is the base; the rest are cut from it"
+		onclick={() => editor.subtract()}>Subtract</Btn
+	>
 	<Btn id="undo" onclick={() => editor.undo()}>Undo</Btn>
 	<Btn id="redo" onclick={() => editor.redo()}>Redo</Btn>
 </header>

@@ -1,6 +1,8 @@
 import { SvelteSet } from 'svelte/reactivity';
 import {
+	boundsOf,
 	centerOf,
+	cloneShape,
 	cloneShapes,
 	fmtD,
 	mk,
@@ -17,11 +19,14 @@ import {
 	slug,
 	sprite,
 	ST,
+	subtractShapes,
+	svelteOf,
 	svgOf,
 	toD,
 	tsxOf,
 	uid
 } from './geometry';
+import { deleteSegment } from './boolean';
 import { seed } from './seed';
 import type { Box, Icon, Shape, Style, Tool, Variant, VariantKind } from './types';
 
@@ -32,6 +37,7 @@ export class Editor {
 	iconId = $state('');
 	variantId = $state('');
 	sel = new SvelteSet<string>();
+	expanded = new SvelteSet<string>();
 	tool = $state<Tool>('select');
 	step = $state(1);
 	keys = $state(true);
@@ -39,7 +45,7 @@ export class Editor {
 	pen = $state<{ pts: number[][] } | null>(null);
 	draft = $state<Shape | null>(null);
 	cursor = $state<number[] | null>(null);
-	edit = $state<{ id: string; pi: number | null } | null>(null);
+	edit = $state<{ id: string; pi: number | null; pis: number[]; seg?: number | null } | null>(null);
 	box = $state<Box | null>(null);
 	message = $state('');
 	size = $state(24);
@@ -48,6 +54,8 @@ export class Editor {
 	undoStack: string[] = [];
 	redoStack: string[] = [];
 	dl: Saver | null = null;
+	clipboard: Shape[] = [];
+	pasteCount = 0;
 
 	constructor() {
 		let loaded: Icon[] | null = null;
@@ -77,11 +85,75 @@ export class Editor {
 	}
 
 	get selShapes(): Shape[] {
-		return this.shapes.filter((s) => this.sel.has(s.id));
+		const out: Shape[] = [];
+		const walk = (list: Shape[]) => {
+			for (const s of list) {
+				if (this.sel.has(s.id)) {
+					out.push(s);
+					continue;
+				}
+				if (s.children) walk(s.children);
+			}
+		};
+		walk(this.shapes);
+		return out;
+	}
+
+	findShape(id: string, list: Shape[] = this.shapes): Shape | undefined {
+		for (const s of list) {
+			if (s.id === id) return s;
+			if (s.children) {
+				const hit = this.findShape(id, s.children);
+				if (hit) return hit;
+			}
+		}
+		return undefined;
+	}
+
+	replaceShape(next: Shape, list: Shape[] = this.shapes): boolean {
+		const i = list.findIndex((s) => s.id === next.id);
+		if (i >= 0) {
+			list[i] = next;
+			return true;
+		}
+		for (const s of list) {
+			if (s.children && this.replaceShape(next, s.children)) return true;
+		}
+		return false;
+	}
+
+	/** Map every selected shape (including children of subtract layers). */
+	mapSelected(fn: (s: Shape) => Shape, list: Shape[] = this.shapes): Shape[] {
+		return list.map((s) => {
+			if (this.sel.has(s.id)) return fn(s);
+			if (s.children) return { ...s, children: this.mapSelected(fn, s.children) };
+			return s;
+		});
+	}
+
+	removeSelected(list: Shape[] = this.shapes): Shape[] {
+		const out: Shape[] = [];
+		for (const s of list) {
+			if (this.sel.has(s.id)) continue;
+			if (s.children) {
+				const kids = this.removeSelected(s.children);
+				if (s.type === 'subtract' && kids.length < 2) {
+					if (kids.length === 1) out.push(kids[0]);
+					continue;
+				}
+				out.push({ ...s, children: kids });
+			} else out.push(s);
+		}
+		return out;
+	}
+
+	toggleExpand(id: string) {
+		if (this.expanded.has(id)) this.expanded.delete(id);
+		else this.expanded.add(id);
 	}
 
 	get editShape(): Shape | undefined {
-		return this.edit ? this.shapes.find((s) => s.id === this.edit!.id) : undefined;
+		return this.edit ? this.findShape(this.edit!.id) : undefined;
 	}
 
 	get code(): string {
@@ -90,6 +162,10 @@ export class Editor {
 
 	get tsx(): string {
 		return tsxOf(this.variant, this.size);
+	}
+
+	get svelte(): string {
+		return svelteOf(this.variant, this.size);
 	}
 
 	msg(t: string) {
@@ -120,7 +196,7 @@ export class Editor {
 		this.icons = JSON.parse(from.pop()!);
 		if (!this.icons.find((i) => i.id === this.iconId)) this.iconId = this.icons[0].id;
 		this.variantId = this.variant.id;
-		const keep = [...this.sel].filter((id) => this.shapes.some((s) => s.id === id));
+		const keep = [...this.sel].filter((id) => !!this.findShape(id));
 		this.setSel(keep);
 		this.validateEdit();
 		this.persist();
@@ -157,11 +233,13 @@ export class Editor {
 		this.iconId = id;
 		this.variantId = this.icon.variants[0].id;
 		this.sel.clear();
+		this.expanded.clear();
 	}
 
 	selectVariant(id: string) {
 		this.variantId = id;
 		this.sel.clear();
+		this.expanded.clear();
 	}
 
 	selectLayer(id: string, shift: boolean) {
@@ -186,9 +264,11 @@ export class Editor {
 		});
 	}
 
-	dupIcon() {
+	dupIcon(id = this.iconId) {
+		const from = this.icons.findIndex((i) => i.id === id);
+		if (from < 0) return;
 		this.mutate(() => {
-			const src = this.icon;
+			const src = this.icons[from];
 			const i: Icon = {
 				id: uid(),
 				name: src.name + '-copy',
@@ -198,24 +278,31 @@ export class Editor {
 					shapes: cloneShapes(v.shapes)
 				}))
 			};
-			this.icons.push(i);
+			this.icons.splice(from + 1, 0, i);
 			this.iconId = i.id;
 			this.variantId = i.variants[0].id;
 			this.sel.clear();
+			this.expanded.clear();
 		});
 	}
 
-	delIcon() {
+	delIcon(id = this.iconId) {
 		if (this.icons.length < 2) {
 			this.msg('Keep at least one icon.');
 			return;
 		}
+		const idx = this.icons.findIndex((i) => i.id === id);
+		if (idx < 0) return;
 		this.mutate(() => {
-			const idx = this.icons.findIndex((i) => i.id === this.iconId);
+			const active = this.iconId === id;
 			this.icons.splice(idx, 1);
-			this.iconId = this.icons[0].id;
-			this.variantId = this.icons[0].variants[0].id;
-			this.sel.clear();
+			if (active) {
+				const next = this.icons[Math.min(idx, this.icons.length - 1)];
+				this.iconId = next.id;
+				this.variantId = next.variants[0].id;
+				this.sel.clear();
+				this.expanded.clear();
+			}
 		});
 	}
 
@@ -223,11 +310,65 @@ export class Editor {
 		this.mutate(() => (this.icon.name = name.trim() || 'icon'));
 	}
 
+	moveIcon(dragId: string, targetId: string, after: boolean) {
+		const from = this.icons.findIndex((i) => i.id === dragId);
+		if (from < 0 || dragId === targetId) return;
+		const to = this.icons.findIndex((i) => i.id === targetId);
+		if (to < 0) return;
+		// Insertion index before removal: dragging down shifts the target left by one.
+		const insert = after ? to + (from < to ? 0 : 1) : to - (from < to ? 1 : 0);
+		if (insert === from) return;
+		this.mutate(() => {
+			const [item] = this.icons.splice(from, 1);
+			this.icons.splice(insert, 0, item);
+		});
+	}
+
+	/** Reorder a layer in the visual (top-to-bottom) list. */
+	moveShape(dragId: string, targetId: string, below: boolean) {
+		const n = this.shapes.length;
+		const from = this.shapes.findIndex((s) => s.id === dragId);
+		const to = this.shapes.findIndex((s) => s.id === targetId);
+		if (from < 0 || to < 0 || dragId === targetId) return;
+		const vf = n - 1 - from;
+		const vt = n - 1 - to;
+		let vi = below ? vt + 1 : vt;
+		if (vf < vi) vi--;
+		vi = Math.max(0, Math.min(n - 1, vi));
+		const arrIdx = n - 1 - vi;
+		if (arrIdx === from) return;
+		this.mutate(() => {
+			const [s] = this.shapes.splice(from, 1);
+			this.shapes.splice(arrIdx, 0, s);
+		});
+	}
+
 	renameVariant(name: string) {
 		this.mutate(() => (this.variant.name = name.trim() || 'Variant'));
 	}
 
 	addVariant(kind: VariantKind) {
+		const duotone = (s: Shape): Shape => {
+			const o: Shape = { ...s };
+			if (s.children) o.children = s.children.map(duotone);
+			if (o.type === 'subtract') {
+				const base = o.children?.[0];
+				if (base) {
+					o.fill = base.fill;
+					o.stroke = base.stroke;
+					o.fillOpacity = base.fillOpacity;
+					o.strokeOpacity = base.strokeOpacity;
+				}
+				return o;
+			}
+			const closed =
+				o.type === 'rect' || o.type === 'ellipse' || (o.type === 'path' && /Z/.test(o.d ?? ''));
+			if (closed && o.stroke !== 'none' && o.sw > 0) {
+				if (o.fill === 'none') o.fill = o.stroke;
+				o.fillOpacity = 0.3;
+			}
+			return o;
+		};
 		this.mutate(() => {
 			const v = this.variant;
 			const n = cloneShapes(v.shapes);
@@ -244,7 +385,7 @@ export class Editor {
 			const nv: Variant = {
 				id: uid(),
 				name: kind === 'copy' ? v.name + ' copy' : kind[0].toUpperCase() + kind.slice(1),
-				shapes: n
+				shapes: kind === 'duotone' ? n.map(duotone) : n
 			};
 			this.icon.variants.push(nv);
 			this.variantId = nv.id;
@@ -269,7 +410,7 @@ export class Editor {
 	delShapes() {
 		if (!this.sel.size) return;
 		this.mutate(() => {
-			this.variant.shapes = this.shapes.filter((s) => !this.sel.has(s.id));
+			this.variant.shapes = this.removeSelected(this.shapes);
 			this.sel.clear();
 		});
 	}
@@ -277,10 +418,31 @@ export class Editor {
 	dupShapes() {
 		if (!this.sel.size) return;
 		this.mutate(() => {
-			const c = this.selShapes.map((s) => ({ ...moved(s, 1, 1), id: uid() }));
+			const c = this.selShapes.map((s) => cloneShape(moved(s, 1, 1)));
 			this.variant.shapes.push(...c);
 			this.setSel(c.map((s) => s.id));
 		});
+	}
+
+	copyShapes() {
+		if (!this.sel.size) return;
+		this.clipboard = JSON.parse(JSON.stringify(this.selShapes));
+		this.pasteCount = 0;
+		this.msg(
+			this.clipboard.length === 1 ? 'Copied 1 shape.' : `Copied ${this.clipboard.length} shapes.`
+		);
+	}
+
+	pasteShapes() {
+		if (!this.clipboard.length) return;
+		this.pasteCount++;
+		const d = this.pasteCount;
+		const c = this.clipboard.map((s) => cloneShape(moved(s, d, d)));
+		this.mutate(() => {
+			this.variant.shapes.push(...c);
+			this.setSel(c.map((s) => s.id));
+		});
+		this.msg(c.length === 1 ? 'Pasted 1 shape.' : `Pasted ${c.length} shapes.`);
 	}
 
 	order(up: boolean) {
@@ -300,7 +462,7 @@ export class Editor {
 
 	flatten() {
 		const all = this.shapes;
-		let t = this.selShapes;
+		let t = all.filter((s) => this.sel.has(s.id));
 		if (t.length < 2) t = all.slice();
 		if (t.length < 2) {
 			this.msg('Flatten needs at least two shapes.');
@@ -329,34 +491,83 @@ export class Editor {
 		this.msg(`Flattened ${t.length} shapes into one path.`);
 	}
 
+	subtract() {
+		// Stack order decides the roles: shapes are painted bottom-to-top, so the
+		// lowest array index among the selection is the back/bottom layer.
+		// That bottom layer is the minuend (the shape that stays); every upper
+		// selected layer is a subtrahend cut out of it.
+		const picked = this.shapes.filter((s) => this.sel.has(s.id));
+		if (picked.length < 2) {
+			this.msg('Select at least two top-level shapes to subtract.');
+			return;
+		}
+		// The bottom-most selected shape is the base/minuend; the rest are cut from it.
+		const base = picked[0];
+		const subs = picked.slice(1);
+		if (!subtractShapes(base, subs)) {
+			this.msg('Subtract left nothing.');
+			return;
+		}
+		this.mutate(() => {
+			const all = this.shapes;
+			const ids = new Set(picked.map((s) => s.id));
+			const baseIdx = all.indexOf(base);
+			const g: Shape = {
+				id: uid(),
+				type: 'subtract',
+				fill: base.fill,
+				stroke: base.stroke,
+				sw: base.sw,
+				cap: base.cap,
+				fr: 'evenodd',
+				rot: 0,
+				children: picked
+			};
+			const out: Shape[] = [];
+			all.forEach((s, i) => {
+				if (!ids.has(s.id)) out.push(s);
+				if (i === baseIdx) out.push(g);
+			});
+			this.variant.shapes = out;
+			this.setSel([g.id]);
+			this.expanded.add(g.id);
+		});
+		this.msg(
+			`Subtracted ${subs.length} ${subs.length === 1 ? 'shape' : 'shapes'} — expand the layer to edit them.`
+		);
+	}
+
 	snapShapes() {
 		const q = this.step || 0.5;
 		const f = (v: number) => r2(Math.round(v / q) * q);
 		const t = this.selShapes.length ? this.selShapes : this.shapes;
 		if (!t.length) return;
-		this.mutate(() =>
-			t.forEach((s) => {
-				if (s.type === 'path') {
-					const a = parseD(s.d!);
-					a.forEach((g) => {
-						if (g.p) g.p = [f(g.p[0]), f(g.p[1])];
-					});
-					s.d = fmtD(a);
-				} else if (s.type === 'line') {
-					s.x1 = f(s.x1!);
-					s.y1 = f(s.y1!);
-					s.x2 = f(s.x2!);
-					s.y2 = f(s.y2!);
-				} else {
-					const x2 = f(s.x! + s.w!),
-						y2 = f(s.y! + s.h!);
-					s.x = f(s.x!);
-					s.y = f(s.y!);
-					s.w = Math.max(q, x2 - s.x!);
-					s.h = Math.max(q, y2 - s.y!);
-				}
-			})
-		);
+		const snap = (s: Shape) => {
+			if (s.type === 'subtract') {
+				s.children?.forEach(snap);
+				return;
+			}
+			if (s.type === 'path') {
+				const a = parseD(s.d!);
+				a.forEach((g) => {
+					if (g.p) g.p = [f(g.p[0]), f(g.p[1])];
+				});
+				s.d = fmtD(a);
+			} else if (s.type === 'line') {
+				s.x1 = f(s.x1!);
+				s.y1 = f(s.y1!);
+				s.x2 = f(s.x2!);
+				s.y2 = f(s.y2!);
+			} else {
+				const x2 = f(s.x! + s.w!),
+					y2 = f(s.y! + s.h!);
+				s.x = f(s.x!);
+				s.y = f(s.y!);
+				s.w = Math.max(q, x2 - s.x!);
+				s.h = Math.max(q, y2 - s.y!);
+			}
+		};
+		this.mutate(() => t.forEach(snap));
 		this.msg('Snapped to the grid.');
 	}
 
@@ -367,7 +578,29 @@ export class Editor {
 			return;
 		}
 		this.mutate(() =>
-			this.selShapes.forEach((s) => ((s as unknown as Record<string, unknown>)[k] = v))
+			this.selShapes.forEach((s) => {
+				if (s.type === 'path' && (k === 'x' || k === 'y' || k === 'w' || k === 'h')) {
+					const b = boundsOf(s);
+					const val = Number(v) || 0;
+					if (k === 'x') {
+						const q = moved(s, val - b.x, 0);
+						s.d = q.d;
+					} else if (k === 'y') {
+						const q = moved(s, 0, val - b.y);
+						s.d = q.d;
+					} else if (k === 'w' && b.w > 1e-6) {
+						const q = scaled(s, b.x, b.y, val / b.w, 1, b.x, b.y);
+						s.d = q.d;
+					} else if (k === 'h' && b.h > 1e-6) {
+						const q = scaled(s, b.x, b.y, 1, val / b.h, b.x, b.y);
+						s.d = q.d;
+					}
+					return;
+				}
+				if (s.type === 'subtract' && ['x', 'y', 'w', 'h', 'x1', 'y1', 'x2', 'y2', 'rx'].includes(k))
+					return;
+				(s as unknown as Record<string, unknown>)[k] = v;
+			})
 		);
 	}
 
@@ -434,19 +667,42 @@ export class Editor {
 		if (!this.sel.size || !deg) return;
 		const p = this.selPivot() ?? undefined;
 		this.mutate(() => {
-			this.variant.shapes = this.shapes.map((s) =>
-				this.sel.has(s.id) ? rotated(s, deg, p) : s
-			);
+			this.variant.shapes = this.mapSelected((s) => rotated(s, deg, p));
 		});
+	}
+
+	nudgeSelection(dx: number, dy: number) {
+		if (!this.sel.size) return;
+		this.mutate(() => {
+			this.variant.shapes = this.mapSelected((s) => moved(s, dx, dy));
+		});
+	}
+
+	deleteShapeById(id: string, list: Shape[] = this.shapes): Shape[] {
+		const out: Shape[] = [];
+		for (const s of list) {
+			if (s.id === id) continue;
+			if (s.children) {
+				const kids = this.deleteShapeById(id, s.children);
+				if (kids.length !== s.children.length) {
+					if (s.type === 'subtract' && kids.length < 2) {
+						if (kids.length === 1) out.push(kids[0]);
+						continue;
+					}
+					out.push({ ...s, children: kids });
+					continue;
+				}
+			}
+			out.push(s);
+		}
+		return out;
 	}
 
 	/** Set an absolute angle on each selected shape, spinning about its own center. */
 	setRot(deg: number) {
 		if (!this.sel.size) return;
 		this.mutate(() => {
-			this.variant.shapes = this.shapes.map((s) =>
-				this.sel.has(s.id) ? rotated(s, normDeg(deg) - rotOf(s)) : s
-			);
+			this.variant.shapes = this.mapSelected((s) => rotated(s, normDeg(deg) - rotOf(s)));
 		});
 	}
 
@@ -470,8 +726,7 @@ export class Editor {
 		const cx = r2((x1 + x2) / 2);
 		const cy = r2((y1 + y2) / 2);
 		this.mutate(() => {
-			this.variant.shapes = this.shapes.map((s) => {
-				if (!this.sel.has(s.id)) return s;
+			this.variant.shapes = this.mapSelected((s) => {
 				const c = centerOf(s);
 				let o: Shape = { ...s };
 				if (h || v) {
@@ -490,8 +745,12 @@ export class Editor {
 
 	/* ---------- points editing ---------- */
 	editPts(id: string) {
-		const s = this.shapes.find((x) => x.id === id);
+		const s = this.findShape(id);
 		if (!s) return;
+		if (s.type === 'subtract') {
+			this.msg('Expand the subtract layer and pick a child shape to edit its points.');
+			return;
+		}
 		this.mutate(() => {
 			if (s.type === 'rect') {
 				const q = Math.min(s.rx || 0, s.w! / 2, s.h! / 2);
@@ -507,28 +766,71 @@ export class Editor {
 			// Rotation is baked into the path data so edit points stay in canvas space.
 			s.rot = 0;
 			this.setSel([id]);
-			this.edit = { id, pi: null };
+			this.edit = { id, pi: null, pis: [], seg: null };
 		});
 		this.msg(
-			'Editing points: drag to move, click a small circle to add one, Delete removes the selected point, Esc finishes.'
+			'Editing points: drag to move, Shift-click to multi-select, click a small circle to add one, click a segment and press Delete to remove it, Esc finishes.'
 		);
 	}
 
 	delPt() {
 		const s = this.editShape;
-		if (!s || this.edit!.pi == null) return;
+		if (!s) return;
+		const selected = new Set(
+			this.edit!.pis?.length ? this.edit!.pis : this.edit!.pi != null ? [this.edit!.pi] : []
+		);
+		if (!selected.size) return;
 		const a = parseD(s.d!);
-		const i = this.edit!.pi;
-		if (a.filter((x) => x.p).length < 3) {
+		const pointCount = a.filter((x) => x.p).length;
+		if (pointCount - selected.size < 2) {
 			this.msg('A path needs at least two points.');
 			return;
 		}
 		this.mutate(() => {
-			const [r] = a.splice(i, 1);
-			if (r.c === 'M' && a[i] && (a[i].c === 'L' || a[i].c === 'A')) a[i] = { ...a[i], c: 'M' };
-			s.rad = shiftRad(s.rad, i, -1);
+			for (const i of [...selected].sort((m, n) => n - m)) {
+				if (!a[i] || !a[i].p) continue;
+				const [r] = a.splice(i, 1);
+				if (r.c === 'M' && a[i] && (a[i].c === 'L' || a[i].c === 'A')) a[i] = { ...a[i], c: 'M' };
+				s.rad = shiftRad(s.rad, i, -1);
+			}
 			s.d = fmtD(a);
 			this.edit!.pi = null;
+			this.edit!.pis = [];
+		});
+	}
+
+	delSeg() {
+		const s = this.editShape;
+		const idx = this.edit?.seg;
+		if (!s || s.type !== 'path' || idx == null || !s.d) return;
+		const a = parseD(s.d);
+		const seg = a[idx];
+		if (!seg || seg.c === 'M') return;
+		const res = deleteSegment(a, idx);
+		if (!res) {
+			this.mutate(() => {
+				this.variant.shapes = this.deleteShapeById(s.id);
+				this.setSel([]);
+				this.edit = null;
+			});
+			this.msg('Removed the path.');
+			return;
+		}
+		this.mutate(() => {
+			if (s.rad) {
+				const nr: Record<number, number> = {};
+				for (const [k, v] of Object.entries(s.rad)) {
+					const nk = res.map.get(+k);
+					if (nk != null) nr[nk] = v;
+				}
+				s.rad = nr;
+			}
+			s.d = fmtD(res.segs);
+			if (this.edit) {
+				this.edit.seg = null;
+				this.edit.pi = null;
+				this.edit.pis = [];
+			}
 		});
 	}
 
@@ -660,6 +962,24 @@ export class Editor {
 			t.remove();
 		}
 		this.msg('Copied TSX code.');
+	}
+
+	async copySvelte() {
+		try {
+			await navigator.clipboard.writeText(this.svelte);
+		} catch {
+			const t = document.createElement('textarea');
+			t.value = this.svelte;
+			document.body.appendChild(t);
+			t.select();
+			document.execCommand('copy');
+			t.remove();
+		}
+		this.msg('Copied Svelte component.');
+	}
+
+	exportSvelte() {
+		return this.saveFile(this.fname('.svelte'), this.svelte);
 	}
 
 	exportTSX() {

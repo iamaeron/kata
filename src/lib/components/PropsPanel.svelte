@@ -38,8 +38,9 @@
 </script>
 
 {#snippet paint(k: string, label: string, value: string)}
-	<div class="my-1 flex items-center gap-1.5">
-		<span class="w-16 shrink-0 text-mut">{label}</span>
+	{@const opacity = k === 'fill' ? (s.fillOpacity ?? 1) : (s.strokeOpacity ?? 1)}
+	<div class="my-1 flex items-center gap-1">
+		<span class="w-14 shrink-0 text-mut">{label}</span>
 		<select
 			class="w-0 flex-1"
 			value={isCustom(value) ? 'custom' : value}
@@ -58,6 +59,20 @@
 			value={colorOf(value)}
 			onchange={(e) => editor.setProp(k, e.currentTarget.value)}
 		/>
+		<input
+			type="number"
+			class="no-spin w-10 shrink-0"
+			min="0"
+			max="100"
+			step="1"
+			aria-label={`${label} opacity`}
+			title={`${label} opacity (%)`}
+			value={Math.round(opacity * 100)}
+			onchange={(e) => {
+				const n = Math.max(0, Math.min(100, parseFloat(e.currentTarget.value) || 0));
+				editor.setProp(k + 'Opacity', n / 100);
+			}}
+		/>
 	</div>
 {/snippet}
 
@@ -68,7 +83,7 @@
 			class="w-0 flex-1"
 			value={r2(value)}
 			step={st}
-			disabled={disabled}
+			{disabled}
 			onchange={(e) => editor.setProp(k, parseFloat(e.currentTarget.value) || 0)}
 		/>
 	</Row>
@@ -76,11 +91,7 @@
 
 {#snippet selRow(k: string, label: string, opts: string[], value: string)}
 	<Row {label}>
-		<select
-			class="w-0 flex-1"
-			value={value}
-			onchange={(e) => editor.setProp(k, e.currentTarget.value)}
-		>
+		<select class="w-0 flex-1" {value} onchange={(e) => editor.setProp(k, e.currentTarget.value)}>
 			{#each opts as o (o)}
 				<option value={o}>{o}</option>
 			{/each}
@@ -91,12 +102,20 @@
 {#if editor.edit}
 	<div class="mb-1.5 flex flex-wrap gap-1">
 		<Btn id="edone" small onclick={() => (editor.edit = null)}>Done</Btn>
-		<Btn id="epdel" small onclick={() => editor.delPt()}>Delete point</Btn>
+		{#if editor.edit.seg != null}
+			<Btn id="esdel" small onclick={() => editor.delSeg()}>Delete segment</Btn>
+		{:else}
+			<Btn id="epdel" small onclick={() => editor.delPt()}>
+				{editor.edit.pis && editor.edit.pis.length > 1
+					? `Delete ${editor.edit.pis.length} points`
+					: 'Delete point'}
+			</Btn>
+		{/if}
 		<Btn id="eclose" small onclick={() => editor.toggleClose()}>Close / open</Btn>
 	</div>
 {/if}
 
-<h3 class="mb-1.5 mt-3.5 text-[13px] font-bold first:mt-0">
+<h3 class="mt-3.5 mb-1.5 text-[13px] font-bold first:mt-0">
 	{ss.length ? (ss.length > 1 ? `${ss.length} shapes` : one!.type) : 'Default style'}
 </h3>
 
@@ -115,8 +134,7 @@
 			placeholder="Mixed"
 			value={sameRot ? rotFmt(rots[0]) : ''}
 			onchange={(e) => {
-				if (e.currentTarget.value !== '')
-					editor.setRot(parseFloat(e.currentTarget.value) || 0);
+				if (e.currentTarget.value !== '') editor.setRot(parseFloat(e.currentTarget.value) || 0);
 			}}
 		/>
 	</Row>
@@ -151,16 +169,22 @@
 	{@render selRow('fr', 'Fill rule', ['nonzero', 'evenodd'], one.fr)}
 {/if}
 
+{#if one && one.type === 'subtract'}
+	<p class="my-1 text-mut">
+		Subtract layer: expand it in the Layers list and select a child to edit its position or shape.
+	</p>
+{/if}
+
 {#if G || combo}
 	{#if one && G}
 		{#each G as k (k)}
-			{@render num(k, k, geoVal(k), 0.5, one.type === 'path')}
+			{@render num(k, k, geoVal(k), 0.5)}
 		{/each}
 	{:else if combo}
 		<Row label="Bounds">
-			<span class="w-0 flex-1 text-mut text-sm"
-				>x {r2(combo.x)}&nbsp; y {r2(combo.y)}&nbsp; w {r2(combo.w)}&nbsp; h {r2(combo.h)}</span
-			>
+			<span class="w-0 flex-1 text-sm text-mut">
+				x {r2(combo.x)}&nbsp; y {r2(combo.y)}&nbsp; w {r2(combo.w)}&nbsp; h {r2(combo.h)}
+			</span>
 		</Row>
 	{/if}
 {/if}

@@ -12,6 +12,10 @@
 	let handles = $state<{ h: string; x: number; y: number }[]>([]);
 	let editMids = $state<Pt[]>([]);
 	let editPts = $state<(Pt & { active: boolean })[]>([]);
+	let editSegs = $state<{ i: number; d: string }[]>([]);
+	let guides = $state<{ x1: number; y1: number; x2: number; y2: number }[]>([]);
+
+	type GuideMatch = { axis: 'x' | 'y'; pos: number; min: number; max: number };
 
 	type Drag = {
 		mode: 'move' | 'scale' | 'rotate' | 'pt' | 'draw';
@@ -26,8 +30,12 @@
 		last?: number;
 		acc?: number;
 		segs?: Seg[];
+		pts?: number[];
+		origPts?: { i: number; x: number; y: number }[];
+		grabbed?: number;
 		big?: boolean;
 		b0?: Box | null;
+		targets?: Box[];
 	};
 	let drag: Drag | null = null;
 	let lastTap: { t: number; x: number; y: number } | null = null;
@@ -73,7 +81,8 @@
 		y: r2((p[1] + q[1]) / 2)
 	});
 
-	const angDeg = (p: number[], c: number[]) => (Math.atan2(p[1] - c[1], p[0] - c[0]) * 180) / Math.PI;
+	const angDeg = (p: number[], c: number[]) =>
+		(Math.atan2(p[1] - c[1], p[0] - c[0]) * 180) / Math.PI;
 	const wrapDeg = (a: number) => ((((a + 180) % 360) + 360) % 360) - 180;
 
 	/** Where to draw the rotation grip, kept inside the 24×24 canvas. */
@@ -129,8 +138,7 @@
 				x2 = Math.max(x2, q.x + q.w);
 				y2 = Math.max(y2, q.y + q.h);
 			});
-			if (x1 < 1e9)
-				boxes.push({ x: x1 - 0.2, y: y1 - 0.2, w: x2 - x1 + 0.4, h: y2 - y1 + 0.4 });
+			if (x1 < 1e9) boxes.push({ x: x1 - 0.2, y: y1 - 0.2, w: x2 - x1 + 0.4, h: y2 - y1 + 0.4 });
 		} else {
 			editor.sel.forEach((id) => {
 				const q = map.get(id);
@@ -168,25 +176,53 @@
 		if (!es || !es.d) {
 			editMids = [];
 			editPts = [];
+			editSegs = [];
 			return;
 		}
 		const a = parseD(es.d);
 		const mids: Pt[] = [];
+		const segs: { i: number; d: string }[] = [];
 		let st: number[] | null = null;
 		let pv: number[] | null = null;
 		a.forEach((g, i) => {
 			if (g.c === 'Z') {
-				if (pv && st && (pv[0] !== st[0] || pv[1] !== st[1])) mids.push(mid(i, pv, st));
+				if (pv && st && (pv[0] !== st[0] || pv[1] !== st[1])) {
+					mids.push(mid(i, pv, st));
+					segs.push({ i, d: `M ${pv[0]} ${pv[1]} L ${st[0]} ${st[1]}` });
+				}
 				pv = st;
 				return;
 			}
-			if (g.c === 'M') st = g.p!;
-			else if (g.c === 'L' && pv) mids.push(mid(i, pv, g.p!));
-			pv = g.p!;
+			if (g.c === 'M') {
+				st = g.p!;
+				pv = g.p!;
+				return;
+			}
+			if (!pv) return;
+			const p = g.p!;
+			if (g.c === 'L') mids.push(mid(i, pv, p));
+			segs.push({
+				i,
+				d:
+					g.c === 'A'
+						? `M ${pv[0]} ${pv[1]} A ${g.a!.join(' ')} ${p[0]} ${p[1]}`
+						: `M ${pv[0]} ${pv[1]} L ${p[0]} ${p[1]}`
+			});
+			pv = p;
 		});
 		editMids = mids;
+		editSegs = segs;
 		editPts = a.flatMap((g, i) =>
-			g.p ? [{ i, x: g.p[0], y: g.p[1], active: editor.edit!.pi === i }] : []
+			g.p
+				? [
+						{
+							i,
+							x: g.p[0],
+							y: g.p[1],
+							active: editor.edit!.pis?.includes(i) || editor.edit!.pi === i
+						}
+					]
+				: []
 		);
 	}
 
@@ -202,6 +238,94 @@
 		const p = rawPt(e);
 		const q = editor.step && !e.altKey ? editor.step : 0.01;
 		return [r2(Math.round(p[0] / q) * q), r2(Math.round(p[1] / q) * q)];
+	}
+
+	const ALIGN_THRESHOLD = 0.6;
+	const xLines = (b: Box) => [b.x, b.x + b.w / 2, b.x + b.w];
+	const yLines = (b: Box) => [b.y, b.y + b.h / 2, b.y + b.h];
+
+	/** Bounding boxes of unselected top-level shapes, used for smart guides. */
+	function targetBoxes(exclude: Set<string>): Box[] {
+		const out: Box[] = [];
+		if (!cv) return out;
+		for (const s of editor.shapes) {
+			if (exclude.has(s.id)) continue;
+			if (s.children?.some((c) => exclude.has(c.id))) continue;
+			const n = cv.querySelector<SVGGraphicsElement>(`.sh[data-id="${s.id}"]`);
+			if (!n) continue;
+			const b = boxOf(n);
+			if (b) out.push(b);
+		}
+		return out;
+	}
+
+	function alignBox(
+		box: Box,
+		targets: Box[]
+	): { dx: number; dy: number; hitX: boolean; hitY: boolean } {
+		let dx = 0;
+		let dy = 0;
+		let hitX = false;
+		let hitY = false;
+		let bestX = ALIGN_THRESHOLD + 1;
+		let bestY = ALIGN_THRESHOLD + 1;
+		const sx = xLines(box);
+		const sy = yLines(box);
+		for (const t of targets) {
+			for (const tx of xLines(t)) {
+				for (const v of sx) {
+					const d = tx - v;
+					const ad = Math.abs(d);
+					if (ad <= ALIGN_THRESHOLD && ad < bestX) {
+						bestX = ad;
+						dx = d;
+						hitX = true;
+					}
+				}
+			}
+			for (const ty of yLines(t)) {
+				for (const v of sy) {
+					const d = ty - v;
+					const ad = Math.abs(d);
+					if (ad <= ALIGN_THRESHOLD && ad < bestY) {
+						bestY = ad;
+						dy = d;
+						hitY = true;
+					}
+				}
+			}
+		}
+		return { dx, dy, hitX, hitY };
+	}
+
+	function collectGuides(
+		box: Box,
+		targets: Box[]
+	): { x1: number; y1: number; x2: number; y2: number }[] {
+		const matches = new Map<string, GuideMatch>();
+		const add = (axis: 'x' | 'y', pos: number, min: number, max: number) => {
+			const key = `${axis}:${r2(pos)}`;
+			const m = matches.get(key);
+			if (m) {
+				m.min = Math.min(m.min, min);
+				m.max = Math.max(m.max, max);
+			} else matches.set(key, { axis, pos, min, max });
+		};
+		for (const t of targets) {
+			for (const tx of xLines(t)) {
+				if (xLines(box).some((v) => Math.abs(v - tx) < 0.02))
+					add('x', tx, Math.min(box.y, t.y), Math.max(box.y + box.h, t.y + t.h));
+			}
+			for (const ty of yLines(t)) {
+				if (yLines(box).some((v) => Math.abs(v - ty) < 0.02))
+					add('y', ty, Math.min(box.x, t.x), Math.max(box.x + box.w, t.x + t.w));
+			}
+		}
+		return [...matches.values()].map((m) =>
+			m.axis === 'x'
+				? { x1: m.pos, y1: m.min, x2: m.pos, y2: m.max }
+				: { x1: m.min, y1: m.pos, x2: m.max, y2: m.pos }
+		);
 	}
 
 	function bboxOf(ids: string[]): Box | null {
@@ -224,6 +348,7 @@
 
 	function onPointerDown(e: PointerEvent) {
 		if (e.button) return;
+		guides = [];
 		const p = pt(e);
 		const dbl = isDoubleClick(p);
 		cv.setPointerCapture(e.pointerId);
@@ -248,12 +373,42 @@
 			if (editor.edit) {
 				const d = target.dataset || {};
 				const tn = target.closest?.('[data-id]') as HTMLElement | null;
+				if (d.sg !== undefined) {
+					editor.edit.seg = +d.sg;
+					editor.edit.pi = null;
+					editor.edit.pis = [];
+					editor.msg('Segment selected — press Delete to remove it.');
+					return;
+				}
 				if (d.pi !== undefined) {
-					editor.edit.pi = +d.pi;
+					const i = +d.pi;
+					editor.edit.seg = null;
+					const mod = e.shiftKey || e.metaKey || e.ctrlKey;
+					if (mod) {
+						const cur = editor.edit.pis ?? [];
+						const next = cur.includes(i) ? cur.filter((x) => x !== i) : [...cur, i];
+						editor.edit.pis = next;
+						editor.edit.pi = next.includes(i) ? i : (next[next.length - 1] ?? null);
+						return;
+					}
+					if (!editor.edit.pis?.includes(i)) {
+						editor.edit.pis = [i];
+						editor.edit.pi = i;
+					} else {
+						editor.edit.pi = i;
+					}
+					const segs = parseD(editor.editShape!.d!);
 					drag = {
 						mode: 'pt',
 						before: JSON.stringify(editor.icons),
-						segs: parseD(editor.editShape!.d!),
+						segs,
+						pts: [...editor.edit.pis],
+						grabbed: i,
+						origPts: editor.edit.pis.map((pi) => ({
+							i: pi,
+							x: segs[pi].p![0],
+							y: segs[pi].p![1]
+						})),
 						moved: false
 					};
 					return;
@@ -265,9 +420,19 @@
 					const i = +d.ins;
 					a.splice(i, 0, { c: 'L', p: [+(d.x ?? 0), +(d.y ?? 0)] });
 					editor.edit.pi = i;
+					editor.edit.pis = [i];
+					editor.edit.seg = null;
 					s.rad = shiftRad(s.rad, i, 1);
 					s.d = fmtD(a);
-					drag = { mode: 'pt', before, segs: a, moved: true };
+					drag = {
+						mode: 'pt',
+						before,
+						segs: a,
+						pts: [i],
+						grabbed: i,
+						origPts: [{ i, x: a[i].p![0], y: a[i].p![1] }],
+						moved: false
+					};
 					return;
 				}
 				if (tn && tn.dataset.id === editor.edit.id) return;
@@ -285,7 +450,7 @@
 					last: angDeg(p, c),
 					acc: 0,
 					before: JSON.stringify(editor.icons),
-					orig: editor.selShapes.map((s) => ({ ...s })),
+					orig: JSON.parse(JSON.stringify(editor.selShapes)),
 					moved: false
 				};
 				return;
@@ -297,7 +462,7 @@
 					a: p,
 					box: editor.box,
 					before: JSON.stringify(editor.icons),
-					orig: editor.selShapes.map((s) => ({ ...s })),
+					orig: JSON.parse(JSON.stringify(editor.selShapes)),
 					moved: false
 				};
 				return;
@@ -319,7 +484,7 @@
 					a: p,
 					ra: rawPt(e),
 					before: JSON.stringify(editor.icons),
-					orig: editor.shapes.filter((s) => editor.sel.has(s.id)).map((s) => ({ ...s })),
+					orig: JSON.parse(JSON.stringify(editor.selShapes)),
 					moved: false
 				};
 			} else if (!e.shiftKey) editor.sel.clear();
@@ -336,9 +501,45 @@
 		if (!drag) return;
 
 		if (drag.mode === 'pt') {
+			const d = drag;
 			const s = editor.editShape!;
-			drag.segs![editor.edit!.pi!].p = p;
-			s.d = fmtD(drag.segs!);
+			const orig = d.origPts ?? [];
+			const grabbed = orig.find((q) => q.i === d.grabbed) ?? orig[0];
+			if (!grabbed) return;
+			const targets =
+				d.targets ??
+				(d.targets = [
+					...targetBoxes(new Set([editor.edit!.id])),
+					...(d.segs ?? []).flatMap((g, i) =>
+						!d.pts?.includes(i) && g.p ? [{ x: g.p[0], y: g.p[1], w: 0, h: 0 }] : []
+					)
+				]);
+			let dx = p[0] - grabbed.x;
+			let dy = p[1] - grabbed.y;
+			let x1 = Infinity,
+				y1 = Infinity,
+				x2 = -Infinity,
+				y2 = -Infinity;
+			orig.forEach((q) => {
+				x1 = Math.min(x1, q.x + dx);
+				y1 = Math.min(y1, q.y + dy);
+				x2 = Math.max(x2, q.x + dx);
+				y2 = Math.max(y2, q.y + dy);
+			});
+			const proposed = { x: x1, y: y1, w: x2 - x1, h: y2 - y1 };
+			const al = alignBox(proposed, targets);
+			if (al.hitX) dx += al.dx;
+			if (al.hitY) dy += al.dy;
+			dx = r2(dx);
+			dy = r2(dy);
+			orig.forEach((q) => {
+				d.segs![q.i].p = [r2(q.x + dx), r2(q.y + dy)];
+			});
+			s.d = fmtD(d.segs!);
+			guides = collectGuides(
+				{ x: x1 + (al.hitX ? al.dx : 0), y: y1 + (al.hitY ? al.dy : 0), w: x2 - x1, h: y2 - y1 },
+				targets
+			);
 			drag.moved = true;
 			return;
 		}
@@ -365,11 +566,48 @@
 				if (h.includes('s')) y2 = y1 + B.h * k;
 				else y1 = y2 - B.h * k;
 			}
+			if (drag.orig) {
+				const targets =
+					drag.targets ?? (drag.targets = targetBoxes(new Set(drag.orig.map((o) => o.id))));
+				const near = (v: number, vals: number[]) => {
+					let best: number | null = null;
+					let bd = ALIGN_THRESHOLD + 1;
+					for (const t of vals) {
+						const d = Math.abs(t - v);
+						if (d <= ALIGN_THRESHOLD && d < bd) {
+							bd = d;
+							best = t;
+						}
+					}
+					return best;
+				};
+				if (h.includes('e') || h.includes('w')) {
+					const snap = near(h.includes('e') ? x2 : x1, targets.flatMap(xLines));
+					if (snap !== null) {
+						if (h.includes('e') && snap >= x1 + m) x2 = snap;
+						else if (h.includes('w') && snap <= x2 - m) x1 = snap;
+					}
+				}
+				if (h.includes('s') || h.includes('n')) {
+					const snap = near(h.includes('s') ? y2 : y1, targets.flatMap(yLines));
+					if (snap !== null) {
+						if (h.includes('s') && snap >= y1 + m) y2 = snap;
+						else if (h.includes('n') && snap <= y2 - m) y1 = snap;
+					}
+				}
+				const nb = {
+					x: Math.min(x1, x2),
+					y: Math.min(y1, y2),
+					w: Math.abs(x2 - x1),
+					h: Math.abs(y2 - y1)
+				};
+				guides = collectGuides(nb, targets);
+				sx = B.w > 0.001 ? (x2 - x1) / B.w : 1;
+				sy = B.h > 0.001 ? (y2 - y1) / B.h : 1;
+			}
 			drag.moved = true;
-			const arr = editor.shapes;
 			drag.orig!.forEach((o) => {
-				const i = arr.findIndex((s) => s.id === o.id);
-				if (i >= 0) arr[i] = scaled(o, B.x, B.y, sx, sy, x1, y1);
+				editor.replaceShape(scaled(o, B.x, B.y, sx, sy, x1, y1));
 			});
 			return;
 		}
@@ -382,10 +620,8 @@
 			let delta = drag.acc;
 			if (e.shiftKey) delta = Math.round(delta / 15) * 15;
 			drag.moved = Math.abs(delta) > 0.01;
-			const arr = editor.shapes;
 			drag.orig!.forEach((o) => {
-				const i = arr.findIndex((s) => s.id === o.id);
-				if (i >= 0) arr[i] = rotated(o, delta, pivot);
+				editor.replaceShape(rotated(o, delta, pivot));
 			});
 			return;
 		}
@@ -397,24 +633,35 @@
 			if (Math.abs(dx) + Math.abs(dy) > 0.05) drag.moved = true;
 			if (!drag.moved) return;
 			const q = editor.step && !e.altKey ? editor.step : 0;
-			const b = q && (drag.b0 || (drag.b0 = bboxOf(drag.orig!.map((o) => o.id))));
-			if (q) {
-				const f = (v: number, w: number) =>
-					[v, v + w].map((x) => Math.round(x / q) * q - x).sort((m, n) => Math.abs(m) - Math.abs(n))[0];
-				if (b) {
-					dx += f(b.x + dx, b.w);
-					dy += f(b.y + dy, b.h);
-				} else {
+			if (drag.b0 === undefined) drag.b0 = bboxOf(drag.orig!.map((o) => o.id));
+			const b = drag.b0;
+			const gridAdj = (v: number, w: number) =>
+				[v, v + w]
+					.map((x) => Math.round(x / q) * q - x)
+					.sort((m, n) => Math.abs(m) - Math.abs(n))[0];
+			if (b) {
+				const targets =
+					drag.targets ?? (drag.targets = targetBoxes(new Set(drag.orig!.map((o) => o.id))));
+				const proposed = { ...b, x: b.x + dx, y: b.y + dy };
+				const al = alignBox(proposed, targets);
+				if (al.hitX) dx += al.dx;
+				else if (q) dx += gridAdj(b.x + dx, b.w);
+				if (al.hitY) dy += al.dy;
+				else if (q) dy += gridAdj(b.y + dy, b.h);
+				dx = r2(dx);
+				dy = r2(dy);
+				guides = collectGuides({ ...b, x: b.x + dx, y: b.y + dy }, targets);
+			} else {
+				if (q) {
 					dx = Math.round(dx / q) * q;
 					dy = Math.round(dy / q) * q;
 				}
+				dx = r2(dx);
+				dy = r2(dy);
+				guides = [];
 			}
-			dx = r2(dx);
-			dy = r2(dy);
-			const arr = editor.shapes;
 			drag.orig!.forEach((o) => {
-				const i = arr.findIndex((s) => s.id === o.id);
-				if (i >= 0) arr[i] = moved(o, dx, dy);
+				editor.replaceShape(moved(o, dx, dy));
 			});
 			return;
 		}
@@ -456,6 +703,7 @@
 			editor.persist();
 		}
 		editor.draft = null;
+		guides = [];
 		drag = null;
 	}
 
@@ -473,7 +721,7 @@
 	viewBox="0 0 24 24"
 	aria-label="Icon canvas"
 	role="application"
-	class="box-content block aspect-square w-[min(100%,600px)] touch-none select-none rounded border border-line bg-cv text-ink {editor.tool !==
+	class="box-content block aspect-square w-[min(100%,600px)] touch-none rounded border border-line bg-cv text-ink select-none {editor.tool !==
 	'select'
 		? 'cursor-crosshair'
 		: ''}"
@@ -507,7 +755,21 @@
 		<ShapeEl {s} mode="ed" />
 	{/each}
 	{#each editor.shapes as s (s.id)}
+		{#if s.type === 'subtract' && s.children && (editor.expanded.has(s.id) || s.children.some( (c) => editor.sel.has(c.id) ))}
+			{#each s.children as c (c.id)}
+				<g class="sh" data-id={c.id} opacity="0" pointer-events="none">
+					<ShapeEl s={c} mode="plain" />
+				</g>
+			{/each}
+		{/if}
+	{/each}
+	{#each editor.shapes as s (s.id)}
 		<ShapeEl {s} mode="hit" />
+		{#if s.type === 'subtract' && s.children && s.children.some((c) => editor.sel.has(c.id))}
+			{#each s.children as c (c.id)}
+				<ShapeEl s={c} mode="hit" />
+			{/each}
+		{/if}
 	{/each}
 
 	{#if editor.draft}
@@ -515,9 +777,9 @@
 	{/if}
 
 	{#if !editor.shapes.length && !editor.draft && !editor.pen}
-		<text x="12" y="12.4" text-anchor="middle" font-size=".9" fill="var(--mut)"
-			>Pick a tool and draw here</text
-		>
+		<text x="12" y="12.4" text-anchor="middle" font-size=".9" fill="var(--mut)">
+			Pick a tool and draw here
+		</text>
 	{/if}
 
 	{#if editor.pen}
@@ -556,6 +818,19 @@
 		/>
 	{/each}
 
+	{#each guides as g, i (i)}
+		<line
+			x1={g.x1}
+			y1={g.y1}
+			x2={g.x2}
+			y2={g.y2}
+			stroke="var(--acc)"
+			stroke-width=".06"
+			stroke-dasharray=".25 .15"
+			pointer-events="none"
+		/>
+	{/each}
+
 	{#if rotAt}
 		<line
 			x1={rotAt.x}
@@ -579,6 +854,31 @@
 		>
 			<title>Drag to rotate — hold Shift to snap to 15°</title>
 		</circle>
+	{/if}
+
+	{#if editor.edit}
+		{#each editSegs as sg (sg.i)}
+			<path
+				d={sg.d}
+				fill="none"
+				stroke="rgba(0,0,0,0)"
+				stroke-width="1.1"
+				stroke-linecap="round"
+				pointer-events="stroke"
+				data-sg={sg.i}
+				style="cursor:pointer"
+			/>
+			{#if editor.edit.seg === sg.i}
+				<path
+					d={sg.d}
+					fill="none"
+					stroke="var(--acc)"
+					stroke-width=".16"
+					stroke-linecap="round"
+					pointer-events="none"
+				/>
+			{/if}
+		{/each}
 	{/if}
 
 	{#each editMids as m, i (i)}

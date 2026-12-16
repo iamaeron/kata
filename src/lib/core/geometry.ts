@@ -1,3 +1,11 @@
+import {
+	polylinesOfD,
+	ringsOfD,
+	ringsToD,
+	strokeRegionGroups,
+	subtractRegionRings,
+	type Region
+} from './boolean';
 import type { Box, Corner, Icon, Seg, Shape, Style, SubPath, Variant } from './types';
 
 export const r2 = (n: number) => +(+n).toFixed(2);
@@ -12,7 +20,14 @@ export const slug = (s: unknown) =>
 		.toLowerCase()
 		.replace(/[^a-z0-9]+/g, '-')
 		.replace(/^-|-$/g, '') || 'icon';
-export const ST = (): Style => ({ fill: 'none', stroke: 'currentColor', sw: 2, cap: 'round' });
+export const ST = (): Style => ({
+	fill: 'none',
+	stroke: 'currentColor',
+	fillOpacity: 1,
+	strokeOpacity: 1,
+	sw: 2,
+	cap: 'round'
+});
 export const mk = (type: Shape['type'], g: Partial<Shape>, st: Style): Shape => ({
 	id: uid(),
 	type,
@@ -20,7 +35,13 @@ export const mk = (type: Shape['type'], g: Partial<Shape>, st: Style): Shape => 
 	...st,
 	fr: 'nonzero'
 });
-export const cloneShapes = (a: Shape[]) => a.map((s) => ({ ...s, id: uid() }));
+export const cloneShape = (s: Shape): Shape => ({
+	...s,
+	id: uid(),
+	rad: s.rad ? { ...s.rad } : s.rad,
+	children: s.children ? s.children.map(cloneShape) : s.children
+});
+export const cloneShapes = (a: Shape[]) => a.map(cloneShape);
 
 export type ElMode = 'plain' | 'ed' | 'hit';
 
@@ -41,8 +62,7 @@ export function shapeAttrs(s: Shape, mode: ElMode = 'plain'): Record<string, str
 			rx: r2(s.w! / 2),
 			ry: r2(s.h! / 2)
 		};
-	else if (s.type === 'line')
-		g = { x1: r2(s.x1!), y1: r2(s.y1!), x2: r2(s.x2!), y2: r2(s.y2!) };
+	else if (s.type === 'line') g = { x1: r2(s.x1!), y1: r2(s.y1!), x2: r2(s.x2!), y2: r2(s.y2!) };
 	else g = { d: pd(s) };
 
 	const rot = rotOf(s);
@@ -69,6 +89,10 @@ export function shapeAttrs(s: Shape, mode: ElMode = 'plain'): Record<string, str
 		'stroke-linecap': s.cap,
 		'stroke-linejoin': s.cap === 'round' ? 'round' : 'miter'
 	};
+	const fo = s.fillOpacity ?? 1;
+	if (s.fill !== 'none' && fo < 1) out['fill-opacity'] = r2(Math.max(0, fo));
+	const so = s.strokeOpacity ?? 1;
+	if (s.stroke !== 'none' && so < 1) out['stroke-opacity'] = r2(Math.max(0, so));
 	if (s.fr === 'evenodd') out['fill-rule'] = 'evenodd';
 	if (mode === 'ed') {
 		out.class = 'sh';
@@ -77,13 +101,79 @@ export function shapeAttrs(s: Shape, mode: ElMode = 'plain'): Record<string, str
 	return out;
 }
 
+export type ShapePart = {
+	tag: 'rect' | 'ellipse' | 'line' | 'path';
+	attrs: Record<string, string | number>;
+};
+
+/** Split subtract results into painted filled paths (fill and stroke geometry cut independently). */
+function subtractParts(s: Shape, mode: ElMode): ShapePart[] {
+	const kids = s.children ?? [];
+	if (kids.length < 2) return [];
+	const base = kids[0];
+	const subRegions = kids.slice(1).map(shapeRegion);
+	const paint = basePaintRegions(base);
+	const baseFill = paint.fill;
+	const baseStroke = paint.stroke;
+	const rot = rotOf(s);
+	const center = rot ? centerOf(s) : null;
+	const parts: ShapePart[] = [];
+
+	const push = (region: Region, color: string, opacity = 1) => {
+		const d = ringsToD(subtractRegionRings(region, subRegions));
+		if (!d) return;
+		const attrs: Record<string, string | number> = {
+			d,
+			fill: color,
+			stroke: 'none',
+			'fill-rule': s.fr === 'evenodd' ? 'evenodd' : 'nonzero'
+		};
+		if (opacity < 1) attrs['fill-opacity'] = r2(Math.max(0, opacity));
+		if (rot && center) attrs.transform = `rotate(${rot} ${r2(center[0])} ${r2(center[1])})`;
+		if (mode === 'ed') {
+			attrs.class = 'sh';
+			attrs['data-id'] = s.id;
+		}
+		parts.push({ tag: 'path', attrs });
+	};
+
+	if (base.type === 'subtract') {
+		const color = s.fill && s.fill !== 'none' ? s.fill : s.stroke;
+		const opacity = s.fill && s.fill !== 'none' ? (s.fillOpacity ?? 1) : (s.strokeOpacity ?? 1);
+		if (color && color !== 'none') push(shapeRegion(base), color, opacity);
+		return parts;
+	}
+	if (baseFill.length && s.fill && s.fill !== 'none') push(baseFill, s.fill, s.fillOpacity ?? 1);
+	if (baseStroke.length && s.stroke && s.stroke !== 'none' && s.sw > 0)
+		push(baseStroke, s.stroke, s.strokeOpacity ?? 1);
+	return parts;
+}
+
+export function shapeParts(s: Shape, mode: ElMode = 'plain'): ShapePart[] {
+	if (s.type !== 'subtract') {
+		const tag =
+			s.type === 'rect'
+				? 'rect'
+				: s.type === 'ellipse'
+					? 'ellipse'
+					: s.type === 'line'
+						? 'line'
+						: 'path';
+		return [{ tag, attrs: shapeAttrs(s, mode) }];
+	}
+	if (mode === 'hit') return [{ tag: 'path', attrs: shapeAttrs(s, mode) }];
+	return subtractParts(s, mode);
+}
+
 export function el(s: Shape, mode?: ElMode): string {
-	const a = shapeAttrs(s, mode);
-	const attrs = Object.entries(a)
-		.map(([k, v]) => `${k}="${v}"`)
-		.join(' ');
-	const tag = s.type === 'path' ? 'path' : s.type;
-	return `<${tag} ${attrs}/>`;
+	return shapeParts(s, mode)
+		.map(({ tag, attrs }) => {
+			const a = Object.entries(attrs)
+				.map(([k, v]) => `${k}="${v}"`)
+				.join(' ');
+			return `<${tag} ${a}/>`;
+		})
+		.join('');
 }
 
 export const svgOf = (v: Variant, n: number) =>
@@ -111,20 +201,56 @@ export function tsxOf(v: Variant, n: number): string {
 		.toUpperCase()
 		.concat(raw.slice(1).replace(/[^a-zA-Z0-9]/g, ''));
 	const shapes = v.shapes
-		.map((s) => {
-			const a = shapeAttrs(s, 'plain');
-			const props = Object.entries(a)
-				.map(([k, v]) => {
-					const key = tsxAttr(k);
-					const val = typeof v === 'number' ? v : JSON.stringify(v);
-					return `${key}={${val}}`;
-				})
-				.join(' ');
-			const tag = s.type === 'path' ? 'path' : s.type;
-			return `    <${tag} ${props} />`;
-		})
+		.flatMap((s) =>
+			shapeParts(s, 'plain').map(({ tag, attrs }) => {
+				const props = Object.entries(attrs)
+					.map(([k, v]) => {
+						const key = tsxAttr(k);
+						const val = typeof v === 'number' ? v : JSON.stringify(v);
+						return `${key}={${val}}`;
+					})
+					.join(' ');
+				return `    <${tag} ${props} />`;
+			})
+		)
 		.join('\n');
 	return `import type { SVGProps } from 'react';\n\nexport const ${ident} = (props: SVGProps<SVGSVGElement>) => (\n  <svg\n    xmlns="http://www.w3.org/2000/svg"\n    viewBox="0 0 24 24"\n    fill="none"\n    width="${n}"\n    height="${n}"\n    {...props}\n  >\n${shapes}\n  </svg>\n);`;
+}
+
+/** Svelte component rendering the variant as an inline SVG icon. */
+export function svelteOf(v: Variant, n: number): string {
+	const shapes = v.shapes
+		.flatMap((s) =>
+			shapeParts(s, 'plain').map(({ tag, attrs: a }) => {
+				const attrs = Object.entries(a)
+					.map(([k, val]) => `${k}="${esc(val)}"`)
+					.join(' ');
+				return `\t<${tag} ${attrs} />`;
+			})
+		)
+		.join('\n');
+	return `<script lang="ts">
+	import type { SVGAttributes } from 'svelte/elements';
+
+	let {
+		size = ${n},
+		class: className = '',
+		...rest
+	}: SVGAttributes<SVGSVGElement> & { size?: number } = $props();
+</script>
+
+<svg
+	xmlns="http://www.w3.org/2000/svg"
+	width={size}
+	height={size}
+	viewBox="0 0 24 24"
+	fill="none"
+	class={className}
+	{...rest}
+>
+${shapes}
+</svg>
+`;
 }
 
 export function sprite(list: Icon[]) {
@@ -145,7 +271,7 @@ export function sprite(list: Icon[]) {
 }
 
 function localD(s: Shape): string {
-	if (s.type === 'path') return pd(s);
+	if (s.type === 'path' || s.type === 'subtract') return pd(s);
 	if (s.type === 'line') return `M ${r2(s.x1!)} ${r2(s.y1!)} L ${r2(s.x2!)} ${r2(s.y2!)}`;
 	if (s.type === 'ellipse') {
 		const rx = s.w! / 2,
@@ -172,15 +298,20 @@ export function shift(d: string, dx: number, dy: number) {
 	return d
 		.replace(/([MLAZ])([^MLAZ]*)/g, (_m, c: string, a: string) => {
 			if (c === 'Z') return 'Z';
-			const n = a.trim().split(/[\s,]+/).map(Number);
-			if (c === 'A') for (let i = 0; i + 6 < n.length; i += 7) {
-				n[i + 5] += dx;
-				n[i + 6] += dy;
-			}
-			else for (let i = 0; i < n.length; i += 2) {
-				n[i] += dx;
-				n[i + 1] += dy;
-			}
+			const n = a
+				.trim()
+				.split(/[\s,]+/)
+				.map(Number);
+			if (c === 'A')
+				for (let i = 0; i + 6 < n.length; i += 7) {
+					n[i + 5] += dx;
+					n[i + 6] += dy;
+				}
+			else
+				for (let i = 0; i < n.length; i += 2) {
+					n[i] += dx;
+					n[i + 1] += dy;
+				}
 			return c + ' ' + n.map(r2).join(' ') + ' ';
 		})
 		.replace(/ +/g, ' ')
@@ -189,6 +320,8 @@ export function shift(d: string, dx: number, dy: number) {
 }
 
 export function moved(o: Shape, dx: number, dy: number): Shape {
+	if (o.type === 'subtract' && o.children)
+		return { ...o, children: o.children.map((c) => moved(c, dx, dy)) };
 	const s = { ...o };
 	if (s.type === 'path') s.d = shift(o.d!, dx, dy);
 	else if (s.type === 'line') {
@@ -212,6 +345,11 @@ export function scaled(
 	nx: number,
 	ny: number
 ): Shape {
+	if (o.type === 'subtract' && o.children)
+		return {
+			...o,
+			children: o.children.map((c) => scaled(c, bx, by, sx, sy, nx, ny))
+		};
 	const s = { ...o };
 	const X = (x: number) => nx + (x - bx) * sx;
 	const Y = (y: number) => ny + (y - by) * sy;
@@ -219,7 +357,10 @@ export function scaled(
 		s.d = o
 			.d!.replace(/([MLAZ])([^MLAZ]*)/g, (_m, c: string, a: string) => {
 				if (c === 'Z') return 'Z';
-				const n = a.trim().split(/[\s,]+/).map(Number);
+				const n = a
+					.trim()
+					.split(/[\s,]+/)
+					.map(Number);
 				if (c === 'A')
 					for (let i = 0; i + 6 < n.length; i += 7) {
 						n[i] *= sx;
@@ -268,7 +409,7 @@ export const rotOf = (s: Shape) => normDeg(s.rot || 0);
 /** Center of the shape's unrotated geometry; also the rotation pivot. */
 export function centerOf(s: Shape): number[] {
 	if (s.type === 'line') return [r2((s.x1! + s.x2!) / 2), r2((s.y1! + s.y2!) / 2)];
-	if (s.type === 'path') {
+	if (s.type === 'path' || s.type === 'subtract') {
 		const b = boundsOf(s);
 		return [r2(b.x + b.w / 2), r2(b.y + b.h / 2)];
 	}
@@ -283,7 +424,7 @@ export function boundsOf(s: Shape): Box {
 			w: Math.abs(s.x2! - s.x1!),
 			h: Math.abs(s.y2! - s.y1!)
 		};
-	if (s.type === 'path') {
+	if (s.type === 'path' || s.type === 'subtract') {
 		const pts = parseD(pd(s)).flatMap((g) => (g.p ? [g.p] : []));
 		if (!pts.length) return { x: 0, y: 0, w: 0, h: 0 };
 		const xs = pts.map((p) => p[0]),
@@ -364,7 +505,10 @@ export function parseD(d: string): Seg[] {
 			out.push({ c: 'Z' });
 			return '';
 		}
-		const n = a.trim().split(/[\s,]+/).map(Number);
+		const n = a
+			.trim()
+			.split(/[\s,]+/)
+			.map(Number);
 		if (c === 'A')
 			for (let i = 0; i + 6 < n.length; i += 7)
 				out.push({ c: 'A', a: n.slice(i, i + 5), p: [n[i + 5], n[i + 6]] });
@@ -494,8 +638,48 @@ export function roundD(s: Shape) {
 	return fmtD(out);
 }
 
-export const pd = (s: Shape) =>
-	s.rad && Object.values(s.rad).some((v) => v > 0) ? roundD(s) : s.d!;
+function basePaintRegions(s: Shape): { fill: Region; stroke: Region } {
+	const d = toD(s);
+	if (!d) return { fill: [], stroke: [] };
+	const fill: Region = [];
+	if (s.fill && s.fill !== 'none') {
+		const rings = ringsOfD(d);
+		if (rings.length) fill.push({ rings });
+	}
+	const stroke: Region = [];
+	if (s.stroke && s.stroke !== 'none' && s.sw > 0) {
+		for (const poly of polylinesOfD(d)) stroke.push(...strokeRegionGroups(poly, s.sw, s.cap));
+	}
+	return { fill, stroke };
+}
+
+function shapeRegion(s: Shape): Region {
+	if (s.type === 'subtract') {
+		const kids = s.children ?? [];
+		if (kids.length < 2) return [];
+		return [
+			{
+				rings: subtractRegionRings(shapeRegion(kids[0]), kids.slice(1).map(shapeRegion))
+			}
+		];
+	}
+	const { fill, stroke } = basePaintRegions(s);
+	return [...fill, ...stroke];
+}
+
+export function pd(s: Shape): string {
+	if (s.type === 'subtract') {
+		const kids = s.children ?? [];
+		if (kids.length < 2) return '';
+		return ringsToD(subtractRegionRings(shapeRegion(kids[0]), kids.slice(1).map(shapeRegion)));
+	}
+	return s.rad && Object.values(s.rad).some((v) => v > 0) ? roundD(s) : s.d!;
+}
+
+/** Boolean-subtract shapes from a base shape, returning path data. */
+export function subtractShapes(base: Shape, subs: Shape[]): string {
+	return ringsToD(subtractRegionRings(shapeRegion(base), subs.map(shapeRegion)));
+}
 
 export function radTargets(s: Shape | undefined | null, pi: number | null): number[] | null {
 	if (!s) return null;

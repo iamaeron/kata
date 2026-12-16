@@ -5,7 +5,6 @@ import IconList from "@/components/IconList.svelte";
 import MainPanel from "@/components/MainPanel.svelte";
 import RightPanel from "@/components/RightPanel.svelte";
 import { editor } from "@/core/editor.svelte.ts";
-import { moved } from "@/core/geometry.ts";
 import type { Tool } from "@/core/types.ts";
 
 onMount(() => editor.initSave());
@@ -35,6 +34,16 @@ function onKeydown(e: KeyboardEvent) {
 		editor.dupShapes();
 		return;
 	}
+	if (m && k === "c") {
+		e.preventDefault();
+		editor.copyShapes();
+		return;
+	}
+	if (m && k === "v") {
+		e.preventDefault();
+		editor.pasteShapes();
+		return;
+	}
 	if (k === "enter" && editor.edit) {
 		editor.edit = null;
 		return;
@@ -60,8 +69,10 @@ function onKeydown(e: KeyboardEvent) {
 	}
 	if (k === "delete" || k === "backspace") {
 		e.preventDefault();
-		if (editor.edit) editor.delPt();
-		else editor.delShapes();
+		if (editor.edit) {
+			if (editor.edit.seg != null) editor.delSeg();
+			else editor.delPt();
+		} else editor.delShapes();
 		return;
 	}
 	if (k.startsWith("arrow") && editor.sel.size) {
@@ -69,11 +80,7 @@ function onKeydown(e: KeyboardEvent) {
 		const d = e.shiftKey ? 1 : 0.5;
 		const dx = k === "arrowleft" ? -d : k === "arrowright" ? d : 0;
 		const dy = k === "arrowup" ? -d : k === "arrowdown" ? d : 0;
-		editor.mutate(() => {
-			editor.variant.shapes = editor.shapes.map((s) =>
-				editor.sel.has(s.id) ? moved(s, dx, dy) : s,
-			);
-		});
+		editor.nudgeSelection(dx, dy);
 		return;
 	}
 	if (
@@ -106,7 +113,7 @@ function onKeydown(e: KeyboardEvent) {
 
 <div
 	id="app"
-	class="grid h-full grid-cols-[190px_minmax(0,1fr)_270px] grid-rows-[auto_1fr] max-[900px]:block max-[900px]:h-auto"
+	class="grid h-full grid-cols-[270px_minmax(0,1fr)_270px] grid-rows-[auto_1fr] max-[900px]:block max-[900px]:h-auto"
 >
 	<Header />
 	<aside

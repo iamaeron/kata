@@ -14,6 +14,12 @@ import Btn from "./ui/Btn.svelte";
 	<Btn id="fwd" small onclick={() => editor.order(true)}>Forward</Btn>
 	<Btn id="bwd" small onclick={() => editor.order(false)}>Back</Btn>
 	<Btn
+		id="sub"
+		small
+		title="Subtract the upper selected shapes from the bottom one"
+		onclick={() => editor.subtract()}>Subtract</Btn
+	>
+	<Btn
 		id="epts"
 		small
 		title="Edit the points of the selected shape (double-click or Enter)"
@@ -43,7 +49,7 @@ import Btn from "./ui/Btn.svelte";
 		onclick={() => editor.snapShapes()}>Snap to grid</Btn
 	>
 </div>
-<div id="layers" class="flex max-h-[170px] flex-col gap-0.5 overflow-auto"><LayerList /></div>
+<div id="layers" class="flex max-h-[280px] flex-col gap-0.5 overflow-auto pr-0.5"><LayerList /></div>
 <h3 class="mb-1.5 mt-3.5 text-[13px] font-bold first:mt-0">Export</h3>
 <ExportPanel />
 

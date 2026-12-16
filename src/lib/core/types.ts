@@ -1,14 +1,17 @@
-export type ShapeType = 'rect' | 'ellipse' | 'line' | 'path';
+export type ShapeType = 'rect' | 'ellipse' | 'line' | 'path' | 'subtract';
 export type Cap = 'round' | 'butt' | 'square';
 export type FillRule = 'nonzero' | 'evenodd';
 export type Tool = 'select' | 'rect' | 'ellipse' | 'line' | 'pen';
-export type VariantKind = 'copy' | 'bold' | 'light' | 'filled';
+export type VariantKind = 'copy' | 'bold' | 'light' | 'filled' | 'duotone';
 
 export interface Shape {
 	id: string;
 	type: ShapeType;
 	fill: string;
 	stroke: string;
+	/** Paint opacity (0..1). Defaults to 1 when omitted. */
+	fillOpacity?: number;
+	strokeOpacity?: number;
 	sw: number;
 	cap: Cap;
 	fr: FillRule;
@@ -26,6 +29,8 @@ export interface Shape {
 	rad?: Record<number, number>;
 	/** Clockwise rotation in degrees, applied about the shape's own center. */
 	rot?: number;
+	/** For `subtract` layers: children[0] is the base, the rest are cut out of it. */
+	children?: Shape[];
 }
 
 export interface Variant {
@@ -43,6 +48,8 @@ export interface Icon {
 export interface Style {
 	fill: string;
 	stroke: string;
+	fillOpacity: number;
+	strokeOpacity: number;
 	sw: number;
 	cap: Cap;
 }
