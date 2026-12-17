@@ -1,6 +1,7 @@
 <script lang="ts">
 	import { Tooltip } from 'base-ui-svelte/tooltip';
 	import IconDuplicate from '@/assets/icons/icon-duplicate.svelte';
+	import IconDuplicateFilled from '@/assets/icons/icon-duplicate-filled.svelte';
 	import IconPencilFilled from '@/assets/icons/icon-pen-filled.svelte';
 	import IconTrash from '@/assets/icons/icon-trash.svelte';
 	import IconTrashFilled from '@/assets/icons/icon-trash-filled.svelte';
@@ -99,7 +100,13 @@
 							: 'border-transparent bg-transparent hover:bg-bg'}"
 					>
 						<span class="flex shrink-0">{@html svgOf(v, 18, editor.grid)}</span>
-						<span data-vname class="min-w-0 flex-1 truncate pr-20" title={v.name}>{v.name}</span>
+						<span
+							data-vname
+							class="min-w-0 flex-1 truncate pr-2 group-focus-within:pr-20 group-hover:pr-20"
+							title={v.name}
+						>
+							{v.name}
+						</span>
 					</button>
 					<div
 						class="pointer-events-none absolute top-1/2 right-1 flex -translate-y-1/2 items-center opacity-0 group-focus-within:pointer-events-auto group-focus-within:opacity-100 group-hover:pointer-events-auto group-hover:opacity-100"
@@ -128,7 +135,7 @@
 								class="inline-flex size-6 cursor-pointer items-center justify-center rounded border-0 bg-transparent p-0 text-mut [font:inherit] hover:bg-bg hover:text-ink"
 								onclick={() => duplicate(v)}
 							>
-								<IconDuplicate size={13} />
+								<IconDuplicateFilled size={13} />
 							</Tooltip.Trigger>
 							<Tooltip.Portal>
 								<Tooltip.Positioner side="top" sideOffset={6} class="z-50">
