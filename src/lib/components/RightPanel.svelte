@@ -1,12 +1,15 @@
 <script lang="ts">
 	import IconDuplicate from '@/assets/icons/icon-duplicate.svelte';
+	import IconDuplicateDuotone from '@/assets/icons/icon-duplicate-duotone.svelte';
 	import IconFlipHorizontal from '@/assets/icons/icon-flip-horizontal.svelte';
 	import IconFlipVertical from '@/assets/icons/icon-flip-vertical.svelte';
 	import IconLayerDownward from '@/assets/icons/icon-layer-downward.svelte';
 	import IconLayerUpward from '@/assets/icons/icon-layer-upward.svelte';
+	import IconMagnet from '@/assets/icons/icon-magnet.svelte';
 	import IconSnapPoint from '@/assets/icons/icon-snap-point.svelte';
 	import IconSubtract from '@/assets/icons/icon-subtract.svelte';
 	import IconTrash from '@/assets/icons/icon-trash.svelte';
+	import IconTrashDuotone from '@/assets/icons/icon-trash-duotone.svelte';
 	import { editor } from '@/core/editor.svelte.ts';
 	import ExportPanel from './ExportPanel.svelte';
 	import LayerList from './LayerList.svelte';
@@ -45,10 +48,10 @@
 			<IconSnapPoint size={22} />
 		</ActionIcon>
 		<ActionIcon id="dup" onclick={() => editor.dupShapes()} class="text-zinc-400 hover:text-white">
-			<IconDuplicate size={22} />
+			<IconDuplicateDuotone size={22} />
 		</ActionIcon>
 		<ActionIcon id="del" onclick={() => editor.delShapes()} class="text-zinc-400 hover:text-white">
-			<IconTrash size={22} />
+			<IconTrashDuotone size={22} />
 		</ActionIcon>
 		<ActionIcon
 			id="fiph"
@@ -66,14 +69,15 @@
 		>
 			<IconFlipVertical size={22} />
 		</ActionIcon>
-		<Btn
+		<ActionIcon
 			id="sgrid"
 			small
 			title="Snap the selected shapes (or all) onto the grid lines"
 			onclick={() => editor.snapShapes()}
+			class="text-zinc-400 hover:text-white"
 		>
-			Snap to grid
-		</Btn>
+			<IconMagnet size={22} />
+		</ActionIcon>
 	</div>
 	<div id="layers" class="flex max-h-[280px] flex-col gap-0.5 overflow-auto pr-0.5">
 		<LayerList />
