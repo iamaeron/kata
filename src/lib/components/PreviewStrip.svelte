@@ -1,5 +1,6 @@
 <script lang="ts">
 	import { Menu } from 'base-ui-svelte/menu';
+	import IconEye from '@/assets/icons/icon-eye.svelte';
 	import { editor } from '@/core/editor.svelte.ts';
 	import { svgOf } from '@/core/geometry.ts';
 
@@ -11,12 +12,12 @@
 		id="pvbtn"
 		title="Preview icon at different sizes"
 		data-ui-trigger
-		class="cursor-pointer rounded-md border border-line bg-panel px-2.5 py-[5px] text-inherit [font:inherit] hover:border-acc focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-acc"
+		class="cursor-pointer rounded-xl border border-line bg-panel p-1.5 text-inherit [font:inherit] hover:border-acc focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-acc"
 	>
-		Preview
+		<IconEye size={24} />
 	</Menu.Trigger>
 	<Menu.Portal>
-		<Menu.Positioner sideOffset={6} align="start">
+		<Menu.Positioner sideOffset={6} align="start" class="z-50">
 			<Menu.Popup
 				aria-label="Preview size"
 				class="popup-motion z-50 flex min-w-[150px] flex-col gap-1 rounded-md border border-line bg-panel p-1 shadow-xl outline-none"

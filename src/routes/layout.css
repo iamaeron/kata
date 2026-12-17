@@ -10,6 +10,7 @@
 	--color-accbg: var(--accbg);
 	--color-cv: var(--cv);
 	--color-grid: var(--grid);
+	--color-grid-subtle: var(--grid-subtle);
 	--color-key: var(--key);
 	--font-sans: 'Allo', system-ui, -apple-system, 'Segoe UI', sans-serif;
 }
@@ -25,6 +26,7 @@
 	--accbg: #2a1b12;
 	--cv: #101010;
 	--grid: #1e1e1e;
+	--grid-subtle: #171717;
 	--key: #3c3c3c;
 	color-scheme: dark;
 	box-sizing: border-box;

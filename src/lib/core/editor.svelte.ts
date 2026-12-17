@@ -64,8 +64,8 @@ export class Editor {
 	size = $state(24);
 	pngColor = $state('#161824');
 
-	undoStack: string[] = [];
-	redoStack: string[] = [];
+	undoStack = $state<string[]>([]);
+	redoStack = $state<string[]>([]);
 	dl: Saver | null = null;
 	clipboard: Shape[] = [];
 	pasteCount = 0;

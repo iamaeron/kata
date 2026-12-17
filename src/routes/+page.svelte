@@ -131,14 +131,14 @@
 	<Header />
 	<aside
 		id="left"
-		class="min-h-0 overflow-hidden border-r border-line bg-panel p-3 max-[900px]:overflow-visible max-[900px]:border-t max-[900px]:border-r-0"
+		class="min-h-0 overflow-hidden border-r border-line bg-panel pl-3 max-[900px]:overflow-visible max-[900px]:border-t max-[900px]:border-r-0"
 	>
 		<IconList />
 	</aside>
 	<div class="relative flex min-h-0 min-w-0 flex-col">
-		<MainPanel />
+		<MainPanel class="relative z-0" />
 		<div
-			class="absolute top-3 right-3 z-30 w-52 max-[900px]:static max-[900px]:mx-3 max-[900px]:mt-3 max-[900px]:w-auto"
+			class="absolute top-3 right-3 z-40 w-52 max-[900px]:static max-[900px]:mx-3 max-[900px]:mt-3 max-[900px]:w-auto"
 		>
 			<VariantTabs />
 		</div>

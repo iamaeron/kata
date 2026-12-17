@@ -51,9 +51,9 @@
 		</Select.Icon>
 	</Select.Trigger>
 	<Select.Portal>
-		<Select.Positioner sideOffset={4} align="start">
+		<Select.Positioner sideOffset={4} align="start" class="z-50">
 			<Select.Popup
-				class="popup-motion z-50 max-h-60 min-w-[8rem] overflow-auto rounded-md border border-line bg-panel p-1 text-ink shadow-lg outline-none"
+				class="popup-motion z-60 max-h-60 min-w-[8rem] overflow-auto rounded-md border border-line bg-panel p-1 text-ink shadow-lg outline-none"
 			>
 				<Select.List>
 					{#each options as option (option.value)}

@@ -1,19 +1,18 @@
 <script lang="ts">
-import { Menu } from "base-ui-svelte/menu";
-import { editor } from "@/core/editor.svelte.ts";
-import type { VariantKind } from "@/core/types.ts";
+	import { Menu } from 'base-ui-svelte/menu';
+	import { editor } from '@/core/editor.svelte.ts';
+	import type { VariantKind } from '@/core/types.ts';
 
-const presets: { kind: VariantKind; label: string; hint: string }[] = [
-	{ kind: "copy", label: "Copy", hint: "Duplicate the current variant" },
-	{ kind: "bold", label: "Bold", hint: "Thicker strokes" },
-	{ kind: "light", label: "Light", hint: "Thinner strokes" },
-	{ kind: "filled", label: "Filled", hint: "Fill closed shapes" },
-	{
-		kind: "duotone",
-		label: "Duotone",
-		hint: "Outline plus a secondary tinted fill",
-	},
-];
+	const presets: { kind: VariantKind; label: string; hint: string }[] = [
+		{ kind: 'bold', label: 'Bold', hint: 'Thicker strokes' },
+		{ kind: 'light', label: 'Light', hint: 'Thinner strokes' },
+		{ kind: 'filled', label: 'Filled', hint: 'Fill closed shapes' },
+		{
+			kind: 'duotone',
+			label: 'Duotone',
+			hint: 'Outline plus a secondary tinted fill'
+		}
+	];
 </script>
 
 <Menu.Root modal={false}>
@@ -21,7 +20,7 @@ const presets: { kind: VariantKind; label: string; hint: string }[] = [
 		id="addv"
 		title="Add a new variant based on the current one"
 		data-ui-trigger
-		class="inline-flex cursor-pointer items-center gap-1.5 rounded-md border border-line bg-panel px-2.5 py-[5px] text-inherit [font:inherit] hover:border-acc focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-acc"
+		class="inline-flex cursor-pointer items-center gap-1.5 rounded-md border border-line bg-panel px-2.5 py-1 text-inherit [font:inherit] hover:border-acc focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-acc"
 	>
 		Add
 		<svg width="10" height="10" viewBox="0 0 10 10" aria-hidden="true" class="opacity-60">

@@ -99,7 +99,7 @@
 		return { x: b.x + b.w / 2, y: 0.5 * ui, edgeY: b.y };
 	});
 
-	/** Screen-space bbox of a shape, mapped back into canvas (viewBox) units. */
+	/** Screen-space bbox of a shape, mapped back into viewBox units (not the scaled group space). */
 	function boxOf(n: SVGGraphicsElement): Box | null {
 		const root = cv?.getScreenCTM();
 		const m = n.getScreenCTM();
@@ -116,7 +116,9 @@
 			ys = pts.map((q) => q.y);
 		const x = Math.min(...xs),
 			y = Math.min(...ys);
-		return { x, y, w: Math.max(...xs) - x, h: Math.max(...ys) - y };
+		// The shapes live inside <g transform={`scale(${ui})`}>, so the transform includes `ui`.
+		// Divide by ui to get viewBox coordinates.
+		return { x: x / ui, y: y / ui, w: (Math.max(...xs) - x) / ui, h: (Math.max(...ys) - y) / ui };
 	}
 
 	function measure() {
@@ -669,8 +671,13 @@
 				sy = B.h > 0.001 ? (y2 - y1) / B.h : 1;
 			}
 			drag.moved = true;
+			// Scale origin is the edge/corner opposite the dragged handle, so that edge stays fixed.
+			const ox = h.includes('w') ? B.x + B.w : B.x; // 'w' drag → fixed right edge
+			const oy = h.includes('n') ? B.y + B.h : B.y; // 'n' drag → fixed bottom edge
+			const nx = h.includes('w') ? x2 : x1; // new position of fixed edge
+			const ny = h.includes('n') ? y2 : y1;
 			drag.orig!.forEach((o) => {
-				editor.replaceShape(scaled(o, B.x, B.y, sx, sy, x1, y1));
+				editor.replaceShape(scaled(o, ox, oy, sx, sy, nx, ny));
 			});
 			return;
 		}
@@ -785,7 +792,9 @@
 	viewBox={`0 0 ${editor.grid} ${editor.grid}`}
 	aria-label="Icon canvas"
 	role="application"
-	class="box-content block aspect-square w-[min(100%,600px)] touch-none rounded border border-line bg-cv text-ink select-none {editor.tool !==
+	class="box-content block aspect-square w-[min(100%,600px)] touch-none rounded border border-line bg-cv text-ink select-none {editor.edit
+		? 'overflow-visible'
+		: ''} {editor.tool !==
 	'select'
 		? 'cursor-crosshair'
 		: ''}"
@@ -873,10 +882,10 @@
 
 	{#each selBoxes as b, i (i)}
 		<rect
-			x={b.x}
-			y={b.y}
-			width={b.w}
-			height={b.h}
+			x={b.x * ui}
+			y={b.y * ui}
+			width={b.w * ui}
+			height={b.h * ui}
 			fill="none"
 			stroke="var(--acc)"
 			stroke-width={0.08 * ui}
@@ -889,8 +898,8 @@
 		<rect
 			class="hd"
 			data-h={h.h}
-			x={h.x - 0.25 * ui}
-			y={h.y - 0.25 * ui}
+			x={h.x * ui - 0.25 * ui}
+			y={h.y * ui - 0.25 * ui}
 			width={0.5 * ui}
 			height={0.5 * ui}
 			fill="var(--cv)"
@@ -902,10 +911,10 @@
 
 	{#each guides as g, i (i)}
 		<line
-			x1={g.x1}
-			y1={g.y1}
-			x2={g.x2}
-			y2={g.y2}
+			x1={g.x1 * ui}
+			y1={g.y1 * ui}
+			x2={g.x2 * ui}
+			y2={g.y2 * ui}
 			stroke="var(--acc)"
 			stroke-width={0.06 * ui}
 			stroke-dasharray={`${0.25 * ui} ${0.15 * ui}`}
@@ -915,10 +924,10 @@
 
 	{#if rotAt}
 		<line
-			x1={rotAt.x}
-			y1={rotAt.edgeY}
-			x2={rotAt.x}
-			y2={rotAt.y}
+			x1={rotAt.x * ui}
+			y1={rotAt.edgeY * ui}
+			x2={rotAt.x * ui}
+			y2={rotAt.y * ui}
 			stroke="var(--acc)"
 			stroke-width={0.06 * ui}
 			pointer-events="none"
@@ -926,8 +935,8 @@
 		<circle
 			class="hd"
 			data-h="rot"
-			cx={rotAt.x}
-			cy={rotAt.y}
+			cx={rotAt.x * ui}
+			cy={rotAt.y * ui}
 			r={0.38 * ui}
 			fill="var(--cv)"
 			stroke="var(--acc)"
