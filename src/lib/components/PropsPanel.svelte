@@ -4,6 +4,7 @@
 	import type { ShapeType } from '@/core/types.ts';
 	import Btn from './ui/Btn.svelte';
 	import Row from './ui/Row.svelte';
+	import SelectField from './ui/SelectField.svelte';
 
 	const ss = $derived(editor.selShapes);
 	const one = $derived(ss.length === 1 ? ss[0] : null);
@@ -26,6 +27,12 @@
 	};
 	const vals = $derived(editor.radVals());
 	const same = $derived(vals.every((v) => r2(v) === r2(vals[0])));
+	const smoothVals = $derived(editor.smoothVals());
+	const smoothPct = $derived(smoothVals.map((v) => Math.round(v * 100)));
+	const smoothSame = $derived(smoothPct.length > 0 && smoothPct.every((v) => v === smoothPct[0]));
+	// Multiple picked points: only editable when every one shares the same radius.
+	const multiPts = $derived((editor.edit?.pis?.length ?? 0) > 1);
+	const mixedPts = $derived(multiPts && !same);
 	const rots = $derived(ss.map((x) => r2(x.rot ?? 0)));
 	// Display rotation as a fixed `00.0` style (always one decimal, zero-padded).
 	const rotFmt = (v: number) => {
@@ -34,25 +41,27 @@
 	};
 	const sameRot = $derived(rots.length > 0 && rots.every((v) => v === rots[0]));
 	const isCustom = (v: string) => v !== 'none' && v !== 'currentColor';
-	const colorOf = (v: string) => (isCustom(v) && /^#[0-9a-f]{6}$/i.test(v) ? v : '#5b3df5');
+	const colorOf = (v: string) => (isCustom(v) && /^#[0-9a-f]{6}$/i.test(v) ? v : '#fab283');
+	const paintOptions = [
+		{ value: 'none', label: 'None' },
+		{ value: 'currentColor', label: 'Icon color' },
+		{ value: 'custom', label: 'Custom' }
+	];
 </script>
 
 {#snippet paint(k: string, label: string, value: string)}
 	{@const opacity = k === 'fill' ? (s.fillOpacity ?? 1) : (s.strokeOpacity ?? 1)}
 	<div class="my-1 flex items-center gap-1">
 		<span class="w-14 shrink-0 text-mut">{label}</span>
-		<select
+		<SelectField
 			class="w-0 flex-1"
+			ariaLabel={`${label} paint`}
 			value={isCustom(value) ? 'custom' : value}
-			onchange={(e) => {
-				const v = e.currentTarget.value;
+			options={paintOptions}
+			onChange={(v) => {
 				editor.setProp(k, v === 'custom' ? colorOf(value) : v);
 			}}
-		>
-			<option value="none">None</option>
-			<option value="currentColor">Icon color</option>
-			<option value="custom">Custom</option>
-		</select>
+		/>
 		<input
 			type="color"
 			aria-label={`${label} color`}
@@ -91,11 +100,13 @@
 
 {#snippet selRow(k: string, label: string, opts: string[], value: string)}
 	<Row {label}>
-		<select class="w-0 flex-1" {value} onchange={(e) => editor.setProp(k, e.currentTarget.value)}>
-			{#each opts as o (o)}
-				<option value={o}>{o}</option>
-			{/each}
-		</select>
+		<SelectField
+			class="w-0 flex-1"
+			ariaLabel={label}
+			{value}
+			options={opts.map((o) => ({ value: o, label: o }))}
+			onChange={(v) => editor.setProp(k, v)}
+		/>
 	</Row>
 {/snippet}
 
@@ -110,6 +121,16 @@
 					? `Delete ${editor.edit.pis.length} points`
 					: 'Delete point'}
 			</Btn>
+			{#if editor.edit.pis && editor.edit.pis.length > 1}
+				<Btn
+					id="epfuse"
+					small
+					title="Move selected points to their shared center"
+					onclick={() => editor.fusePts()}
+				>
+					Fuse points
+				</Btn>
+			{/if}
 		{/if}
 		<Btn id="eclose" small onclick={() => editor.toggleClose()}>Close / open</Btn>
 	</div>
@@ -150,7 +171,9 @@
 				min="0"
 				step=".5"
 				placeholder="Mixed"
+				title={mixedPts ? 'Selected points have different radii' : 'Corner radius'}
 				value={same ? r2(vals[0]) : ''}
+				disabled={mixedPts}
 				onchange={(e) => {
 					if (e.currentTarget.value !== '')
 						editor.applyRadius(Math.max(0, parseFloat(e.currentTarget.value) || 0));
@@ -158,10 +181,34 @@
 			/>
 		</Row>
 		<p class="my-1 text-mut">
-			{editor.edit && editor.edit.pi != null
-				? 'Applies to the selected point.'
-				: 'Applies to every corner.'}
+			{#if (editor.edit?.pis?.length ?? 0) > 1}
+				Applies to the selected points.
+			{:else if editor.edit && editor.edit.pi != null}
+				Applies to the selected point.
+			{:else}
+				Applies to every corner.
+			{/if}
 		</p>
+	{/if}
+	{#if smoothVals.length}
+		<Row label="Smoothing">
+			<input
+				type="number"
+				class="w-0 flex-1"
+				min="0"
+				max="100"
+				step="5"
+				placeholder="Mixed"
+				title="Continuous corner curve (%) — 0 = circular arcs, 100 = full squircle"
+				value={smoothSame ? smoothPct[0] : ''}
+				onchange={(e) => {
+					if (e.currentTarget.value !== '')
+						editor.applySmooth(
+							Math.max(0, Math.min(100, parseFloat(e.currentTarget.value) || 0)) / 100
+						);
+				}}
+			/>
+		</Row>
 	{/if}
 {/if}
 

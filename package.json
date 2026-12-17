@@ -29,6 +29,8 @@
 		"vite": "^8.3.8"
 	},
 	"dependencies": {
-		"allo-font": "^1.2.5"
+		"@humanspeak/svelte-motion": "^15.0.2",
+		"allo-font": "^1.2.5",
+		"base-ui-svelte": "^0.3.1"
 	}
 }

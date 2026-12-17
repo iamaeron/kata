@@ -1,8 +1,12 @@
 <script lang="ts">
+import IconLayerDownward from "@/assets/icons/icon-layer-downward.svelte";
+import IconLayerUpward from "@/assets/icons/icon-layer-upward.svelte";
+import IconSubtract from "@/assets/icons/icon-subtract.svelte";
 import { editor } from "@/core/editor.svelte.ts";
 import ExportPanel from "./ExportPanel.svelte";
 import LayerList from "./LayerList.svelte";
 import PropsPanel from "./PropsPanel.svelte";
+import ActionIcon from "./ui/ActionIcon.svelte";
 import Btn from "./ui/Btn.svelte";
 </script>
 
@@ -11,13 +15,15 @@ import Btn from "./ui/Btn.svelte";
 </div>
 <h3 class="mb-1.5 mt-3.5 text-[13px] font-bold first:mt-0">Layers</h3>
 <div class="mb-1.5 flex flex-wrap gap-1">
-	<Btn id="fwd" small onclick={() => editor.order(true)}>Forward</Btn>
-	<Btn id="bwd" small onclick={() => editor.order(false)}>Back</Btn>
-	<Btn
+	<ActionIcon id="fwd" onclick={() => editor.order(true)} class='text-zinc-400 hover:text-white'>
+		<IconLayerUpward size={22} />
+	</ActionIcon>
+	<ActionIcon id="bwd" onclick={() => editor.order(false)} class='text-zinc-400 hover:text-white'><IconLayerDownward size={22} /></ActionIcon>
+	<ActionIcon
 		id="sub"
-		small
 		title="Subtract the upper selected shapes from the bottom one"
-		onclick={() => editor.subtract()}>Subtract</Btn
+		onclick={() => editor.subtract()} class='text-zinc-400 hover:text-white'>
+		<IconSubtract size={22} /></ActionIcon
 	>
 	<Btn
 		id="epts"

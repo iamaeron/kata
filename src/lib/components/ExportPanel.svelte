@@ -2,21 +2,21 @@
 	import { editor } from '@/core/editor.svelte.ts';
 	import Btn from './ui/Btn.svelte';
 	import Row from './ui/Row.svelte';
+	import SelectField from './ui/SelectField.svelte';
 
 	const sizes = [16, 24, 32, 48, 64, 128, 256, 512];
+	const sizeOptions = sizes.map((n) => ({ value: String(n), label: String(n) }));
 </script>
 
 <Row label="Size">
-	<select
+	<SelectField
 		id="size"
 		class="w-0 flex-1"
+		ariaLabel="Export size"
 		value={String(editor.size)}
-		onchange={(e) => (editor.size = +e.currentTarget.value)}
-	>
-		{#each sizes as n (n)}
-			<option value={String(n)}>{n}</option>
-		{/each}
-	</select>
+		options={sizeOptions}
+		onChange={(value) => (editor.size = +value)}
+	/>
 </Row>
 <Row label="PNG color">
 	<input
@@ -44,6 +44,5 @@
 	readonly
 	aria-label="SVG code"
 	class="h-[110px] w-full resize-y font-mono text-[11px] leading-[1.4]"
-	value={editor.code}
-></textarea>
+	value={editor.code}></textarea>
 <div id="msg" role="status" class="min-h-[18px] text-acc">{editor.message}</div>

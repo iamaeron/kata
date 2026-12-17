@@ -1,17 +1,40 @@
 <script lang="ts">
+import { Menu } from "base-ui-svelte/menu";
+import { Tooltip } from "base-ui-svelte/tooltip";
+import { onMount } from "svelte";
 import IconDuplicate from "@/assets/icons/icon-duplicate.svelte";
 import IconPlus from "@/assets/icons/icon-plus.svelte";
 import IconThreeDotsHorizontal from "@/assets/icons/icon-three-dots-horizontal.svelte";
 import IconTrash from "@/assets/icons/icon-trash.svelte";
 import { editor } from "@/core/editor.svelte.ts";
-import { svgOf } from "@/core/geometry.ts";
-import ActionIcon from "./ui/ActionIcon.svelte";
+import { GRID_SIZES, gridOf, svgOf } from "@/core/geometry.ts";
 import ItemButton from "./ui/ItemButton.svelte";
 
 let dragId = $state<string | null>(null);
 let overId = $state<string | null>(null);
 let after = $state(false);
-let menuId = $state<string | null>(null);
+let listEl: HTMLDivElement;
+let listContentEl: HTMLDivElement;
+let showTopFade = $state(false);
+let showBottomFade = $state(false);
+let newIconTooltipOpen = $state(false);
+
+function updateScrollFades() {
+	if (!listEl) return;
+	const maxScroll = listEl.scrollHeight - listEl.clientHeight;
+	const top = listEl.scrollTop > 1;
+	const bottom = maxScroll > 1 && listEl.scrollTop < maxScroll - 1;
+	if (showTopFade !== top) showTopFade = top;
+	if (showBottomFade !== bottom) showBottomFade = bottom;
+}
+
+onMount(() => {
+	const observer = new ResizeObserver(updateScrollFades);
+	observer.observe(listEl);
+	observer.observe(listContentEl);
+	updateScrollFades();
+	return () => observer.disconnect();
+});
 
 function resetDrag() {
 	dragId = null;
@@ -20,32 +43,9 @@ function resetDrag() {
 }
 
 function pickAction(id: string, action: "dup" | "del") {
-	menuId = null;
 	if (action === "dup") editor.dupIcon(id);
 	else editor.delIcon(id);
 }
-
-$effect(() => {
-	if (!menuId) return;
-	const onDown = (e: PointerEvent) => {
-		const target = e.target as Element | null;
-		const wrap = target?.closest?.("[data-icon-menu]");
-		if (wrap?.getAttribute("data-icon-menu") !== menuId) menuId = null;
-	};
-	const onKey = (e: KeyboardEvent) => {
-		if (e.key === "Escape") {
-			e.preventDefault();
-			e.stopPropagation();
-			menuId = null;
-		}
-	};
-	window.addEventListener("pointerdown", onDown, true);
-	window.addEventListener("keydown", onKey, true);
-	return () => {
-		window.removeEventListener("pointerdown", onDown, true);
-		window.removeEventListener("keydown", onKey, true);
-	};
-});
 
 function onDragOver(e: DragEvent, id: string) {
 	if (!dragId || dragId === id) return;
@@ -69,31 +69,86 @@ function onDrop(e: DragEvent) {
 }
 </script>
 
-<div class="flex flex-wrap pl-2 items-center justify-between gap-1.5">
-	<h3 class="text-sm font-bold first:mt-0">Icons</h3>
-	<ActionIcon id="newi" label="New icon" onclick={() => editor.newIcon()}>
-		<IconPlus size={16} />
-	</ActionIcon>
-	<!-- <Btn id="dupi" onclick={() => editor.dupIcon()}>Duplicate</Btn>
-	<Btn id="deli" onclick={() => editor.delIcon()}>Delete</Btn> -->
+<div class="flex h-full min-h-0 flex-col max-[900px]:h-auto">
+	<div
+		class="sticky top-0 z-20 -mx-3 -mt-3 mb-2 flex shrink-0 items-center justify-between  bg-panel/95 px-3 pt-3 pb-2 backdrop-blur-md"
+	>
+		<h3 class="pl-2 text-sm font-bold">Icons</h3>
+	<Menu.Root modal={false}>
+			<Tooltip.Root bind:open={newIconTooltipOpen}>
+				<Tooltip.Trigger render="span" class="inline-flex">
+					<Menu.Trigger
+						id="newi"
+						aria-label="New icon"
+						data-ui-trigger
+						class="inline-flex aspect-square size-7 shrink-0 cursor-pointer items-center justify-center rounded-md border-0 bg-transparent p-0 text-inherit [font:inherit] hover:bg-bg focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-acc active:bg-accbg"
+						onfocus={() => (newIconTooltipOpen = true)}
+						onblur={() => (newIconTooltipOpen = false)}
+					>
+						<IconPlus size={16} />
+					</Menu.Trigger>
+				</Tooltip.Trigger>
+				<Tooltip.Portal>
+					<Tooltip.Positioner side="bottom" sideOffset={6} align="end">
+						<Tooltip.Popup
+							class="popup-motion z-50 rounded-md border border-line bg-panel px-2 py-1 text-xs text-ink shadow-lg"
+						>
+							New icon
+						</Tooltip.Popup>
+					</Tooltip.Positioner>
+				</Tooltip.Portal>
+			</Tooltip.Root>
+		<Menu.Portal>
+			<Menu.Positioner sideOffset={4} align="start">
+				<Menu.Popup
+					aria-label="New icon size"
+					class="popup-motion z-50 min-w-[7.5rem] rounded-md border border-line bg-panel p-1 text-ink shadow-lg outline-none"
+				>
+					{#each GRID_SIZES as n (n)}
+						<Menu.Item
+							class="flex w-full cursor-pointer items-center rounded px-2 py-1.5 text-left text-[13px] text-inherit outline-none data-[highlighted]:bg-bg"
+							onClick={() => editor.newIcon(n)}
+						>
+							{n} × {n}
+						</Menu.Item>
+					{/each}
+				</Menu.Popup>
+			</Menu.Positioner>
+		</Menu.Portal>
+	</Menu.Root>
 </div>
-<div id="list" class="mt-2 flex flex-col gap-0.5">
+	<div class="pt-1 relative min-h-0 flex-1 max-[900px]:flex-none">
+		<div
+			bind:this={listEl}
+			id="list"
+			class="h-full min-h-0 overflow-y-auto overscroll-contain pr-1 max-[900px]:h-auto max-[900px]:max-h-[50vh]"
+			onscroll={updateScrollFades}
+		>
+			<div bind:this={listContentEl} class="flex flex-col gap-0.5">
 	{#each editor.icons as i (i.id)}
 		<div
 			data-id={i.id}
-			class="group relative {dragId === i.id ? 'opacity-40' : ''} {overId === i.id && dragId !== i.id ? (after ? 'drop-after' : 'drop-before') : ''}"
+			class="group relative {dragId === i.id ? 'opacity-40' : ''} {overId === i.id &&
+			dragId !== i.id
+				? after
+					? 'drop-after'
+					: 'drop-before'
+				: ''}"
 			draggable="true"
 			role="listitem"
 			ondragstart={(e) => {
 				dragId = i.id;
 				if (e.dataTransfer) {
-					e.dataTransfer.effectAllowed = "move";
-					e.dataTransfer.setData("text/plain", i.id);
+					e.dataTransfer.effectAllowed = 'move';
+					e.dataTransfer.setData('text/plain', i.id);
 				}
 			}}
 			ondragover={(e) => onDragOver(e, i.id)}
 			ondragleave={(e) => {
-				if (!(e.currentTarget as HTMLElement).contains(e.relatedTarget as Node | null) && overId === i.id)
+				if (
+					!(e.currentTarget as HTMLElement).contains(e.relatedTarget as Node | null) &&
+					overId === i.id
+				)
 					overId = null;
 			}}
 			ondrop={onDrop}
@@ -104,64 +159,61 @@ function onDrop(e: DragEvent) {
 				title="Drag to reorder"
 				onclick={() => editor.selectIcon(i.id)}
 			>
-				<span class="flex shrink-0">{@html svgOf(i.variants[0], 22)}</span>
+				<span class="flex shrink-0 text-mut group-data-[active=true]:text-acc">{@html svgOf(i.variants[0], 22, gridOf(i))}</span>
 				<span class="flex-1 truncate">{i.name}</span>
-				<em
-					class="not-italic text-mut {menuId === i.id
-						? 'invisible'
-						: 'group-hover:invisible group-focus-within:invisible'}">{i.variants.length}</em
-				>
+				<em class="text-mut not-italic group-focus-within:invisible group-hover:invisible">
+					{i.variants.length}
+				</em>
 			</ItemButton>
-			<div
-				role="group"
-				aria-label="Icon actions"
-				class="absolute top-0 right-1 bottom-0 flex items-center {menuId === i.id
-					? 'pointer-events-auto opacity-100 z-50'
-					: 'pointer-events-none opacity-0 group-hover:pointer-events-auto group-hover:opacity-100 group-focus-within:pointer-events-auto group-focus-within:opacity-100'}"
-				data-icon-menu={i.id}
-				ondragstart={(e) => {
-					e.preventDefault();
-					e.stopPropagation();
-				}}
-			>
-				<ActionIcon
-					label="Icon actions"
+			<Menu.Root modal={false}>
+				<Menu.Trigger
+					aria-label="Icon actions"
+					title="Icon actions"
+					data-ui-trigger
 					draggable="false"
-					aria-haspopup="menu"
-					aria-expanded={menuId === i.id ? 'true' : 'false'}
-					onclick={() => (menuId = menuId === i.id ? null : i.id)}
+					class="pointer-events-none absolute top-1/2 right-1 bottom-0 inline-flex size-7 -translate-y-1/2 cursor-pointer items-center justify-center rounded-md border-0 bg-transparent p-0 text-inherit opacity-0 group-focus-within:pointer-events-auto group-focus-within:opacity-100 group-hover:pointer-events-auto group-hover:opacity-100 hover:bg-bg focus-visible:opacity-100 focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-acc"
+					ondragstart={(e) => {
+						e.preventDefault();
+						e.stopPropagation();
+					}}
 				>
 					<IconThreeDotsHorizontal size={16} />
-				</ActionIcon>
-				{#if menuId === i.id}
-					<div
-						role="menu"
-						aria-label="Icon actions"
-						class="absolute top-full right-0 z-50 mt-1 min-w-[7.5rem] rounded-md border border-line bg-panel p-1 shadow-lg"
-					>
-						<button
-							type="button"
-							role="menuitem"
-							draggable="false"
-							class="flex w-full cursor-pointer items-center rounded px-2 py-1.5 text-left text-[13px] text-inherit hover:bg-bg focus-visible:bg-bg"
-							onclick={() => pickAction(i.id, 'dup')}
+				</Menu.Trigger>
+				<Menu.Portal>
+					<Menu.Positioner sideOffset={4} align="end">
+						<Menu.Popup
+							aria-label="Icon actions"
+							class="popup-motion z-50 min-w-[7.5rem] rounded-lg border border-line bg-panel p-1 text-ink shadow-lg outline-none"
 						>
-							<IconDuplicate size={20} class="opacity-50 mr-2" />
-							Duplicate
-						</button>
-						<button
-							type="button"
-							role="menuitem"
-							draggable="false"
-							class="flex w-full cursor-pointer items-center rounded px-2 py-1.5 text-left text-[13px] text-inherit hover:bg-bg focus-visible:bg-bg"
-							onclick={() => pickAction(i.id, 'del')}
-						>
-							<IconTrash size={20} class="opacity-50 mr-2" />
-							Delete
-						</button>
-					</div>
-				{/if}
-			</div>
+							<Menu.Item
+								draggable="false"
+								class="flex w-full cursor-pointer items-center rounded-md px-2 py-1.5 text-left text-[13px] text-inherit outline-none data-[highlighted]:bg-bg"
+								onClick={() => pickAction(i.id, 'dup')}
+							>
+								<IconDuplicate size={22} class="mr-2 text-zinc-400" />
+								Duplicate
+							</Menu.Item>
+							<Menu.Item
+								draggable="false"
+								class="flex w-full cursor-pointer items-center rounded-md px-2 py-1.5 text-left text-[13px] text-inherit outline-none data-[highlighted]:bg-bg"
+								onClick={() => pickAction(i.id, 'del')}
+							>
+								<IconTrash size={22} class="mr-2 text-zinc-400" />
+								Delete
+							</Menu.Item>
+						</Menu.Popup>
+					</Menu.Positioner>
+				</Menu.Portal>
+			</Menu.Root>
 		</div>
 	{/each}
+			</div>
+		</div>
+		{#if showTopFade}
+			<div aria-hidden="true" class="scroll-edge-fade scroll-edge-fade-top"></div>
+		{/if}
+		{#if showBottomFade}
+			<div aria-hidden="true" class="scroll-edge-fade scroll-edge-fade-bottom"></div>
+		{/if}
+	</div>
 </div>

@@ -15,50 +15,21 @@
 }
 
 :root {
-	--bg: #e8ebf1;
-	--panel: #f7f8fb;
-	--ink: #161824;
-	--mut: #687086;
-	--line: #d4d8e2;
-	--acc: #5b3df5;
-	--accbg: #e9e5ff;
-	--cv: #fff;
-	--grid: #e3e6ee;
-	--key: #bfc4d3;
-	color-scheme: light;
+	/* OpenCode-inspired dark palette: near-black surfaces with a warm peach accent. */
+	--bg: #0a0a0a;
+	--panel: #141414;
+	--ink: #eeeeee;
+	--mut: #808080;
+	--line: #2a2a2a;
+	--acc: #fab283;
+	--accbg: #2a1b12;
+	--cv: #101010;
+	--grid: #1e1e1e;
+	--key: #3c3c3c;
+	color-scheme: dark;
 	box-sizing: border-box;
 	padding-top: env(safe-area-inset-top, 0px);
 	padding-bottom: env(safe-area-inset-bottom, 0px);
-}
-
-@media (prefers-color-scheme: dark) {
-	:root:not([data-theme='light']) {
-		--bg: #12141b;
-		--panel: #1b1e28;
-		--ink: #e9ebf4;
-		--mut: #8f97ae;
-		--line: #2c303d;
-		--acc: #a093ff;
-		--accbg: #2a2650;
-		--cv: #171a22;
-		--grid: #232734;
-		--key: #3a3f52;
-		color-scheme: dark;
-	}
-}
-
-:root[data-theme='dark'] {
-	--bg: #12141b;
-	--panel: #1b1e28;
-	--ink: #e9ebf4;
-	--mut: #8f97ae;
-	--line: #2c303d;
-	--acc: #a093ff;
-	--accbg: #2a2650;
-	--cv: #171a22;
-	--grid: #232734;
-	--key: #3a3f52;
-	color-scheme: dark;
 }
 
 @layer base {
@@ -126,6 +97,57 @@
 	input.no-spin::-webkit-outer-spin-button {
 		-webkit-appearance: none;
 		margin: 0;
+	}
+}
+
+.popup-motion {
+	transform-origin: var(--transform-origin, center);
+	transition:
+		opacity 150ms ease-out,
+		transform 150ms ease-out;
+}
+
+.popup-motion[data-starting-style],
+.popup-motion[data-ending-style] {
+	opacity: 0;
+	transform: scale(0.95);
+}
+
+.scroll-edge-fade {
+	position: absolute;
+	z-index: 10;
+	inset-inline: 0;
+	height: 2.75rem;
+	pointer-events: none;
+	backdrop-filter: blur(8px);
+	-webkit-backdrop-filter: blur(8px);
+}
+
+.scroll-edge-fade-top {
+	top: 0;
+	background: linear-gradient(
+		to bottom,
+		color-mix(in srgb, var(--panel) 72%, transparent),
+		transparent
+	);
+	mask-image: linear-gradient(to bottom, #000 0%, transparent 100%);
+	-webkit-mask-image: linear-gradient(to bottom, #000 0%, transparent 100%);
+}
+
+.scroll-edge-fade-bottom {
+	bottom: 0;
+	background: linear-gradient(
+		to top,
+		color-mix(in srgb, var(--panel) 72%, transparent),
+		transparent
+	);
+	mask-image: linear-gradient(to top, #000 0%, transparent 100%);
+	-webkit-mask-image: linear-gradient(to top, #000 0%, transparent 100%);
+}
+
+@media (prefers-reduced-motion: reduce) {
+	.popup-motion {
+		transition: none;
 	}
 }
 

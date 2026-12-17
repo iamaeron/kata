@@ -1,4 +1,14 @@
-<g fill="none" stroke="var(--key)" stroke-width=".07" pointer-events="none">
+<script lang="ts">
+	let { size = 24 }: { size?: number } = $props();
+</script>
+
+<g
+	fill="none"
+	stroke="var(--key)"
+	stroke-width=".07"
+	pointer-events="none"
+	transform={`scale(${size / 24})`}
+>
 	<path
 		d="M0 0H24V24H0Z M2 2V22H22V2Z"
 		fill="var(--key)"

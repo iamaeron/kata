@@ -8,10 +8,10 @@ export type Polyline = { pts: Pt[]; closed: boolean };
 
 const r2 = (n: number) => +(+n).toFixed(2);
 
-/** Parse the small M/L/A/Z path grammar used by the editor. */
+/** Parse the small M/L/A/C/Z path grammar used by the editor. */
 function parseD(d: string): Seg[] {
 	const out: Seg[] = [];
-	d.replace(/([MLAZ])([^MLAZ]*)/g, (_m, c: string, a: string) => {
+	d.replace(/([MLAZC])([^MLAZC]*)/g, (_m, c: string, a: string) => {
 		if (c === 'Z') {
 			out.push({ c: 'Z' });
 			return '';
@@ -23,6 +23,9 @@ function parseD(d: string): Seg[] {
 		if (c === 'A')
 			for (let i = 0; i + 6 < n.length; i += 7)
 				out.push({ c: 'A', a: n.slice(i, i + 5), p: [n[i + 5], n[i + 6]] });
+		else if (c === 'C')
+			for (let i = 0; i + 5 < n.length; i += 6)
+				out.push({ c: 'C', a: n.slice(i, i + 4), p: [n[i + 4], n[i + 5]] });
 		else
 			for (let i = 0; i + 1 < n.length; i += 2)
 				out.push({ c: i ? 'L' : (c as 'M' | 'L'), p: [n[i], n[i + 1]] });
@@ -81,6 +84,29 @@ function flattenArc(p1: Pt, a: number[], p2: Pt): Pt[] {
 	return out;
 }
 
+/** Flatten a cubic Bézier segment into line points (excluding its start point). */
+function flattenCubic(p1: Pt, c1: Pt, c2: Pt, p2: Pt, depth = 0): Pt[] {
+	const flatness = (p: Pt, a: Pt, b: Pt) => {
+		const dx = b[0] - a[0];
+		const dy = b[1] - a[1];
+		const l = Math.hypot(dx, dy);
+		if (l < 1e-12) return Math.hypot(p[0] - a[0], p[1] - a[1]);
+		return Math.abs((p[0] - a[0]) * dy - (p[1] - a[1]) * dx) / l;
+	};
+	if (depth >= 10 || (flatness(c1, p1, p2) < 0.01 && flatness(c2, p1, p2) < 0.01)) return [p2];
+	const m = (a: Pt, b: Pt): Pt => [(a[0] + b[0]) / 2, (a[1] + b[1]) / 2];
+	const p01 = m(p1, c1);
+	const p12 = m(c1, c2);
+	const p23 = m(c2, p2);
+	const p012 = m(p01, p12);
+	const p123 = m(p12, p23);
+	const mid = m(p012, p123);
+	return [
+		...flattenCubic(p1, p01, p012, mid, depth + 1),
+		...flattenCubic(mid, p123, p23, p2, depth + 1)
+	];
+}
+
 function cleanRing(ring: Ring): Ring {
 	const out: Ring = [];
 	for (const p of ring) {
@@ -123,6 +149,9 @@ export function ringsOfD(d: string): Ring[] {
 			const p: Pt = [g.p![0], g.p![1]];
 			if (g.c === 'A') {
 				for (const q of flattenArc(prev, g.a!, p)) cur.push(q);
+			} else if (g.c === 'C') {
+				const [x1, y1, x2, y2] = g.a!;
+				for (const q of flattenCubic(prev, [x1, y1], [x2, y2], p)) cur.push(q);
 			} else {
 				cur.push(p);
 			}
@@ -194,7 +223,10 @@ export function polylinesOfD(d: string): Polyline[] {
 			if (!cur || !prev) continue;
 			const p: Pt = [g.p![0], g.p![1]];
 			if (g.c === 'A') for (const q of flattenArc(prev, g.a!, p)) cur.push(q);
-			else cur.push(p);
+			else if (g.c === 'C') {
+				const [x1, y1, x2, y2] = g.a!;
+				for (const q of flattenCubic(prev, [x1, y1], [x2, y2], p)) cur.push(q);
+			} else cur.push(p);
 			prev = p;
 		}
 	}
@@ -308,7 +340,7 @@ function strokeOpenRing(pts: Pt[], h: number, cap: string, roundJoin: boolean): 
 	for (const p of [...chainM].reverse()) out.push(p);
 	if (cap === 'round') {
 		const vStartM: Pt = [-lFirst[0] * h, -lFirst[1] * h];
-		const arc = arcVec(first, vStartM, Math.PI);
+		const arc = arcVec(first, vStartM, -Math.PI);
 		for (const p of arc.slice(1)) out.push(p);
 	} else if (cap === 'square') {
 		out.push([first[0] - lFirst[0] * h - dFirst[0] * h, first[1] - lFirst[1] * h - dFirst[1] * h]);

@@ -42,16 +42,14 @@
 
 {#snippet thumb(s: Shape)}
 	<span class="flex h-[22px] w-[22px] shrink-0 items-center justify-center">
-		<svg viewBox="0 0 24 24" width="18" height="18" fill="none"
-			>{@html el(s)}</svg
-		>
+		<svg viewBox={`0 0 ${editor.grid} ${editor.grid}`} width="18" height="18" fill="none">
+			{@html el(s)}
+		</svg>
 	</span>
 {/snippet}
 
 {#snippet nested(list: Shape[], depth: number)}
-	<div
-		class="flex flex-col gap-0.5 {depth > 1 ? 'ml-4 border-l border-line pl-1.5' : ''}"
-	>
+	<div class="flex flex-col gap-0.5 {depth > 1 ? 'ml-4 border-l border-line pl-1.5' : ''}">
 		{#each list as c, idx (c.id)}
 			<div class="relative">
 				<div class="flex items-center gap-0.5">
@@ -62,21 +60,24 @@
 							aria-label="Toggle children"
 							aria-expanded={editor.expanded.has(c.id)}
 							onclick={() => editor.toggleExpand(c.id)}
-							>{editor.expanded.has(c.id) ? '▾' : '▸'}</button
 						>
+							{editor.expanded.has(c.id) ? '▾' : '▸'}
+						</button>
 					{:else}
 						<span class="w-4 shrink-0"></span>
 					{/if}
 					<div class="min-w-0 flex-1">
 						<ItemButton
 							on={editor.sel.has(c.id)}
-							title={idx === 0 ? 'Base shape (click to select)' : 'Subtracted shape (click to select)'}
+							title={idx === 0
+								? 'Base shape (click to select)'
+								: 'Subtracted shape (click to select)'}
 							onclick={(e) => editor.selectLayer(c.id, e.shiftKey)}
 						>
 							{@render thumb(c)}
-							<span class="flex-1 truncate text-left"
-								>{idx === 0 ? 'base' : 'cut'} · {label(c)}</span
-							>
+							<span class="flex-1 truncate text-left">
+								{idx === 0 ? 'base' : 'cut'} · {label(c)}
+							</span>
 						</ItemButton>
 					</div>
 				</div>
@@ -92,8 +93,7 @@
 	{#each list as s (s.id)}
 		<div
 			data-id={s.id}
-			class="relative {dragId === s.id ? 'opacity-40' : ''} {overId === s.id &&
-			dragId !== s.id
+			class="relative {dragId === s.id ? 'opacity-40' : ''} {overId === s.id && dragId !== s.id
 				? below
 					? 'drop-after'
 					: 'drop-before'
@@ -126,8 +126,9 @@
 						aria-label="Toggle children"
 						aria-expanded={editor.expanded.has(s.id)}
 						onclick={() => editor.toggleExpand(s.id)}
-						>{editor.expanded.has(s.id) ? '▾' : '▸'}</button
 					>
+						{editor.expanded.has(s.id) ? '▾' : '▸'}
+					</button>
 				{:else}
 					<span class="w-4 shrink-0"></span>
 				{/if}
@@ -140,7 +141,7 @@
 						{@render thumb(s)}
 						<span class="flex-1 truncate text-left">{label(s)}</span>
 						{#if kidsOf(s)}
-							<em class="not-italic text-mut">{s.children!.length}</em>
+							<em class="text-mut not-italic">{s.children!.length}</em>
 						{/if}
 					</ItemButton>
 				</div>

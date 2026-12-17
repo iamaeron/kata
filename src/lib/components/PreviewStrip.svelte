@@ -1,45 +1,43 @@
 <script lang="ts">
+	import { Menu } from 'base-ui-svelte/menu';
 	import { editor } from '@/core/editor.svelte.ts';
 	import { svgOf } from '@/core/geometry.ts';
-	import Btn from './ui/Btn.svelte';
 
 	const sizes = [16, 24, 32, 48, 64, 128];
-	let open = $state(false);
 </script>
 
-<div class="relative inline-block" id="pv">
-	<Btn
+<Menu.Root modal={false}>
+	<Menu.Trigger
 		id="pvbtn"
-		onclick={() => (open = !open)}
 		title="Preview icon at different sizes"
+		data-ui-trigger
+		class="cursor-pointer rounded-md border border-line bg-panel px-2.5 py-[5px] text-inherit [font:inherit] hover:border-acc focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-acc"
 	>
 		Preview
-	</Btn>
-
-	{#if open}
-		<div
-			class="absolute top-full left-0 mt-1.5 flex flex-col gap-1 min-w-[150px] bg-panel border border-line rounded p-1 shadow-xl z-50"
-		>
-			{#each sizes as n (n)}
-				<Btn
-					id={`pv${n}`}
-					small
-					onclick={() => {
-						editor.size = n;
-						open = false;
-					}}
-					class={[
-						'flex items-center gap-2 w-full',
-						editor.size === n ? 'border-acc bg-accbg text-acc' : ''
-					].join(' ')}
-				>
-					<span class="shrink-0">{@html svgOf(editor.variant, n)}</span>
-					<span class="text-mut text-xs">{n}</span>
-					{#if editor.size === n}
-						<span class="ml-auto text-[10px]">active</span>
-					{/if}
-				</Btn>
-			{/each}
-		</div>
-	{/if}
-</div>
+	</Menu.Trigger>
+	<Menu.Portal>
+		<Menu.Positioner sideOffset={6} align="start">
+			<Menu.Popup
+				aria-label="Preview size"
+				class="popup-motion z-50 flex min-w-[150px] flex-col gap-1 rounded-md border border-line bg-panel p-1 shadow-xl outline-none"
+			>
+				{#each sizes as n (n)}
+					<Menu.Item
+						id={`pv${n}`}
+						class="flex w-full cursor-pointer items-center gap-2 rounded border border-line px-2 py-1 text-left text-[13px] text-inherit outline-none data-[highlighted]:bg-bg {editor.size ===
+						n
+							? 'border-acc bg-accbg text-acc'
+							: ''}"
+						onClick={() => (editor.size = n)}
+					>
+						<span class="shrink-0">{@html svgOf(editor.variant, n, editor.grid)}</span>
+						<span class="text-xs text-mut">{n}</span>
+						{#if editor.size === n}
+							<span class="ml-auto text-[10px]">active</span>
+						{/if}
+					</Menu.Item>
+				{/each}
+			</Menu.Popup>
+		</Menu.Positioner>
+	</Menu.Portal>
+</Menu.Root>

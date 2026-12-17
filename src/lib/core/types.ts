@@ -27,6 +27,8 @@ export interface Shape {
 	y2?: number;
 	d?: string;
 	rad?: Record<number, number>;
+	/** Corner curve smoothing (0 = circular arcs, 1 = full continuous squircle). */
+	smooth?: number;
 	/** Clockwise rotation in degrees, applied about the shape's own center. */
 	rot?: number;
 	/** For `subtract` layers: children[0] is the base, the rest are cut out of it. */
@@ -42,6 +44,8 @@ export interface Variant {
 export interface Icon {
 	id: string;
 	name: string;
+	/** Canvas size in px (16, 24 or 32). Defaults to 24 when omitted. */
+	size?: number;
 	variants: Variant[];
 }
 
@@ -62,8 +66,10 @@ export interface Box {
 }
 
 export interface Seg {
-	c: 'M' | 'L' | 'A' | 'Z';
+	c: 'M' | 'L' | 'A' | 'C' | 'Z';
+	/** End point for M/L/A/C; omitted for Z. */
 	p?: number[];
+	/** Arc parameters (A) or cubic control points (C). */
 	a?: number[];
 }
 

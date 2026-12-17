@@ -14,11 +14,13 @@
 	let editPts = $state<(Pt & { active: boolean })[]>([]);
 	let editSegs = $state<{ i: number; d: string }[]>([]);
 	let guides = $state<{ x1: number; y1: number; x2: number; y2: number }[]>([]);
+	let marquee = $state<Box | null>(null);
 
 	type GuideMatch = { axis: 'x' | 'y'; pos: number; min: number; max: number };
 
 	type Drag = {
-		mode: 'move' | 'scale' | 'rotate' | 'pt' | 'draw';
+		mode: 'move' | 'scale' | 'rotate' | 'pt' | 'draw' | 'marquee';
+		base?: string[];
 		a?: number[];
 		ra?: number[];
 		before?: string;
@@ -84,15 +86,17 @@
 	const angDeg = (p: number[], c: number[]) =>
 		(Math.atan2(p[1] - c[1], p[0] - c[0]) * 180) / Math.PI;
 	const wrapDeg = (a: number) => ((((a + 180) % 360) + 360) % 360) - 180;
+	const ui = $derived(editor.grid / 24);
 
-	/** Where to draw the rotation grip, kept inside the 24×24 canvas. */
+	/** Where to draw the rotation grip, kept inside the canvas. */
 	const rotAt = $derived.by(() => {
 		const b = editor.box;
 		if (!b) return null;
-		const gap = 0.9;
+		const gap = 0.9 * ui;
+		const G = editor.grid;
 		if (b.y - gap >= 0) return { x: b.x + b.w / 2, y: b.y - gap, edgeY: b.y };
-		if (b.y + b.h + gap <= 24) return { x: b.x + b.w / 2, y: b.y + b.h + gap, edgeY: b.y + b.h };
-		return { x: b.x + b.w / 2, y: 0.5, edgeY: b.y };
+		if (b.y + b.h + gap <= G) return { x: b.x + b.w / 2, y: b.y + b.h + gap, edgeY: b.y + b.h };
+		return { x: b.x + b.w / 2, y: 0.5 * ui, edgeY: b.y };
 	});
 
 	/** Screen-space bbox of a shape, mapped back into canvas (viewBox) units. */
@@ -206,7 +210,9 @@
 				d:
 					g.c === 'A'
 						? `M ${pv[0]} ${pv[1]} A ${g.a!.join(' ')} ${p[0]} ${p[1]}`
-						: `M ${pv[0]} ${pv[1]} L ${p[0]} ${p[1]}`
+						: g.c === 'C'
+							? `M ${pv[0]} ${pv[1]} C ${g.a!.join(' ')} ${p[0]} ${p[1]}`
+							: `M ${pv[0]} ${pv[1]} L ${p[0]} ${p[1]}`
 			});
 			pv = p;
 		});
@@ -345,6 +351,35 @@
 		});
 		return x1 < 1e9 ? { x: x1, y: y1, w: x2 - x1, h: y2 - y1 } : null;
 	}
+
+	/** Screen-space bounds of each top-level shape, unioned across multi-part shapes. */
+	function shapeBoxes(): Map<string, Box> {
+		const out = new Map<string, Box>();
+		if (!cv) return out;
+		for (const s of editor.shapes) {
+			let box: Box | null = null;
+			cv.querySelectorAll<SVGGraphicsElement>(`.sh[data-id="${s.id}"]`).forEach((n) => {
+				const q = boxOf(n);
+				if (!q) return;
+				if (!box) box = q;
+				else {
+					const x1 = Math.min(box.x, q.x);
+					const y1 = Math.min(box.y, q.y);
+					const x2 = Math.max(box.x + box.w, q.x + q.w);
+					const y2 = Math.max(box.y + box.h, q.y + q.h);
+					box = { x: x1, y: y1, w: x2 - x1, h: y2 - y1 };
+				}
+			});
+			if (box) out.set(s.id, box);
+		}
+		return out;
+	}
+
+	const overlaps = (a: Box, b: Box, pad: number) =>
+		a.x - pad <= b.x + b.w &&
+		a.x + a.w + pad >= b.x &&
+		a.y - pad <= b.y + b.h &&
+		a.y + a.h + pad >= b.y;
 
 	function onPointerDown(e: PointerEvent) {
 		if (e.button) return;
@@ -487,7 +522,12 @@
 					orig: JSON.parse(JSON.stringify(editor.selShapes)),
 					moved: false
 				};
-			} else if (!e.shiftKey) editor.sel.clear();
+			} else {
+				const add = e.shiftKey || e.metaKey || e.ctrlKey;
+				const base = add ? [...editor.sel] : [];
+				if (!add) editor.sel.clear();
+				drag = { mode: 'marquee', a: rawPt(e), base, moved: false };
+			}
 			return;
 		}
 
@@ -499,6 +539,29 @@
 		editor.cursor = p;
 		if (editor.pen) return;
 		if (!drag) return;
+
+		if (drag.mode === 'marquee') {
+			const [ax, ay] = drag.a!;
+			const [cx, cy] = rawPt(e);
+			const box = {
+				x: Math.min(ax, cx),
+				y: Math.min(ay, cy),
+				w: Math.abs(cx - ax),
+				h: Math.abs(cy - ay)
+			};
+			if (!drag.moved && Math.max(box.w, box.h) < 0.12 * ui) return;
+			drag.moved = true;
+			marquee = box;
+			const boxes = shapeBoxes();
+			const ids = new Set(drag.base ?? []);
+			for (const s of editor.shapes) {
+				const b = boxes.get(s.id);
+				if (b && overlaps(b, box, (s.sw ?? 0) / 2)) ids.add(s.id);
+			}
+			const cur = [...editor.sel];
+			if (cur.length !== ids.size || cur.some((id) => !ids.has(id))) editor.setSel(ids);
+			return;
+		}
 
 		if (drag.mode === 'pt') {
 			const d = drag;
@@ -699,11 +762,12 @@
 			editor.redoStack = [];
 			editor.shapes.push(editor.draft);
 			editor.setSel([editor.draft.id]);
-			editor.tool = 'select';
+			editor.setTool('select');
 			editor.persist();
 		}
 		editor.draft = null;
 		guides = [];
+		marquee = null;
 		drag = null;
 	}
 
@@ -718,7 +782,7 @@
 <svg
 	bind:this={cv}
 	id="cv"
-	viewBox="0 0 24 24"
+	viewBox={`0 0 ${editor.grid} ${editor.grid}`}
 	aria-label="Icon canvas"
 	role="application"
 	class="box-content block aspect-square w-[min(100%,600px)] touch-none rounded border border-line bg-cv text-ink select-none {editor.tool !==
@@ -732,23 +796,25 @@
 >
 	<defs>
 		<pattern id="g" width="1" height="1" patternUnits="userSpaceOnUse">
-			<path d="M1 0H0V1" fill="none" stroke="var(--grid)" stroke-width=".04" />
+			<path d="M1 0H0V1" fill="none" stroke="var(--grid)" stroke-width={r2(0.04 * ui)} />
 		</pattern>
 	</defs>
-	<rect width="24" height="24" fill="url(#g)" />
-	<rect
-		x="2"
-		y="2"
-		width="20"
-		height="20"
-		fill="none"
-		stroke="var(--key)"
-		stroke-width=".06"
-		stroke-dasharray=".3 .3"
-	/>
-	<path d="M12 0V24M0 12H24" stroke="var(--key)" stroke-width=".04" />
+	<rect width={editor.grid} height={editor.grid} fill="url(#g)" />
+	<g transform={`scale(${ui})`}>
+		<rect
+			x="2"
+			y="2"
+			width="20"
+			height="20"
+			fill="none"
+			stroke="var(--key)"
+			stroke-width=".06"
+			stroke-dasharray=".3 .3"
+		/>
+		<path d="M12 0V24M0 12H24" stroke="var(--key)" stroke-width=".04" />
+	</g>
 	{#if editor.keys}
-		<Keylines />
+		<Keylines size={editor.grid} />
 	{/if}
 
 	{#each editor.shapes as s (s.id)}
@@ -776,16 +842,32 @@
 		<ShapeEl s={editor.draft} />
 	{/if}
 
+	{#if marquee}
+		<rect
+			x={marquee.x}
+			y={marquee.y}
+			width={marquee.w}
+			height={marquee.h}
+			fill="var(--acc)"
+			fill-opacity="0.14"
+			stroke="var(--acc)"
+			stroke-width={0.06 * ui}
+			pointer-events="none"
+		/>
+	{/if}
+
 	{#if !editor.shapes.length && !editor.draft && !editor.pen}
-		<text x="12" y="12.4" text-anchor="middle" font-size=".9" fill="var(--mut)">
-			Pick a tool and draw here
-		</text>
+		<g transform={`scale(${ui})`}>
+			<text x="12" y="12.4" text-anchor="middle" font-size=".9" fill="var(--mut)">
+				Pick a tool and draw here
+			</text>
+		</g>
 	{/if}
 
 	{#if editor.pen}
-		<polyline points={penPoints} fill="none" stroke="var(--acc)" stroke-width=".15" />
+		<polyline points={penPoints} fill="none" stroke="var(--acc)" stroke-width={0.15 * ui} />
 		{#each editor.pen.pts as q, i (i)}
-			<circle cx={q[0]} cy={q[1]} r=".25" fill="var(--acc)" />
+			<circle cx={q[0]} cy={q[1]} r={0.25 * ui} fill="var(--acc)" />
 		{/each}
 	{/if}
 
@@ -797,8 +879,8 @@
 			height={b.h}
 			fill="none"
 			stroke="var(--acc)"
-			stroke-width=".08"
-			stroke-dasharray=".25 .15"
+			stroke-width={0.08 * ui}
+			stroke-dasharray={`${0.25 * ui} ${0.15 * ui}`}
 			pointer-events="none"
 		/>
 	{/each}
@@ -807,13 +889,13 @@
 		<rect
 			class="hd"
 			data-h={h.h}
-			x={h.x - 0.25}
-			y={h.y - 0.25}
-			width=".5"
-			height=".5"
+			x={h.x - 0.25 * ui}
+			y={h.y - 0.25 * ui}
+			width={0.5 * ui}
+			height={0.5 * ui}
 			fill="var(--cv)"
 			stroke="var(--acc)"
-			stroke-width=".1"
+			stroke-width={0.1 * ui}
 			style="cursor:{CURSORS[h.h]}-resize"
 		/>
 	{/each}
@@ -825,8 +907,8 @@
 			x2={g.x2}
 			y2={g.y2}
 			stroke="var(--acc)"
-			stroke-width=".06"
-			stroke-dasharray=".25 .15"
+			stroke-width={0.06 * ui}
+			stroke-dasharray={`${0.25 * ui} ${0.15 * ui}`}
 			pointer-events="none"
 		/>
 	{/each}
@@ -838,7 +920,7 @@
 			x2={rotAt.x}
 			y2={rotAt.y}
 			stroke="var(--acc)"
-			stroke-width=".06"
+			stroke-width={0.06 * ui}
 			pointer-events="none"
 		/>
 		<circle
@@ -846,10 +928,10 @@
 			data-h="rot"
 			cx={rotAt.x}
 			cy={rotAt.y}
-			r=".38"
+			r={0.38 * ui}
 			fill="var(--cv)"
 			stroke="var(--acc)"
-			stroke-width=".1"
+			stroke-width={0.1 * ui}
 			style="cursor:grab"
 		>
 			<title>Drag to rotate — hold Shift to snap to 15°</title>
@@ -862,7 +944,7 @@
 				d={sg.d}
 				fill="none"
 				stroke="rgba(0,0,0,0)"
-				stroke-width="1.1"
+				stroke-width={1.1 * ui}
 				stroke-linecap="round"
 				pointer-events="stroke"
 				data-sg={sg.i}
@@ -873,7 +955,7 @@
 					d={sg.d}
 					fill="none"
 					stroke="var(--acc)"
-					stroke-width=".16"
+					stroke-width={0.16 * ui}
 					stroke-linecap="round"
 					pointer-events="none"
 				/>
@@ -888,10 +970,10 @@
 			data-y={m.y}
 			cx={m.x}
 			cy={m.y}
-			r=".2"
+			r={0.2 * ui}
 			fill="var(--cv)"
 			stroke="var(--acc)"
-			stroke-width=".06"
+			stroke-width={0.06 * ui}
 			opacity=".7"
 			style="cursor:copy"
 		/>
@@ -903,10 +985,10 @@
 			data-pi={p.i}
 			cx={p.x}
 			cy={p.y}
-			r=".35"
+			r={0.35 * ui}
 			fill={p.active ? 'var(--acc)' : 'var(--cv)'}
 			stroke="var(--acc)"
-			stroke-width=".1"
+			stroke-width={0.1 * ui}
 			style="cursor:move"
 		/>
 	{/each}

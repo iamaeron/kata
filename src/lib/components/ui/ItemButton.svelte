@@ -17,8 +17,9 @@ let {
 <button
 	type="button"
 	{title}
+	data-active={on}
 	{onclick}
-	class="flex w-full cursor-pointer items-center gap-2 rounded-lg border p-[4px_6px] text-left [font:inherit] {on
+	class="group flex w-full cursor-pointer items-center gap-2 rounded-lg border p-[4px_6px] text-left [font:inherit] {on
 		? 'border-acc shadow-[inset_0_0_1px_0_(--color-red-200)] bg-accbg text-acc'
 		: 'border-transparent bg-transparent hover:bg-bg'}"
 >

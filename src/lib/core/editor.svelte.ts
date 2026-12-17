@@ -5,6 +5,8 @@ import {
 	cloneShape,
 	cloneShapes,
 	fmtD,
+	gridOf,
+	DEFAULT_CORNER_SMOOTH,
 	mk,
 	moved,
 	normDeg,
@@ -13,6 +15,7 @@ import {
 	r2,
 	rotated,
 	scaled,
+	scaledBy,
 	rotBounds,
 	rotOf,
 	shiftRad,
@@ -32,6 +35,14 @@ import type { Box, Icon, Shape, Style, Tool, Variant, VariantKind } from './type
 
 type Saver = { save: (o: { filename: string; data: string | Blob }) => Promise<unknown> };
 
+const TOOL_LABELS: Record<Tool, string> = {
+	select: 'Select',
+	rect: 'Rectangle',
+	ellipse: 'Ellipse',
+	line: 'Line',
+	pen: 'Pen'
+};
+
 export class Editor {
 	icons = $state<Icon[]>([]);
 	iconId = $state('');
@@ -48,6 +59,8 @@ export class Editor {
 	edit = $state<{ id: string; pi: number | null; pis: number[]; seg?: number | null } | null>(null);
 	box = $state<Box | null>(null);
 	message = $state('');
+	toolToast = $state('');
+	toolToastVersion = $state(0);
 	size = $state(24);
 	pngColor = $state('#161824');
 
@@ -69,6 +82,7 @@ export class Editor {
 		this.icons = loaded;
 		this.iconId = loaded[0].id;
 		this.variantId = loaded[0].variants[0].id;
+		this.size = gridOf(loaded[0]);
 	}
 
 	get icon(): Icon {
@@ -82,6 +96,10 @@ export class Editor {
 
 	get shapes(): Shape[] {
 		return this.variant.shapes;
+	}
+
+	get grid(): number {
+		return gridOf(this.icon);
 	}
 
 	get selShapes(): Shape[] {
@@ -157,15 +175,15 @@ export class Editor {
 	}
 
 	get code(): string {
-		return svgOf(this.variant, this.size);
+		return svgOf(this.variant, this.size, this.grid);
 	}
 
 	get tsx(): string {
-		return tsxOf(this.variant, this.size);
+		return tsxOf(this.variant, this.size, this.grid);
 	}
 
 	get svelte(): string {
-		return svelteOf(this.variant, this.size);
+		return svelteOf(this.variant, this.size, this.grid);
 	}
 
 	msg(t: string) {
@@ -196,6 +214,7 @@ export class Editor {
 		this.icons = JSON.parse(from.pop()!);
 		if (!this.icons.find((i) => i.id === this.iconId)) this.iconId = this.icons[0].id;
 		this.variantId = this.variant.id;
+		this.size = gridOf(this.icon);
 		const keep = [...this.sel].filter((id) => !!this.findShape(id));
 		this.setSel(keep);
 		this.validateEdit();
@@ -226,12 +245,15 @@ export class Editor {
 		this.tool = t;
 		this.pen = null;
 		this.edit = null;
+		this.toolToast = `Currently using ${TOOL_LABELS[t]}`;
+		this.toolToastVersion++;
 	}
 
 	/* ---------- selection ---------- */
 	selectIcon(id: string) {
 		this.iconId = id;
 		this.variantId = this.icon.variants[0].id;
+		this.size = gridOf(this.icon);
 		this.sel.clear();
 		this.expanded.clear();
 	}
@@ -250,11 +272,12 @@ export class Editor {
 	}
 
 	/* ---------- icons / variants ---------- */
-	newIcon() {
+	newIcon(size = 24) {
 		this.mutate(() => {
 			const i: Icon = {
 				id: uid(),
 				name: 'icon-' + (this.icons.length + 1),
+				size,
 				variants: [{ id: uid(), name: 'Regular', shapes: [] }]
 			};
 			this.icons.push(i);
@@ -262,6 +285,49 @@ export class Editor {
 			this.variantId = i.variants[0].id;
 			this.sel.clear();
 		});
+		this.size = size;
+	}
+
+	setGrid(size: number) {
+		const from = this.grid;
+		if (!size || size === from) return;
+		const k = size / from;
+		this.mutate(() => {
+			const ic = this.icon;
+			ic.size = size;
+			ic.variants.forEach((v) => {
+				v.shapes = v.shapes.map((s) => scaledBy(s, k));
+			});
+		});
+		this.size = size;
+		this.msg(`Canvas set to ${size} × ${size}.`);
+	}
+
+	addSeedIcon(name: string) {
+		const template = seed().find((i) => i.name === name);
+		if (!template) {
+			this.msg(`Starter icon "${name}" was not found.`);
+			return;
+		}
+		const icon: Icon = {
+			id: uid(),
+			name: template.name,
+			size: template.size ?? 24,
+			variants: template.variants.map((v) => ({
+				id: uid(),
+				name: v.name,
+				shapes: cloneShapes(v.shapes)
+			}))
+		};
+		this.mutate(() => {
+			this.icons.push(icon);
+			this.iconId = icon.id;
+			this.variantId = icon.variants[0].id;
+			this.sel.clear();
+			this.expanded.clear();
+		});
+		this.size = gridOf(icon);
+		this.msg(`Added ${icon.name} to your icons.`);
 	}
 
 	dupIcon(id = this.iconId) {
@@ -272,6 +338,7 @@ export class Editor {
 			const i: Icon = {
 				id: uid(),
 				name: src.name + '-copy',
+				size: src.size ?? 24,
 				variants: src.variants.map((v) => ({
 					id: uid(),
 					name: v.name,
@@ -284,6 +351,7 @@ export class Editor {
 			this.sel.clear();
 			this.expanded.clear();
 		});
+		this.size = gridOf(this.icon);
 	}
 
 	delIcon(id = this.iconId) {
@@ -293,8 +361,8 @@ export class Editor {
 		}
 		const idx = this.icons.findIndex((i) => i.id === id);
 		if (idx < 0) return;
+		const active = this.iconId === id;
 		this.mutate(() => {
-			const active = this.iconId === id;
 			this.icons.splice(idx, 1);
 			if (active) {
 				const next = this.icons[Math.min(idx, this.icons.length - 1)];
@@ -304,6 +372,7 @@ export class Editor {
 				this.expanded.clear();
 			}
 		});
+		if (active) this.size = gridOf(this.icon);
 	}
 
 	renameIcon(name: string) {
@@ -343,8 +412,10 @@ export class Editor {
 		});
 	}
 
-	renameVariant(name: string) {
-		this.mutate(() => (this.variant.name = name.trim() || 'Variant'));
+	renameVariant(name: string, id = this.variantId) {
+		const v = this.icon.variants.find((x) => x.id === id);
+		if (!v) return;
+		this.mutate(() => (v.name = name.trim() || 'Variant'));
 	}
 
 	addVariant(kind: VariantKind) {
@@ -365,7 +436,7 @@ export class Editor {
 				o.type === 'rect' || o.type === 'ellipse' || (o.type === 'path' && /Z/.test(o.d ?? ''));
 			if (closed && o.stroke !== 'none' && o.sw > 0) {
 				if (o.fill === 'none') o.fill = o.stroke;
-				o.fillOpacity = 0.3;
+				o.fillOpacity = 0.2;
 			}
 			return o;
 		};
@@ -374,7 +445,7 @@ export class Editor {
 			const n = cloneShapes(v.shapes);
 			n.forEach((s) => {
 				if (kind === 'bold') s.sw = Math.min(4, r2(s.sw * 1.5));
-				if (kind === 'light') s.sw = Math.max(0.5, r2(s.sw * 0.6));
+				if (kind === 'light') s.sw = r2(1.5 * (this.grid / 24));
 				if (
 					kind === 'filled' &&
 					s.fill === 'none' &&
@@ -393,16 +464,24 @@ export class Editor {
 		});
 	}
 
-	removeVariant() {
-		if (this.icon.variants.length < 2) {
+	removeVariant(id = this.variantId) {
+		const a = this.icon.variants;
+		if (a.length < 2) {
 			this.msg('An icon needs at least one variant.');
 			return;
 		}
+		const idx = a.findIndex((v) => v.id === id);
+		if (idx < 0) return;
+		const active = this.variantId === id;
 		this.mutate(() => {
-			const a = this.icon.variants;
-			a.splice(a.indexOf(this.variant), 1);
-			this.variantId = a[0].id;
-			this.sel.clear();
+			a.splice(idx, 1);
+			if (active) {
+				const next = a[Math.min(idx, a.length - 1)] ?? a[0];
+				this.variantId = next.id;
+				this.sel.clear();
+				this.expanded.clear();
+				this.edit = null;
+			}
 		});
 	}
 
@@ -604,13 +683,21 @@ export class Editor {
 		);
 	}
 
+	/** Point indices picked in point-edit mode, or null when every corner applies. */
+	editPointIdx(): number[] | null {
+		if (!this.edit) return null;
+		if (this.edit.pis?.length) return this.edit.pis;
+		return this.edit.pi != null ? [this.edit.pi] : null;
+	}
+
 	radVals(): number[] {
-		const pi = this.edit && this.edit.pi != null ? this.edit.pi : null;
+		const picked = this.editPointIdx();
 		const vals: number[] = [];
 		(this.edit ? [this.editShape] : this.selShapes).forEach((s) => {
 			if (!s) return;
-			const t = radTargets(s, pi);
-			if (!t) return;
+			const all = radTargets(s, null);
+			const t = picked ? picked.filter((i) => all?.includes(i)) : all;
+			if (!t?.length) return;
 			if (s.type === 'rect') vals.push(s.rx || 0);
 			else t.forEach((i) => vals.push(+(s.rad?.[i] ?? 0)));
 		});
@@ -618,11 +705,14 @@ export class Editor {
 	}
 
 	applyRadius(v: number) {
-		const pi = this.edit && this.edit.pi != null ? this.edit.pi : null;
+		const picked = this.editPointIdx();
 		const jobs = (this.edit ? [this.editShape] : this.selShapes)
 			.filter((s): s is Shape => !!s)
-			.map((s) => ({ s, idx: radTargets(s, pi) }))
-			.filter((j) => j.idx);
+			.map((s) => {
+				const all = radTargets(s, null);
+				return { s, idx: picked ? picked.filter((i) => all?.includes(i)) : all };
+			})
+			.filter((j) => j.idx?.length);
 		if (!jobs.length) {
 			this.msg('No corners can be rounded on this selection.');
 			return;
@@ -637,6 +727,36 @@ export class Editor {
 				}
 			})
 		);
+	}
+
+	smoothVals(): number[] {
+		const picked = this.editPointIdx();
+		const vals: number[] = [];
+		(this.edit ? [this.editShape] : this.selShapes).forEach((s) => {
+			if (!s || s.type !== 'path') return;
+			const all = radTargets(s, null);
+			const t = picked ? picked.filter((i) => all?.includes(i)) : all;
+			if (!t?.some((i) => +(s.rad?.[i] ?? 0) > 0)) return;
+			vals.push(s.smooth ?? DEFAULT_CORNER_SMOOTH);
+		});
+		return vals;
+	}
+
+	applySmooth(v: number) {
+		const picked = this.editPointIdx();
+		const jobs = (this.edit ? [this.editShape] : this.selShapes)
+			.filter((s): s is Shape => !!s && s.type === 'path')
+			.map((s) => {
+				const all = radTargets(s, null);
+				return { s, idx: picked ? picked.filter((i) => all?.includes(i)) : all };
+			})
+			.filter((j) => j.idx?.some((i) => +(j.s.rad?.[i] ?? 0) > 0));
+		if (!jobs.length) {
+			this.msg('No rounded corners can be smoothed on this selection.');
+			return;
+		}
+		const val = Math.max(0, Math.min(1, v));
+		this.mutate(() => jobs.forEach(({ s }) => (s.smooth = val)));
 	}
 
 	/* ---------- rotation ---------- */
@@ -790,13 +910,32 @@ export class Editor {
 			for (const i of [...selected].sort((m, n) => n - m)) {
 				if (!a[i] || !a[i].p) continue;
 				const [r] = a.splice(i, 1);
-				if (r.c === 'M' && a[i] && (a[i].c === 'L' || a[i].c === 'A')) a[i] = { ...a[i], c: 'M' };
+				if (r.c === 'M' && a[i] && (a[i].c === 'L' || a[i].c === 'A' || a[i].c === 'C'))
+					a[i] = { ...a[i], c: 'M' };
 				s.rad = shiftRad(s.rad, i, -1);
 			}
 			s.d = fmtD(a);
 			this.edit!.pi = null;
 			this.edit!.pis = [];
 		});
+	}
+
+	fusePts() {
+		const s = this.editShape;
+		const selected = this.edit?.pis ?? [];
+		if (!s || s.type !== 'path' || selected.length < 2) return;
+		const a = parseD(s.d!);
+		const points = selected.map((i) => a[i]?.p).filter((p): p is number[] => !!p);
+		if (points.length < 2) return;
+		const x = r2(points.reduce((sum, p) => sum + p[0], 0) / points.length);
+		const y = r2(points.reduce((sum, p) => sum + p[1], 0) / points.length);
+		this.mutate(() => {
+			for (const i of selected) {
+				if (a[i]?.p) a[i].p = [x, y];
+			}
+			s.d = fmtD(a);
+		});
+		this.msg(`Fused ${points.length} points at their shared center.`);
 	}
 
 	delSeg() {
@@ -857,7 +996,7 @@ export class Editor {
 			);
 			this.shapes.push(s);
 			this.setSel([s.id]);
-			this.tool = 'select';
+			this.setTool('select');
 		});
 	}
 
@@ -910,7 +1049,7 @@ export class Editor {
 	}
 
 	exportSVG() {
-		return this.saveFile(this.fname('.svg'), svgOf(this.variant, this.size));
+		return this.saveFile(this.fname('.svg'), svgOf(this.variant, this.size, this.grid));
 	}
 
 	exportSprite(all: boolean) {
@@ -921,7 +1060,7 @@ export class Editor {
 
 	async exportPNG() {
 		const n = this.size;
-		const svg = svgOf(this.variant, n).replace(/currentColor/g, this.pngColor);
+		const svg = svgOf(this.variant, n, this.grid).replace(/currentColor/g, this.pngColor);
 		try {
 			const img = new Image();
 			img.src = 'data:image/svg+xml;charset=utf-8,' + encodeURIComponent(svg);
