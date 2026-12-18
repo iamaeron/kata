@@ -4,6 +4,7 @@
 	import { onMount } from 'svelte';
 	import IconDuplicate from '@/assets/icons/icon-duplicate.svelte';
 	import IconPlus from '@/assets/icons/icon-plus.svelte';
+	import IconSearch from '@/assets/icons/icon-search.svelte';
 	import IconThreeDotsHorizontal from '@/assets/icons/icon-three-dots-horizontal.svelte';
 	import IconTrash from '@/assets/icons/icon-trash.svelte';
 	import { editor } from '@/core/editor.svelte.ts';
@@ -18,6 +19,35 @@
 	let showTopFade = $state(false);
 	let showBottomFade = $state(false);
 	let newIconTooltipOpen = $state(false);
+	let searchOpen = $state(false);
+	let searchQuery = $state('');
+	let searchInput = $state<HTMLInputElement>();
+	let filteredIcons = $derived.by(() => {
+		const query = searchQuery.trim().toLowerCase();
+		return query
+			? editor.icons.filter((icon) => icon.name.toLowerCase().includes(query))
+			: editor.icons;
+	});
+	let aiActivities = $derived(editor.pendingActivities);
+	let pendingCreateIds = $derived(
+		new Set(
+			aiActivities.filter((a) => a.kind === 'create' && a.iconId).map((a) => a.iconId as string)
+		)
+	);
+	let visibleIcons = $derived(filteredIcons.filter((icon) => !pendingCreateIds.has(icon.id)));
+	let visibleActivities = $derived.by(() => {
+		const query = searchQuery.trim().toLowerCase();
+		return query ? aiActivities.filter((a) => a.name.toLowerCase().includes(query)) : aiActivities;
+	});
+
+	$effect(() => {
+		if (searchOpen) searchInput?.focus();
+	});
+
+	function toggleSearch() {
+		searchOpen = !searchOpen;
+		if (!searchOpen) searchQuery = '';
+	}
 
 	function updateScrollFades() {
 		if (!listEl) return;
@@ -72,48 +102,76 @@
 		class="sticky top-0 z-20 -mx-3 -mt-3 mb-2 flex shrink-0 items-center justify-between bg-panel/95 pt-3 pr-5 pb-2 pl-3 backdrop-blur-md"
 	>
 		<h3 class="pl-2 text-sm font-bold">Icons</h3>
-		<Menu.Root modal={false}>
-			<Tooltip.Root bind:open={newIconTooltipOpen}>
-				<Tooltip.Trigger render="span" class="inline-flex">
-					<Menu.Trigger
-						id="newi"
-						aria-label="New icon"
-						data-ui-trigger
-						class="inline-flex aspect-square size-7 shrink-0 cursor-pointer items-center justify-center rounded-md border-0 bg-transparent p-0 text-inherit [font:inherit] hover:bg-bg focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-acc active:bg-accbg"
-						onfocus={() => (newIconTooltipOpen = true)}
-						onblur={() => (newIconTooltipOpen = false)}
-					>
-						<IconPlus size={16} />
-					</Menu.Trigger>
-				</Tooltip.Trigger>
-				<Tooltip.Portal>
-					<Tooltip.Positioner side="bottom" sideOffset={6} align="end" class="z-50">
-						<Tooltip.Popup
-							class="popup-motion z-60 rounded-md border border-line bg-panel px-2 py-1 text-xs text-ink shadow-lg"
+		<div class="flex items-center gap-1">
+			{#if searchOpen}
+				<input
+					bind:this={searchInput}
+					bind:value={searchQuery}
+					type="search"
+					aria-label="Search icons"
+					placeholder="Search icons"
+					class="w-28 text-xs"
+					onkeydown={(e) => {
+						if (e.key === 'Escape') {
+							if (searchQuery) searchQuery = '';
+							else toggleSearch();
+						}
+					}}
+				/>
+			{/if}
+			<button
+				type="button"
+				aria-label="Search icons"
+				title="Search icons"
+				aria-expanded={searchOpen}
+				class="inline-flex aspect-square size-7 shrink-0 cursor-pointer items-center justify-center rounded-md border-0 bg-transparent p-0 text-inherit [font:inherit] hover:bg-bg focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-acc active:bg-accbg"
+				onclick={toggleSearch}
+			>
+				<IconSearch size={16} />
+			</button>
+			<Menu.Root modal={false}>
+				<Tooltip.Root bind:open={newIconTooltipOpen}>
+					<Tooltip.Trigger render="span" class="inline-flex">
+						<Menu.Trigger
+							id="newi"
+							aria-label="New icon"
+							data-ui-trigger
+							class="inline-flex aspect-square size-7 shrink-0 cursor-pointer items-center justify-center rounded-md border-0 bg-transparent p-0 text-inherit [font:inherit] hover:bg-bg focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-acc active:bg-accbg"
+							onfocus={() => (newIconTooltipOpen = true)}
+							onblur={() => (newIconTooltipOpen = false)}
 						>
-							New icon
-						</Tooltip.Popup>
-					</Tooltip.Positioner>
-				</Tooltip.Portal>
-			</Tooltip.Root>
-			<Menu.Portal>
-				<Menu.Positioner sideOffset={4} align="start" class="z-50">
-					<Menu.Popup
-						aria-label="New icon size"
-						class="popup-motion z-50 min-w-[7.5rem] rounded-md border border-line bg-panel p-1 text-ink shadow-lg outline-none"
-					>
-						{#each GRID_SIZES as n (n)}
-							<Menu.Item
-								class="flex w-full cursor-pointer items-center rounded px-2 py-1.5 text-left text-[13px] text-inherit outline-none data-[highlighted]:bg-bg"
-								onClick={() => editor.newIcon(n)}
+							<IconPlus size={16} />
+						</Menu.Trigger>
+					</Tooltip.Trigger>
+					<Tooltip.Portal>
+						<Tooltip.Positioner side="bottom" sideOffset={6} align="end" class="z-50">
+							<Tooltip.Popup
+								class="popup-motion z-60 rounded-md border border-line bg-panel px-2 py-1 text-xs text-ink shadow-lg"
 							>
-								{n} × {n}
-							</Menu.Item>
-						{/each}
-					</Menu.Popup>
-				</Menu.Positioner>
-			</Menu.Portal>
-		</Menu.Root>
+								New icon
+							</Tooltip.Popup>
+						</Tooltip.Positioner>
+					</Tooltip.Portal>
+				</Tooltip.Root>
+				<Menu.Portal>
+					<Menu.Positioner sideOffset={4} align="start" class="z-50">
+						<Menu.Popup
+							aria-label="New icon size"
+							class="popup-motion z-50 min-w-[7.5rem] rounded-md border border-line bg-panel p-1 text-ink shadow-lg outline-none"
+						>
+							{#each GRID_SIZES as n (n)}
+								<Menu.Item
+									class="flex w-full cursor-pointer items-center rounded px-2 py-1.5 text-left text-[13px] text-inherit outline-none data-[highlighted]:bg-bg"
+									onClick={() => editor.newIcon(n)}
+								>
+									{n} × {n}
+								</Menu.Item>
+							{/each}
+						</Menu.Popup>
+					</Menu.Positioner>
+				</Menu.Portal>
+			</Menu.Root>
+		</div>
 	</div>
 	<div class="relative min-h-0 flex-1 pt-1 max-[900px]:flex-none">
 		<div
@@ -123,7 +181,7 @@
 			onscroll={updateScrollFades}
 		>
 			<div bind:this={listContentEl} class="flex flex-col gap-0.5">
-				{#each editor.icons as i (i.id)}
+				{#each visibleIcons as i (i.id)}
 					<div
 						data-id={i.id}
 						class="group relative {dragId === i.id ? 'opacity-40' : ''} {overId === i.id &&
@@ -207,6 +265,27 @@
 						</Menu.Root>
 					</div>
 				{/each}
+				{#each visibleActivities as a (a.id)}
+					<div
+						class="flex w-full items-center gap-2 rounded-lg p-[4px_6px]"
+						role="status"
+						aria-live="polite"
+						aria-label={`AI ${a.kind === 'create' ? 'creating' : 'updating'} ${a.name}`}
+						title={`AI ${a.kind === 'create' ? 'creating' : 'updating'} ${a.name}`}
+					>
+						<span class="ai-skeleton ai-skeleton-icon" aria-hidden="true"></span>
+						<span class="flex min-w-0 flex-1 flex-col gap-1.5" aria-hidden="true">
+							<span class="ai-skeleton ai-skeleton-name"></span>
+							<span class="truncate text-[10px] leading-none text-mut">
+								AI {a.kind === 'create' ? 'creating' : 'updating'}
+								{a.name}
+							</span>
+						</span>
+					</div>
+				{/each}
+				{#if searchQuery && visibleIcons.length === 0 && visibleActivities.length === 0}
+					<p class="px-2 py-3 text-center text-xs text-mut">No icons found</p>
+				{/if}
 			</div>
 		</div>
 		{#if showTopFade}

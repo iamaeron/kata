@@ -18,7 +18,7 @@
 	{...rest}
 >
 	<path
-		d="M 4 21 L 20 21"
+		d="M 5 21 L 19 21"
 		fill="none"
 		stroke="currentColor"
 		stroke-width="1.5"
@@ -26,7 +26,7 @@
 		stroke-linejoin="round"
 	/>
 	<path
-		d="M 4.02 12 L 3.77 12.62 C 3.19 14.09 2.9 14.82 3.03 15.41 C 3.13 15.93 3.44 16.38 3.88 16.67 C 4.38 17 5.17 17 6.75 17 L 17.24 17 C 18.83 17 19.62 17 20.13 16.67 C 20.57 16.37 20.87 15.92 20.98 15.4 C 21.1 14.81 20.81 14.08 20.21 12.61 L 19.97 12"
+		d="M 4.15 12 L 3.93 12.49 C 3.26 13.99 2.92 14.74 3.03 15.35 C 3.12 15.88 3.43 16.35 3.87 16.65 C 4.38 17 5.2 17 6.85 17 L 17.15 17 C 18.8 17 19.62 17 20.13 16.65 C 20.57 16.35 20.88 15.88 20.97 15.35 C 21.08 14.74 20.74 13.99 20.07 12.49 L 19.85 12"
 		fill="none"
 		stroke="currentColor"
 		stroke-width="1.5"
@@ -42,7 +42,7 @@
 		stroke-linejoin="round"
 	/>
 	<path
-		d="M 7 7 L 12 12"
+		d="M 8 8 L 12 12"
 		fill="none"
 		stroke="currentColor"
 		stroke-width="1.5"
@@ -50,7 +50,7 @@
 		stroke-linejoin="round"
 	/>
 	<path
-		d="M 17 7 L 12 12"
+		d="M 16 8 L 12 12"
 		fill="none"
 		stroke="currentColor"
 		stroke-width="1.5"

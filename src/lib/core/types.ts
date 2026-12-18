@@ -58,6 +58,18 @@ export interface Style {
 	cap: Cap;
 }
 
+export type ActivityKind = 'create' | 'update' | 'delete';
+
+/** An MCP write shown briefly in the editor as optimistic AI-work feedback. */
+export interface ActivityEntry {
+	id: string;
+	kind: ActivityKind;
+	name: string;
+	iconId?: string;
+	startedAt: number;
+	finishedAt?: number;
+}
+
 export interface Box {
 	x: number;
 	y: number;

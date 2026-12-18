@@ -146,8 +146,25 @@ function normalizeShape(raw: unknown, path: string, seen: Set<string>): Shape {
 	const type = raw.type;
 	if (typeof type !== 'string' || !SHAPE_TYPES.includes(type as ShapeType))
 		fail(`${path}.type`, `must be one of ${SHAPE_TYPES.map((x) => `"${x}"`).join(', ')}`);
-	const t = type as ShapeType;
-	checkKeys(raw, SHAPE_KEYS[t], path);
+	let t = type as ShapeType;
+	// Older editor/MCP data can carry line endpoint coordinates with a stale
+	// shape type. When the four endpoints are the only geometry present, keep
+	// the coordinates by normalizing the shape to a line.
+	if (
+		t !== 'line' &&
+		['x1', 'y1', 'x2', 'y2'].every((key) => key in raw) &&
+		!['x', 'y', 'w', 'h', 'd', 'children'].some((key) => key in raw)
+	) {
+		t = 'line';
+	}
+	// Older point edits converted shapes to paths without removing their
+	// original geometry. The path's `d` is authoritative; discard those stale
+	// coordinates when constructing the normalized shape below.
+	const allowed =
+		t === 'path'
+			? [...SHAPE_KEYS.path, 'x', 'y', 'w', 'h', 'rx', 'x1', 'y1', 'x2', 'y2']
+			: SHAPE_KEYS[t];
+	checkKeys(raw, allowed, path);
 
 	const st = ST();
 	const idRaw = optStr(raw.id, `${path}.id`);
@@ -421,7 +438,6 @@ export function outsideBounds(icon: Icon, shape: Shape): boolean {
  */
 export function mergeIcons(base: Icon[], local: Icon[], remote: Icon[]): Icon[] {
 	const baseMap = new Map(base.map((i) => [i.id, i]));
-	const localMap = new Map(local.map((i) => [i.id, i]));
 	const remoteMap = new Map(remote.map((i) => [i.id, i]));
 	const same = (a: Icon | undefined, b: Icon | undefined) =>
 		JSON.stringify(a) === JSON.stringify(b);
@@ -446,12 +462,10 @@ export function mergeIcons(base: Icon[], local: Icon[], remote: Icon[]): Icon[] 
 		if (handled.has(icon.id)) continue;
 		handled.add(icon.id);
 		const b = baseMap.get(icon.id);
-		const l = localMap.get(icon.id);
-		const localChanged = !same(l, b);
-		const remoteChanged = !same(icon, b);
-		if (remoteChanged && !localChanged) result.push(icon);
-		else if (localChanged && !remoteChanged && l) result.push(l);
-		else if (localChanged && remoteChanged && l) result.push(l);
+		// Remote additions are kept, and a remote edit revives an icon that was
+		// deleted locally. An untouched remote copy of a locally deleted icon
+		// stays deleted.
+		if (!b || !same(icon, b)) result.push(icon);
 	}
 	// Icons deleted locally stay deleted unless remote modified them.
 	return result.length ? result : local.length ? local : remote;

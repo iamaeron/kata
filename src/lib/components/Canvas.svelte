@@ -86,7 +86,11 @@
 	const angDeg = (p: number[], c: number[]) =>
 		(Math.atan2(p[1] - c[1], p[0] - c[0]) * 180) / Math.PI;
 	const wrapDeg = (a: number) => ((((a + 180) % 360) + 360) % 360) - 180;
+	// Keep the canvas a multiple of all grid sizes (16, 24, 32) so every grid
+	// line and integer shape coordinate lands on a whole CSS pixel (576px).
+	const CANVAS_PX = 576;
 	const ui = $derived(editor.grid / 24);
+	const keyInset = $derived(Math.round((2 * editor.grid) / 24));
 
 	/** Where to draw the rotation grip, kept inside the canvas. */
 	const rotAt = $derived.by(() => {
@@ -99,7 +103,7 @@
 		return { x: b.x + b.w / 2, y: 0.5 * ui, edgeY: b.y };
 	});
 
-	/** Screen-space bbox of a shape, mapped back into viewBox units (not the scaled group space). */
+	/** Bbox of a shape in canvas coordinates (viewBox units = the icon's grid units). */
 	function boxOf(n: SVGGraphicsElement): Box | null {
 		const root = cv?.getScreenCTM();
 		const m = n.getScreenCTM();
@@ -116,9 +120,7 @@
 			ys = pts.map((q) => q.y);
 		const x = Math.min(...xs),
 			y = Math.min(...ys);
-		// The shapes live inside <g transform={`scale(${ui})`}>, so the transform includes `ui`.
-		// Divide by ui to get viewBox coordinates.
-		return { x: x / ui, y: y / ui, w: (Math.max(...xs) - x) / ui, h: (Math.max(...ys) - y) / ui };
+		return { x, y, w: Math.max(...xs) - x, h: Math.max(...ys) - y };
 	}
 
 	function measure() {
@@ -792,12 +794,9 @@
 	viewBox={`0 0 ${editor.grid} ${editor.grid}`}
 	aria-label="Icon canvas"
 	role="application"
-	class="box-content block aspect-square w-[min(100%,600px)] touch-none rounded border border-line bg-cv text-ink select-none {editor.edit
+	class="box-content block aspect-square w-[min(100%,576px)] touch-none rounded border border-line bg-cv text-ink select-none {editor.edit
 		? 'overflow-visible'
-		: ''} {editor.tool !==
-	'select'
-		? 'cursor-crosshair'
-		: ''}"
+		: ''} {editor.tool !== 'select' ? 'cursor-crosshair' : ''}"
 	onpointerdown={onPointerDown}
 	onpointermove={onPointerMove}
 	onpointerup={endDrag}
@@ -805,23 +804,25 @@
 >
 	<defs>
 		<pattern id="g" width="1" height="1" patternUnits="userSpaceOnUse">
-			<path d="M1 0H0V1" fill="none" stroke="var(--grid)" stroke-width={r2(0.04 * ui)} />
+			<path d="M1 0H0V1" fill="none" stroke="var(--grid)" stroke-width={editor.grid / CANVAS_PX} />
 		</pattern>
 	</defs>
 	<rect width={editor.grid} height={editor.grid} fill="url(#g)" />
-	<g transform={`scale(${ui})`}>
-		<rect
-			x="2"
-			y="2"
-			width="20"
-			height="20"
-			fill="none"
-			stroke="var(--key)"
-			stroke-width=".06"
-			stroke-dasharray=".3 .3"
-		/>
-		<path d="M12 0V24M0 12H24" stroke="var(--key)" stroke-width=".04" />
-	</g>
+	<rect
+		x={keyInset}
+		y={keyInset}
+		width={editor.grid - 2 * keyInset}
+		height={editor.grid - 2 * keyInset}
+		fill="none"
+		stroke="var(--key)"
+		stroke-width={0.06 * ui}
+		stroke-dasharray={`${0.3 * ui} ${0.3 * ui}`}
+	/>
+	<path
+		d={`M${editor.grid / 2} 0V${editor.grid}M0 ${editor.grid / 2}H${editor.grid}`}
+		stroke="var(--key)"
+		stroke-width={0.04 * ui}
+	/>
 	{#if editor.keys}
 		<Keylines size={editor.grid} />
 	{/if}
@@ -882,10 +883,10 @@
 
 	{#each selBoxes as b, i (i)}
 		<rect
-			x={b.x * ui}
-			y={b.y * ui}
-			width={b.w * ui}
-			height={b.h * ui}
+			x={b.x}
+			y={b.y}
+			width={b.w}
+			height={b.h}
 			fill="none"
 			stroke="var(--acc)"
 			stroke-width={0.08 * ui}
@@ -898,8 +899,8 @@
 		<rect
 			class="hd"
 			data-h={h.h}
-			x={h.x * ui - 0.25 * ui}
-			y={h.y * ui - 0.25 * ui}
+			x={h.x - 0.25 * ui}
+			y={h.y - 0.25 * ui}
 			width={0.5 * ui}
 			height={0.5 * ui}
 			fill="var(--cv)"
@@ -911,10 +912,10 @@
 
 	{#each guides as g, i (i)}
 		<line
-			x1={g.x1 * ui}
-			y1={g.y1 * ui}
-			x2={g.x2 * ui}
-			y2={g.y2 * ui}
+			x1={g.x1}
+			y1={g.y1}
+			x2={g.x2}
+			y2={g.y2}
 			stroke="var(--acc)"
 			stroke-width={0.06 * ui}
 			stroke-dasharray={`${0.25 * ui} ${0.15 * ui}`}
@@ -924,10 +925,10 @@
 
 	{#if rotAt}
 		<line
-			x1={rotAt.x * ui}
-			y1={rotAt.edgeY * ui}
-			x2={rotAt.x * ui}
-			y2={rotAt.y * ui}
+			x1={rotAt.x}
+			y1={rotAt.edgeY}
+			x2={rotAt.x}
+			y2={rotAt.y}
 			stroke="var(--acc)"
 			stroke-width={0.06 * ui}
 			pointer-events="none"
@@ -935,8 +936,8 @@
 		<circle
 			class="hd"
 			data-h="rot"
-			cx={rotAt.x * ui}
-			cy={rotAt.y * ui}
+			cx={rotAt.x}
+			cy={rotAt.y}
 			r={0.38 * ui}
 			fill="var(--cv)"
 			stroke="var(--acc)"

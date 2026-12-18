@@ -1,11 +1,11 @@
 <script lang="ts">
-import type { SVGAttributes } from "svelte/elements";
+	import type { SVGAttributes } from 'svelte/elements';
 
-let {
-	size = 24,
-	class: className = "",
-	...rest
-}: SVGAttributes<SVGSVGElement> & { size?: number } = $props();
+	let {
+		size = 24,
+		class: className = '',
+		...rest
+	}: SVGAttributes<SVGSVGElement> & { size?: number } = $props();
 </script>
 
 <svg
@@ -17,5 +17,16 @@ let {
 	class={className}
 	{...rest}
 >
-	<rect x="3" y="5" width="18" height="14" rx="2" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" />
+	<rect
+		x="3"
+		y="5"
+		width="18"
+		height="14"
+		rx="4"
+		fill="none"
+		stroke="currentColor"
+		stroke-width="2"
+		stroke-linecap="round"
+		stroke-linejoin="round"
+	/>
 </svg>

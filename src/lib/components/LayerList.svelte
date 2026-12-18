@@ -2,6 +2,7 @@
 	import { editor } from '@/core/editor.svelte.ts';
 	import { el } from '@/core/geometry.ts';
 	import type { Shape } from '@/core/types.ts';
+	import LayerActions from './LayerActions.svelte';
 	import ItemButton from './ui/ItemButton.svelte';
 
 	const list = $derived([...editor.shapes].reverse());
@@ -66,7 +67,7 @@
 					{:else}
 						<span class="w-4 shrink-0"></span>
 					{/if}
-					<div class="min-w-0 flex-1">
+					<LayerActions shape={c}>
 						<ItemButton
 							on={editor.sel.has(c.id)}
 							title={idx === 0
@@ -79,7 +80,7 @@
 								{idx === 0 ? 'base' : 'cut'} · {label(c)}
 							</span>
 						</ItemButton>
-					</div>
+					</LayerActions>
 				</div>
 				{#if kidsOf(c) && editor.expanded.has(c.id)}
 					{@render nested(kidsOf(c)!, depth + 1)}
@@ -132,7 +133,7 @@
 				{:else}
 					<span class="w-4 shrink-0"></span>
 				{/if}
-				<div class="min-w-0 flex-1">
+				<LayerActions shape={s}>
 					<ItemButton
 						on={editor.sel.has(s.id)}
 						title="Drag to reorder"
@@ -144,7 +145,7 @@
 							<em class="text-mut not-italic">{s.children!.length}</em>
 						{/if}
 					</ItemButton>
-				</div>
+				</LayerActions>
 			</div>
 		</div>
 		{#if kidsOf(s) && editor.expanded.has(s.id)}

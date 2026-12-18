@@ -73,8 +73,8 @@
 	textarea {
 		font: inherit;
 		color: inherit;
-		background: var(--cv);
-		border: 1px solid var(--line);
+		background: #2a2929;
+		/* border: 1px solid var(--line); */
 		border-radius: 6px;
 		padding: 4px 6px;
 		min-width: 0;
@@ -115,6 +115,52 @@
 	transform: scale(0.95);
 }
 
+.ai-skeleton {
+	position: relative;
+	display: block;
+	overflow: hidden;
+	border-radius: 4px;
+	background: color-mix(in srgb, var(--ink) 7%, transparent);
+}
+
+.ai-skeleton::after {
+	content: '';
+	position: absolute;
+	inset: 0;
+	transform: translateX(-100%);
+	background: linear-gradient(
+		100deg,
+		transparent 20%,
+		color-mix(in srgb, var(--ink) 10%, transparent) 50%,
+		transparent 80%
+	);
+	animation: ai-shimmer 1.5s ease-in-out infinite;
+}
+
+.ai-skeleton-icon {
+	width: 22px;
+	height: 22px;
+	flex-shrink: 0;
+	border-radius: 5px;
+}
+
+.ai-skeleton-name {
+	width: 64%;
+	height: 8px;
+}
+
+@keyframes ai-shimmer {
+	to {
+		transform: translateX(100%);
+	}
+}
+
+@media (prefers-reduced-motion: reduce) {
+	.ai-skeleton::after {
+		animation: none;
+	}
+}
+
 .scroll-edge-fade {
 	position: absolute;
 	z-index: 10;
@@ -127,10 +173,12 @@
 
 .scroll-edge-fade-top {
 	top: 0;
+	height: 3.5rem;
 	background: linear-gradient(
 		to bottom,
-		color-mix(in srgb, var(--panel) 72%, transparent),
-		transparent
+		var(--panel) 0%,
+		color-mix(in srgb, var(--panel) 82%, transparent) 48%,
+		transparent 100%
 	);
 	mask-image: linear-gradient(to bottom, #000 0%, transparent 100%);
 	-webkit-mask-image: linear-gradient(to bottom, #000 0%, transparent 100%);

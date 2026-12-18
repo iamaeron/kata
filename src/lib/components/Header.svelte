@@ -91,7 +91,7 @@
 		{:else if editor.syncStatus === 'error'}
 			<Btn
 				small
-				title="Could not save to the local MCP icon store — click to retry"
+				title={`Could not save to the local MCP icon store: ${editor.syncError || 'unknown error'} — click to retry`}
 				onclick={() => editor.enableSync()}
 			>
 				Sync error

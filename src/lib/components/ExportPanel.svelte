@@ -1,4 +1,5 @@
 <script lang="ts">
+	import { Menu } from 'base-ui-svelte/menu';
 	import { editor } from '@/core/editor.svelte.ts';
 	import Btn from './ui/Btn.svelte';
 	import Row from './ui/Row.svelte';
@@ -6,6 +7,17 @@
 
 	const sizes = [16, 24, 32, 48, 64, 128, 256, 512];
 	const sizeOptions = sizes.map((n) => ({ value: String(n), label: String(n) }));
+	const saveOptions = [
+		{ label: 'SVG', run: () => editor.exportSVG() },
+		{ label: 'Svelte', run: () => editor.exportSvelte() },
+		{ label: 'TSX', run: () => editor.exportTSX() },
+		{ label: 'PNG', run: () => editor.exportPNG() }
+	];
+	const copyOptions = [
+		{ label: 'SVG', run: () => editor.copySVG() },
+		{ label: 'Svelte', run: () => editor.copySvelte() },
+		{ label: 'TSX', run: () => editor.copyTSX() }
+	];
 </script>
 
 <Row label="Size">
@@ -27,13 +39,76 @@
 	/>
 </Row>
 <div class="my-1.5 flex flex-wrap gap-1.5">
-	<Btn id="xsvg" onclick={() => editor.exportSVG()}>Save SVG</Btn>
-	<Btn id="xsvelte" onclick={() => editor.exportSvelte()}>Save Svelte</Btn>
-	<Btn id="xtsx" onclick={() => editor.exportTSX()}>Save TSX</Btn>
-	<Btn id="xpng" onclick={() => editor.exportPNG()}>Save PNG</Btn>
-	<Btn id="copy" onclick={() => editor.copySVG()}>Copy SVG</Btn>
-	<Btn id="copysvelte" onclick={() => editor.copySvelte()}>Copy Svelte</Btn>
-	<Btn id="copytsx" onclick={() => editor.copyTSX()}>Copy TSX</Btn>
+	<Menu.Root modal={false}>
+		<Menu.Trigger
+			id="save-as"
+			class="inline-flex cursor-pointer items-center gap-1.5 rounded-md border border-line bg-panel px-2.5 py-1 text-inherit [font:inherit] hover:border-acc focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-acc"
+		>
+			Save as ...
+			<svg width="10" height="10" viewBox="0 0 10 10" aria-hidden="true" class="opacity-60">
+				<path
+					d="M2 3.5 5 6.5 8 3.5"
+					fill="none"
+					stroke="currentColor"
+					stroke-width="1.4"
+					stroke-linecap="round"
+					stroke-linejoin="round"
+				/>
+			</svg>
+		</Menu.Trigger>
+		<Menu.Portal>
+			<Menu.Positioner sideOffset={4} align="start" class="z-50">
+				<Menu.Popup
+					aria-label="Save as format"
+					class="popup-motion z-50 min-w-[8rem] rounded-md border border-line bg-panel p-1 text-ink shadow-lg outline-none"
+				>
+					{#each saveOptions as option (option.label)}
+						<Menu.Item
+							class="flex w-full cursor-pointer items-center rounded px-2 py-1.5 text-left text-[13px] text-inherit outline-none data-[highlighted]:bg-bg"
+							onClick={option.run}
+						>
+							{option.label}
+						</Menu.Item>
+					{/each}
+				</Menu.Popup>
+			</Menu.Positioner>
+		</Menu.Portal>
+	</Menu.Root>
+	<Menu.Root modal={false}>
+		<Menu.Trigger
+			id="copy-as"
+			class="inline-flex cursor-pointer items-center gap-1.5 rounded-md border border-line bg-panel px-2.5 py-1 text-inherit [font:inherit] hover:border-acc focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-acc"
+		>
+			Copy as ...
+			<svg width="10" height="10" viewBox="0 0 10 10" aria-hidden="true" class="opacity-60">
+				<path
+					d="M2 3.5 5 6.5 8 3.5"
+					fill="none"
+					stroke="currentColor"
+					stroke-width="1.4"
+					stroke-linecap="round"
+					stroke-linejoin="round"
+				/>
+			</svg>
+		</Menu.Trigger>
+		<Menu.Portal>
+			<Menu.Positioner sideOffset={4} align="start" class="z-50">
+				<Menu.Popup
+					aria-label="Copy as format"
+					class="popup-motion z-50 min-w-[8rem] rounded-md border border-line bg-panel p-1 text-ink shadow-lg outline-none"
+				>
+					{#each copyOptions as option (option.label)}
+						<Menu.Item
+							class="flex w-full cursor-pointer items-center rounded px-2 py-1.5 text-left text-[13px] text-inherit outline-none data-[highlighted]:bg-bg"
+							onClick={option.run}
+						>
+							{option.label}
+						</Menu.Item>
+					{/each}
+				</Menu.Popup>
+			</Menu.Positioner>
+		</Menu.Portal>
+	</Menu.Root>
 </div>
 <div class="my-1.5 flex flex-wrap gap-1.5">
 	<Btn id="xs1" onclick={() => editor.exportSprite(false)}>Sprite: this icon</Btn>

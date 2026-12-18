@@ -602,23 +602,26 @@ async function handleTool(name: string, args: Args): Promise<unknown> {
 				v.name = n;
 				seenNames.add(n.toLowerCase());
 			}
-			const { result } = await updateStore((icons) => {
-				const idx = icons.findIndex((i) => i.name.toLowerCase() === name.toLowerCase());
-				if (idx >= 0 && !overwrite)
-					throw new Error(
-						`Icon "${icons[idx].name}" already exists (id ${icons[idx].id}). Use overwrite: true to replace it, or update_icon/set_shapes to edit it.`
-					);
-				if (idx >= 0) {
-					const existing = icons[idx];
-					existing.name = name;
-					existing.size = size;
-					existing.variants = variants;
-					return existing;
-				}
-				const icon: Icon = { id: uid(), name, size, variants };
-				icons.push(icon);
-				return icon;
-			});
+			const { result } = await updateStore(
+				(icons) => {
+					const idx = icons.findIndex((i) => i.name.toLowerCase() === name.toLowerCase());
+					if (idx >= 0 && !overwrite)
+						throw new Error(
+							`Icon "${icons[idx].name}" already exists (id ${icons[idx].id}). Use overwrite: true to replace it, or update_icon/set_shapes to edit it.`
+						);
+					if (idx >= 0) {
+						const existing = icons[idx];
+						existing.name = name;
+						existing.size = size;
+						existing.variants = variants;
+						return existing;
+					}
+					const icon: Icon = { id: uid(), name, size, variants };
+					icons.push(icon);
+					return icon;
+				},
+				{ kind: 'create', name }
+			);
 			return iconPayload(result, result.variants[0]);
 		}
 		case 'update_icon': {
@@ -630,36 +633,42 @@ async function handleTool(name: string, args: Args): Promise<unknown> {
 			if (newName !== undefined && !newName) throw new Error('name: cannot be empty');
 			if (newSize !== undefined && ![16, 24, 32].includes(newSize))
 				throw new Error('size: must be 16, 24 or 32');
-			const { result } = await updateStore((icons) => {
-				const icon = findIconRef(icons, ref);
-				if (newName !== undefined) {
-					const clash = icons.find(
-						(i) => i.id !== icon.id && i.name.toLowerCase() === newName.toLowerCase()
-					);
-					if (clash)
-						throw new Error(`Another icon is already named "${clash.name}" (id ${clash.id}).`);
-					icon.name = newName;
-				}
-				if (newSize !== undefined && newSize !== gridOf(icon)) {
-					const k = newSize / gridOf(icon);
-					icon.variants.forEach((v) => {
-						v.shapes = v.shapes.map((s) => scaledBy(s, k));
-					});
-					icon.size = newSize;
-				}
-				return icon;
-			});
+			const { result } = await updateStore(
+				(icons) => {
+					const icon = findIconRef(icons, ref);
+					if (newName !== undefined) {
+						const clash = icons.find(
+							(i) => i.id !== icon.id && i.name.toLowerCase() === newName.toLowerCase()
+						);
+						if (clash)
+							throw new Error(`Another icon is already named "${clash.name}" (id ${clash.id}).`);
+						icon.name = newName;
+					}
+					if (newSize !== undefined && newSize !== gridOf(icon)) {
+						const k = newSize / gridOf(icon);
+						icon.variants.forEach((v) => {
+							v.shapes = v.shapes.map((s) => scaledBy(s, k));
+						});
+						icon.size = newSize;
+					}
+					return icon;
+				},
+				{ kind: 'update', name: newName ?? ref }
+			);
 			return iconPayload(result, result.variants[0]);
 		}
 		case 'delete_icon': {
 			const ref = reqStr(args, 'icon');
-			const { result } = await updateStore((icons) => {
-				const icon = findIconRef(icons, ref);
-				if (icons.length <= 1) throw new Error('Keep at least one icon.');
-				const idx = icons.findIndex((i) => i.id === icon.id);
-				icons.splice(idx, 1);
-				return { deletedId: icon.id, deletedName: icon.name, icons: icons.map(summarize) };
-			});
+			const { result } = await updateStore(
+				(icons) => {
+					const icon = findIconRef(icons, ref);
+					if (icons.length <= 1) throw new Error('Keep at least one icon.');
+					const idx = icons.findIndex((i) => i.id === icon.id);
+					icons.splice(idx, 1);
+					return { deletedId: icon.id, deletedName: icon.name, icons: icons.map(summarize) };
+				},
+				{ kind: 'delete', name: ref }
+			);
 			return result;
 		}
 		case 'set_shapes': {
@@ -668,14 +677,17 @@ async function handleTool(name: string, args: Args): Promise<unknown> {
 			const mode = optStr(args, 'mode') ?? 'replace';
 			if (mode !== 'replace' && mode !== 'append')
 				throw new Error('mode: must be "replace" or "append"');
-			const { result } = await updateStore((icons) => {
-				const icon = findIconRef(icons, ref);
-				const variant = findVariantRef(icon, variantRef);
-				const seen = mode === 'append' ? collectShapeIds(variant.shapes) : new Set<string>();
-				const next = normalizeShapeInputs(args.shapes, 'shapes', seen);
-				variant.shapes = mode === 'append' ? [...variant.shapes, ...next] : next;
-				return iconPayload(icon, variant);
-			});
+			const { result } = await updateStore(
+				(icons) => {
+					const icon = findIconRef(icons, ref);
+					const variant = findVariantRef(icon, variantRef);
+					const seen = mode === 'append' ? collectShapeIds(variant.shapes) : new Set<string>();
+					const next = normalizeShapeInputs(args.shapes, 'shapes', seen);
+					variant.shapes = mode === 'append' ? [...variant.shapes, ...next] : next;
+					return iconPayload(icon, variant);
+				},
+				{ kind: 'update', name: ref }
+			);
 			return result;
 		}
 		case 'update_shape': {
@@ -690,33 +702,39 @@ async function handleTool(name: string, args: Args): Promise<unknown> {
 			const dy = optNum(patch, 'dy') ?? 0;
 			delete patch.dx;
 			delete patch.dy;
-			const { result } = await updateStore((icons) => {
-				const icon = findIconRef(icons, ref);
-				const variant = findVariantRef(icon, variantRef);
-				const existing = findShapeIn(variant.shapes, shapeId);
-				if (!existing)
-					throw new Error(`Shape "${shapeId}" was not found in variant "${variant.name}".`);
-				let candidate = (dx || dy ? moved(existing, dx, dy) : existing) as unknown as Rec;
-				candidate = { ...candidate, ...patch };
-				const next = normalizeShapeInputs([candidate], 'patch')[0];
-				replaceShapeIn(variant.shapes, next);
-				return iconPayload(icon, variant);
-			});
+			const { result } = await updateStore(
+				(icons) => {
+					const icon = findIconRef(icons, ref);
+					const variant = findVariantRef(icon, variantRef);
+					const existing = findShapeIn(variant.shapes, shapeId);
+					if (!existing)
+						throw new Error(`Shape "${shapeId}" was not found in variant "${variant.name}".`);
+					let candidate = (dx || dy ? moved(existing, dx, dy) : existing) as unknown as Rec;
+					candidate = { ...candidate, ...patch };
+					const next = normalizeShapeInputs([candidate], 'patch')[0];
+					replaceShapeIn(variant.shapes, next);
+					return iconPayload(icon, variant);
+				},
+				{ kind: 'update', name: ref }
+			);
 			return result;
 		}
 		case 'delete_shape': {
 			const ref = reqStr(args, 'icon');
 			const variantRef = optStr(args, 'variant');
 			const shapeId = reqStr(args, 'shapeId');
-			const { result } = await updateStore((icons) => {
-				const icon = findIconRef(icons, ref);
-				const variant = findVariantRef(icon, variantRef);
-				const res = removeShapeFrom(variant.shapes, shapeId);
-				if (!res.removed)
-					throw new Error(`Shape "${shapeId}" was not found in variant "${variant.name}".`);
-				variant.shapes = res.shapes;
-				return iconPayload(icon, variant);
-			});
+			const { result } = await updateStore(
+				(icons) => {
+					const icon = findIconRef(icons, ref);
+					const variant = findVariantRef(icon, variantRef);
+					const res = removeShapeFrom(variant.shapes, shapeId);
+					if (!res.removed)
+						throw new Error(`Shape "${shapeId}" was not found in variant "${variant.name}".`);
+					variant.shapes = res.shapes;
+					return iconPayload(icon, variant);
+				},
+				{ kind: 'update', name: ref }
+			);
 			return result;
 		}
 		case 'add_variant': {
@@ -726,53 +744,62 @@ async function handleTool(name: string, args: Args): Promise<unknown> {
 				throw new Error('kind: must be one of copy, bold, light, filled, duotone');
 			const fromVariant = optStr(args, 'fromVariant');
 			const explicitName = optStr(args, 'name')?.trim();
-			const { result } = await updateStore((icons) => {
-				const icon = findIconRef(icons, ref);
-				const source = findVariantRef(icon, fromVariant);
-				if (
-					explicitName &&
-					icon.variants.some((v) => v.name.toLowerCase() === explicitName.toLowerCase())
-				)
-					throw new Error(`Variant "${explicitName}" already exists on "${icon.name}".`);
-				const generated =
-					explicitName ||
-					(kind === 'copy' ? source.name + ' copy' : kind[0].toUpperCase() + kind.slice(1));
-				const variantName = explicitName || uniqueVariantName(icon, generated);
-				const variant = variantFromKind(source, kind as VariantKind, gridOf(icon), variantName);
-				icon.variants.push(variant);
-				return iconPayload(icon, variant);
-			});
+			const { result } = await updateStore(
+				(icons) => {
+					const icon = findIconRef(icons, ref);
+					const source = findVariantRef(icon, fromVariant);
+					if (
+						explicitName &&
+						icon.variants.some((v) => v.name.toLowerCase() === explicitName.toLowerCase())
+					)
+						throw new Error(`Variant "${explicitName}" already exists on "${icon.name}".`);
+					const generated =
+						explicitName ||
+						(kind === 'copy' ? source.name + ' copy' : kind[0].toUpperCase() + kind.slice(1));
+					const variantName = explicitName || uniqueVariantName(icon, generated);
+					const variant = variantFromKind(source, kind as VariantKind, gridOf(icon), variantName);
+					icon.variants.push(variant);
+					return iconPayload(icon, variant);
+				},
+				{ kind: 'update', name: ref }
+			);
 			return result;
 		}
 		case 'rename_variant': {
 			const ref = reqStr(args, 'icon');
 			const variantRef = reqStr(args, 'variant');
 			const newName = reqStr(args, 'name').trim();
-			const { result } = await updateStore((icons) => {
-				const icon = findIconRef(icons, ref);
-				const variant = findVariantRef(icon, variantRef);
-				if (
-					icon.variants.some(
-						(v) => v.id !== variant.id && v.name.toLowerCase() === newName.toLowerCase()
+			const { result } = await updateStore(
+				(icons) => {
+					const icon = findIconRef(icons, ref);
+					const variant = findVariantRef(icon, variantRef);
+					if (
+						icon.variants.some(
+							(v) => v.id !== variant.id && v.name.toLowerCase() === newName.toLowerCase()
+						)
 					)
-				)
-					throw new Error(`Variant "${newName}" already exists on "${icon.name}".`);
-				variant.name = newName;
-				return iconPayload(icon, variant);
-			});
+						throw new Error(`Variant "${newName}" already exists on "${icon.name}".`);
+					variant.name = newName;
+					return iconPayload(icon, variant);
+				},
+				{ kind: 'update', name: ref }
+			);
 			return result;
 		}
 		case 'delete_variant': {
 			const ref = reqStr(args, 'icon');
 			const variantRef = reqStr(args, 'variant');
-			const { result } = await updateStore((icons) => {
-				const icon = findIconRef(icons, ref);
-				const variant = findVariantRef(icon, variantRef);
-				if (icon.variants.length <= 1) throw new Error('An icon needs at least one variant.');
-				const idx = icon.variants.findIndex((v) => v.id === variant.id);
-				icon.variants.splice(idx, 1);
-				return iconPayload(icon, icon.variants[0]);
-			});
+			const { result } = await updateStore(
+				(icons) => {
+					const icon = findIconRef(icons, ref);
+					const variant = findVariantRef(icon, variantRef);
+					if (icon.variants.length <= 1) throw new Error('An icon needs at least one variant.');
+					const idx = icon.variants.findIndex((v) => v.id === variant.id);
+					icon.variants.splice(idx, 1);
+					return iconPayload(icon, icon.variants[0]);
+				},
+				{ kind: 'update', name: ref }
+			);
 			return result;
 		}
 		case 'export_icon': {
@@ -848,7 +875,7 @@ Workflow:
 5. Path data must be absolute uppercase commands (AI models often write relative lowercase SVG paths — convert them or use primitives).
 6. Prefer coordinates inside 0..size; tool results report warnings for shapes outside the canvas. Call export_icon to get SVG/Svelte/TSX.
 
-The store is a JSON file (default .kata/icons.json, override with KATA_ICONS_FILE). When the Kata app is running, changes appear live in the editor through /api/icons.`
+The store is a SQLite database (default .kata/icons.db, override with KATA_ICONS_DB). Legacy JSON at .kata/icons.json (or KATA_ICONS_FILE) is imported once on first run. When the Kata app is running, changes appear live in the editor through /api/icons; concurrent app edits use revision conflicts and merge instead of overwriting.`
 	}
 );
 

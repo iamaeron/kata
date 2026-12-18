@@ -23,6 +23,7 @@
 </script>
 
 <Select.Root
+	class="min-w-0 {cls}"
 	{value}
 	modal={false}
 	onValueChange={(next) => {
@@ -33,10 +34,10 @@
 		{id}
 		aria-label={ariaLabel}
 		{title}
-		class="inline-flex min-w-0 cursor-pointer items-center justify-between gap-1.5 rounded-md border border-line bg-cv px-2 py-1 text-left text-ink [font:inherit] focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-acc data-[open]:border-acc {cls}"
+		class="inline-flex w-full min-w-0 cursor-pointer items-center justify-between gap-1.5 rounded-md border border-line bg-[#2a2929] px-2 py-1 text-left text-ink [font:inherit] focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-acc data-[open]:border-acc"
 		data-ui-trigger
 	>
-		<Select.Value />
+		<Select.Value class="min-w-0 flex-1 truncate" />
 		<Select.Icon class="shrink-0 opacity-60">
 			<svg width="10" height="10" viewBox="0 0 10 10" aria-hidden="true">
 				<path

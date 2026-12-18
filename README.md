@@ -78,8 +78,11 @@ Add it to your MCP client (Claude Desktop, Cursor, opencode, etc.) with the abso
 
 Optional environment variables:
 
-- `KATA_ICONS_FILE` — path to the icon JSON file. Defaults to `.kata/icons.json` in this repo.
+- `KATA_ICONS_DB` — path to the SQLite icon database. Defaults to `.kata/icons.db` in this repo.
+- `KATA_ICONS_FILE` — legacy JSON file imported once when the SQLite database is first created. Defaults to `.kata/icons.json`.
 - `KATA_WORKSPACE` — base directory for relative `outputPath` values in export tools. Defaults to the server's working directory.
+
+The icon store uses SQLite in WAL mode with transactional compare-and-swap writes, so the editor and MCP server can write safely from separate processes. Stale saves return a `409` conflict with the latest store, which the editor three-way merges before retrying. The last 100 store snapshots are kept in the `snapshots` table for recovery.
 
 ### Tools
 
@@ -105,6 +108,8 @@ The web editor only connects to the shared store when you click **Connect MCP** 
 
 1. Saves a one-time backup of existing browser icons to `glyphbench-pre-mcp-backup`.
 2. Keeps your existing browser icons authoritative and merges in any new icons from the MCP store — starter icons never replace your local icons.
-3. Watches for both sides' changes and saves edits back to `.kata/icons.json`.
+3. Watches for both sides' changes and saves edits back to `.kata/icons.db`, merging on revision conflicts instead of overwriting.
+
+After the first connection, the editor stores the last synced snapshot under `glyphbench-mcp-base`, so reloads three-way merge your local edits with MCP edits instead of replacing either side. While the MCP server creates or updates an icon, the sidebar shows a subtle shimmering skeleton row for it until the write lands.
 
 While not connected, the editor stays browser-local (`localStorage`) and can still exchange icon libraries with **Export JSON** / **Import JSON**.

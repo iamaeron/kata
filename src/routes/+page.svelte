@@ -2,6 +2,7 @@
 	import { onMount } from 'svelte';
 	import Header from '@/components/Header.svelte';
 	import IconList from '@/components/IconList.svelte';
+	import LayerPanel from '@/components/LayerPanel.svelte';
 	import MainPanel from '@/components/MainPanel.svelte';
 	import RightPanel from '@/components/RightPanel.svelte';
 	import VariantTabs from '@/components/VariantTabs.svelte';
@@ -144,6 +145,11 @@
 			class="absolute top-3 right-3 z-40 w-52 max-[900px]:static max-[900px]:mx-3 max-[900px]:mt-3 max-[900px]:w-auto"
 		>
 			<VariantTabs />
+		</div>
+		<div
+			class="absolute right-3 bottom-3 z-40 w-64 max-[900px]:static max-[900px]:mx-3 max-[900px]:mt-3 max-[900px]:mb-3 max-[900px]:w-auto"
+		>
+			<LayerPanel />
 		</div>
 	</div>
 	<aside
