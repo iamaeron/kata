@@ -128,9 +128,9 @@
 	<div
 		class="relative z-20 flex w-full shrink-0 flex-wrap items-center justify-center px-3 py-2 max-[900px]:pr-3"
 	>
-		<div class="flex items-center rounded-xl bg-panel p-2">
+		<div class="flex items-center rounded-xl bg-panel p-1">
 			<Tooltip.Provider delay={600} closeDelay={0} timeout={400}>
-				<div class="flex items-center gap-2 bg-panel p-1">
+				<div class="flex items-center gap-2 bg-panel">
 					{#each tools as tool, index (tool.t)}
 						<Tooltip.Root handle={tooltipHandles[tool.t]}>
 							<Tooltip.Trigger
@@ -142,12 +142,13 @@
 								onclick={() => pickTool(tool.t)}
 							>
 								<MotionSpan
-									class="inline-flex"
+									class="inline-flex items-center"
 									initial={{ opacity: 0, y: 3, scale: 0.96 }}
 									animate={{ opacity: 1, y: 0, scale: 1 }}
 									transition={{ duration: 0.24, delay: index * 0.045, ease: 'easeOut' }}
 								>
 									<tool.icon size={24} />
+									<p class="ml-2 opacity-50">{tool.shortcut}</p>
 								</MotionSpan>
 							</Tooltip.Trigger>
 							<Tooltip.Portal>

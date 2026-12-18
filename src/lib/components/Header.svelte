@@ -5,7 +5,22 @@
 	import { editor } from '@/core/editor.svelte.ts';
 	import { GRID_SIZES } from '@/core/geometry.ts';
 	import ActionIcon from './ui/ActionIcon.svelte';
+	import Btn from './ui/Btn.svelte';
 	import SelectField from './ui/SelectField.svelte';
+
+	let importInput: HTMLInputElement;
+
+	async function onImportFile(e: Event) {
+		const input = e.currentTarget as HTMLInputElement;
+		const file = input.files?.[0];
+		input.value = '';
+		if (!file) return;
+		try {
+			editor.importJSONText(await file.text());
+		} catch (err) {
+			editor.msg((err as Error).message);
+		}
+	}
 
 	const snapOptions = [
 		{ value: '1', label: 'Grid lines' },
@@ -63,5 +78,45 @@
 			<IconFlatten size={22} />
 		</ActionIcon>
 	</div>
-	<div aria-hidden="true"></div>
+	<div class="flex items-center justify-end gap-2">
+		{#if editor.syncStatus === 'synced'}
+			<Btn
+				small
+				on
+				title="Live-synced with the local MCP icon store — click to disconnect"
+				onclick={() => editor.disableSync()}
+			>
+				MCP live
+			</Btn>
+		{:else if editor.syncStatus === 'error'}
+			<Btn
+				small
+				title="Could not save to the local MCP icon store — click to retry"
+				onclick={() => editor.enableSync()}
+			>
+				Sync error
+			</Btn>
+		{:else if editor.syncStatus === 'local'}
+			<Btn
+				small
+				title="Connect to the local MCP icon store. Your existing browser icons are backed up and kept, never overwritten."
+				onclick={() => editor.enableSync()}
+			>
+				Connect MCP
+			</Btn>
+		{/if}
+		<Btn small title="Save all icons as a JSON file" onclick={() => editor.exportJSON()}>
+			Export JSON
+		</Btn>
+		<Btn small title="Load icons from a JSON file" onclick={() => importInput.click()}>
+			Import JSON
+		</Btn>
+		<input
+			bind:this={importInput}
+			type="file"
+			accept="application/json,.json"
+			class="hidden"
+			onchange={onImportFile}
+		/>
+	</div>
 </header>

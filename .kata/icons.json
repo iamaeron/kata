@@ -1,0 +1,198 @@
+[
+  {
+    "id": "seed-icon-1",
+    "name": "search",
+    "variants": [
+      {
+        "id": "seed-variant-1",
+        "name": "Regular",
+        "shapes": [
+          {
+            "id": "f2ffo9",
+            "type": "ellipse",
+            "fill": "none",
+            "stroke": "currentColor",
+            "fillOpacity": 1,
+            "strokeOpacity": 1,
+            "sw": 2,
+            "cap": "round",
+            "fr": "nonzero",
+            "x": 3,
+            "y": 3,
+            "w": 14,
+            "h": 14
+          },
+          {
+            "id": "pasin3",
+            "type": "line",
+            "fill": "none",
+            "stroke": "currentColor",
+            "fillOpacity": 1,
+            "strokeOpacity": 1,
+            "sw": 2,
+            "cap": "round",
+            "fr": "nonzero",
+            "x1": 15.5,
+            "y1": 15.5,
+            "x2": 20.5,
+            "y2": 20.5
+          }
+        ]
+      }
+    ]
+  },
+  {
+    "id": "seed-icon-2",
+    "name": "add-circle",
+    "variants": [
+      {
+        "id": "seed-variant-2",
+        "name": "Regular",
+        "shapes": [
+          {
+            "id": "zzbyk0",
+            "type": "ellipse",
+            "fill": "none",
+            "stroke": "currentColor",
+            "fillOpacity": 1,
+            "strokeOpacity": 1,
+            "sw": 2,
+            "cap": "round",
+            "fr": "nonzero",
+            "x": 3,
+            "y": 3,
+            "w": 18,
+            "h": 18
+          },
+          {
+            "id": "ss2sk9",
+            "type": "line",
+            "fill": "none",
+            "stroke": "currentColor",
+            "fillOpacity": 1,
+            "strokeOpacity": 1,
+            "sw": 2,
+            "cap": "round",
+            "fr": "nonzero",
+            "x1": 12,
+            "y1": 8,
+            "x2": 12,
+            "y2": 16
+          },
+          {
+            "id": "bypxpq",
+            "type": "line",
+            "fill": "none",
+            "stroke": "currentColor",
+            "fillOpacity": 1,
+            "strokeOpacity": 1,
+            "sw": 2,
+            "cap": "round",
+            "fr": "nonzero",
+            "x1": 8,
+            "y1": 12,
+            "x2": 16,
+            "y2": 12
+          }
+        ]
+      }
+    ]
+  },
+  {
+    "id": "91tgoy",
+    "name": "icon-3",
+    "variants": [
+      {
+        "id": "ylqklv",
+        "name": "Regular",
+        "shapes": [
+          {
+            "id": "i9fxe2",
+            "type": "rect",
+            "fill": "none",
+            "stroke": "currentColor",
+            "fillOpacity": 1,
+            "strokeOpacity": 1,
+            "sw": 2,
+            "cap": "round",
+            "fr": "nonzero",
+            "x": 3,
+            "y": 3,
+            "w": 18,
+            "h": 18
+          }
+        ]
+      }
+    ],
+    "size": 24
+  },
+  {
+    "id": "fv94ex",
+    "name": "settings",
+    "variants": [
+      {
+        "id": "p3z0ct",
+        "name": "Regular",
+        "shapes": [
+          {
+            "id": "kld7tj",
+            "type": "path",
+            "fill": "none",
+            "stroke": "currentColor",
+            "fillOpacity": 1,
+            "strokeOpacity": 1,
+            "sw": 2,
+            "cap": "round",
+            "fr": "nonzero",
+            "name": "gear",
+            "d": "M 10.07 2.9 L 13.93 2.9 L 14.68 5.97 L 15.88 6.66 L 18.91 5.78 L 20.84 9.13 L 18.56 11.31 L 18.56 12.69 L 20.84 14.87 L 18.91 18.22 L 15.88 17.34 L 14.68 18.03 L 13.93 21.1 L 10.07 21.1 L 9.32 18.03 L 8.12 17.34 L 5.09 18.22 L 3.16 14.87 L 5.44 12.69 L 5.44 11.31 L 3.16 9.13 L 5.09 5.78 L 8.72 6.31 L 8.72 6.31 Z",
+            "rad": {
+              "0": 1.25,
+              "1": 1.25,
+              "2": 0.75,
+              "3": 0.75,
+              "4": 1.25,
+              "5": 1.25,
+              "6": 0.75,
+              "7": 0.75,
+              "8": 1.25,
+              "9": 1.25,
+              "10": 0.75,
+              "11": 0.75,
+              "12": 1.25,
+              "13": 1.25,
+              "14": 0.75,
+              "15": 0.75,
+              "16": 1.25,
+              "17": 1.25,
+              "18": 0.75,
+              "19": 0.75,
+              "20": 1.25,
+              "21": 1.25,
+              "22": 0.75,
+              "23": 0.75
+            },
+            "smooth": 0.55
+          },
+          {
+            "id": "as84wj",
+            "type": "ellipse",
+            "fill": "none",
+            "stroke": "currentColor",
+            "fillOpacity": 1,
+            "strokeOpacity": 1,
+            "sw": 2,
+            "cap": "round",
+            "fr": "nonzero",
+            "name": "hole",
+            "x": 9,
+            "y": 9,
+            "w": 6,
+            "h": 6
+          }
+        ]
+      }
+    ],
+    "size": 24
+  }
+]

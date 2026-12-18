@@ -71,7 +71,6 @@
 		</ActionIcon>
 		<ActionIcon
 			id="sgrid"
-			small
 			title="Snap the selected shapes (or all) onto the grid lines"
 			onclick={() => editor.snapShapes()}
 			class="text-zinc-400 hover:text-white"

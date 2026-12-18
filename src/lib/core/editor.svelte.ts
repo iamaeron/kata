@@ -29,7 +29,8 @@ import {
 	tsxOf,
 	uid
 } from './geometry';
-import { deleteSegment } from './boolean';
+import { mergeIcons, validateIcons } from './authoring';
+import { deleteSegment, fusePathPoints } from './boolean';
 import { seed } from './seed';
 import type { Box, Icon, Shape, Style, Tool, Variant, VariantKind } from './types';
 
@@ -64,11 +65,21 @@ export class Editor {
 	size = $state(24);
 	pngColor = $state('#161824');
 
+	syncStatus = $state<'local' | 'connecting' | 'synced' | 'error'>('local');
 	undoStack = $state<string[]>([]);
 	redoStack = $state<string[]>([]);
 	dl: Saver | null = null;
 	clipboard: Shape[] = [];
 	pasteCount = 0;
+	private remoteRevision: string | null = null;
+	private baseSnapshot: Icon[] = [];
+	private pushTimer: ReturnType<typeof setTimeout> | null = null;
+	private pollTimer: ReturnType<typeof setInterval> | null = null;
+	private pushInFlight = false;
+	private pushQueued = false;
+	private applyingRemote = false;
+	private syncActive = false;
+	private hadLocalIcons = false;
 
 	constructor() {
 		let loaded: Icon[] | null = null;
@@ -78,11 +89,14 @@ export class Editor {
 		} catch {
 			loaded = null;
 		}
-		if (!Array.isArray(loaded) || !loaded.length || !loaded[0].variants) loaded = seed();
-		this.icons = loaded;
-		this.iconId = loaded[0].id;
-		this.variantId = loaded[0].variants[0].id;
-		this.size = gridOf(loaded[0]);
+		const local =
+			Array.isArray(loaded) && loaded.length > 0 && !!loaded[0].variants ? loaded : null;
+		this.hadLocalIcons = !!local;
+		const initial = local ?? seed();
+		this.icons = initial;
+		this.iconId = initial[0].id;
+		this.variantId = initial[0].variants[0].id;
+		this.size = gridOf(initial[0]);
 	}
 
 	get icon(): Icon {
@@ -191,11 +205,214 @@ export class Editor {
 	}
 
 	/* ---------- persistence / history ---------- */
-	persist() {
+	saveLocal() {
 		try {
 			localStorage.setItem('glyphbench', JSON.stringify(this.icons));
 		} catch {
 			/* ignore */
+		}
+	}
+
+	persist() {
+		this.saveLocal();
+		if (!this.applyingRemote) this.schedulePush();
+	}
+
+	/** Connect to the local icon store shared with the Kata MCP server.
+	 * Live sync is strictly opt-in so it can never touch existing localStorage
+	 * icons unless the user chooses to connect. */
+	async initSync(force = false) {
+		if (typeof window === 'undefined') return;
+		let enabled = force;
+		if (!enabled) {
+			try {
+				enabled = localStorage.getItem('glyphbench-mcp-sync') === '1';
+			} catch {
+				enabled = false;
+			}
+		}
+		if (!enabled) {
+			this.syncStatus = 'local';
+			return;
+		}
+		this.syncStatus = 'connecting';
+		try {
+			const res = await fetch('/api/icons', { cache: 'no-store' });
+			if (!res.ok) throw new Error('Icon store endpoint is unavailable');
+			const data = (await res.json()) as { icons?: unknown; revision?: unknown };
+			if (!Array.isArray(data.icons) || !data.icons.length || typeof data.revision !== 'string')
+				throw new Error('Invalid icon store response');
+			const icons = validateIcons(data.icons);
+			this.remoteRevision = data.revision;
+			this.baseSnapshot = JSON.parse(JSON.stringify(icons));
+			let nextIcons = icons;
+			let shouldPush = false;
+			if (this.hadLocalIcons) {
+				// Never replace a user's existing browser icons with the store's starter icons.
+				// Keep a one-time backup, then keep local icons authoritative and merge in
+				// any icons created via MCP.
+				const localIcons: Icon[] = JSON.parse(JSON.stringify(this.icons));
+				try {
+					if (!localStorage.getItem('glyphbench-pre-mcp-backup'))
+						localStorage.setItem('glyphbench-pre-mcp-backup', JSON.stringify(localIcons));
+				} catch {
+					/* ignore */
+				}
+				const remoteIsSeed = icons.every((i) => i.id.startsWith('seed-icon-'));
+				if (remoteIsSeed) {
+					nextIcons = localIcons;
+				} else {
+					const localIds = new Set(localIcons.map((i) => i.id));
+					const localNames = new Set(localIcons.map((i) => i.name.toLowerCase()));
+					nextIcons = [...localIcons];
+					for (const remote of icons) {
+						if (localIds.has(remote.id) || localNames.has(remote.name.toLowerCase())) continue;
+						nextIcons.push(remote);
+					}
+				}
+				shouldPush = JSON.stringify(nextIcons) !== JSON.stringify(icons);
+			}
+			this.applyRemoteIcons(nextIcons);
+			this.hadLocalIcons = false;
+			this.syncActive = true;
+			this.syncStatus = 'synced';
+			if (this.pollTimer) clearInterval(this.pollTimer);
+			this.pollTimer = setInterval(() => void this.pullRemote(), 1200);
+			if (shouldPush) void this.pushRemote();
+		} catch {
+			this.syncStatus = 'local';
+		}
+	}
+
+	enableSync() {
+		try {
+			localStorage.setItem('glyphbench-mcp-sync', '1');
+		} catch {
+			/* ignore */
+		}
+		void this.initSync(true);
+	}
+
+	disableSync() {
+		try {
+			localStorage.removeItem('glyphbench-mcp-sync');
+		} catch {
+			/* ignore */
+		}
+		if (this.pollTimer) clearInterval(this.pollTimer);
+		this.pollTimer = null;
+		if (this.pushTimer) clearTimeout(this.pushTimer);
+		this.pushTimer = null;
+		this.syncActive = false;
+		this.syncStatus = 'local';
+	}
+
+	private reconcileAfterIconsChange() {
+		if (!this.icons.length) return;
+		if (!this.icons.find((i) => i.id === this.iconId)) {
+			this.iconId = this.icons[0].id;
+			this.variantId = this.icons[0].variants[0].id;
+		} else {
+			const ic = this.icon;
+			if (!ic.variants.find((v) => v.id === this.variantId)) this.variantId = ic.variants[0].id;
+		}
+		const keep = [...this.sel].filter((id) => !!this.findShape(id));
+		this.setSel(keep);
+		this.validateEdit();
+		this.size = gridOf(this.icon);
+	}
+
+	private applyRemoteIcons(icons: Icon[]) {
+		this.applyingRemote = true;
+		try {
+			this.icons = icons;
+			this.reconcileAfterIconsChange();
+			this.saveLocal();
+		} finally {
+			this.applyingRemote = false;
+		}
+	}
+
+	private schedulePush() {
+		if (!this.syncActive) return;
+		if (this.pushTimer) clearTimeout(this.pushTimer);
+		this.pushTimer = setTimeout(() => {
+			this.pushTimer = null;
+			void this.pushRemote();
+		}, 200);
+	}
+
+	private async pushRemote() {
+		if (!this.syncActive || this.applyingRemote || this.remoteRevision === null) return;
+		if (this.pushInFlight) {
+			this.pushQueued = true;
+			return;
+		}
+		this.pushInFlight = true;
+		try {
+			const snapshot: Icon[] = JSON.parse(JSON.stringify(this.icons));
+			const res = await fetch('/api/icons', {
+				method: 'PUT',
+				headers: { 'content-type': 'application/json' },
+				body: JSON.stringify({ icons: snapshot, baseRevision: this.remoteRevision })
+			});
+			if (res.status === 409) {
+				const data = (await res.json()) as { icons?: unknown; revision?: unknown };
+				if (!Array.isArray(data.icons) || typeof data.revision !== 'string')
+					throw new Error('Invalid conflict response');
+				const remoteIcons = validateIcons(data.icons);
+				this.remoteRevision = data.revision;
+				const current: Icon[] = JSON.parse(JSON.stringify(this.icons));
+				const merged = mergeIcons(this.baseSnapshot, current, remoteIcons);
+				this.baseSnapshot = JSON.parse(JSON.stringify(remoteIcons));
+				this.applyRemoteIcons(merged);
+				if (JSON.stringify(merged) !== JSON.stringify(remoteIcons)) this.pushQueued = true;
+				else this.syncStatus = 'synced';
+				return;
+			}
+			if (!res.ok) throw new Error('Failed to save to the icon store');
+			const data = (await res.json()) as { revision?: unknown };
+			if (typeof data.revision !== 'string') throw new Error('Invalid save response');
+			this.remoteRevision = data.revision;
+			this.baseSnapshot = JSON.parse(JSON.stringify(snapshot));
+			this.syncStatus = 'synced';
+			if (JSON.stringify(this.icons) !== JSON.stringify(snapshot)) this.pushQueued = true;
+		} catch {
+			this.syncStatus = 'error';
+		} finally {
+			this.pushInFlight = false;
+			if (this.pushQueued && this.syncActive) {
+				this.pushQueued = false;
+				void this.pushRemote();
+			}
+		}
+	}
+
+	private async pullRemote() {
+		if (!this.syncActive || this.pushInFlight || this.applyingRemote) return;
+		try {
+			const res = await fetch('/api/icons', { cache: 'no-store' });
+			if (!res.ok) return;
+			const data = (await res.json()) as { icons?: unknown; revision?: unknown };
+			if (!Array.isArray(data.icons) || typeof data.revision !== 'string') return;
+			const localDirty = JSON.stringify(this.icons) !== JSON.stringify(this.baseSnapshot);
+			if (data.revision === this.remoteRevision) {
+				if (localDirty) {
+					if (!this.pushTimer && !this.pushInFlight) this.schedulePush();
+				} else this.syncStatus = 'synced';
+				return;
+			}
+			if (localDirty) {
+				if (!this.pushTimer && !this.pushInFlight) this.schedulePush();
+				return;
+			}
+			const remoteIcons = validateIcons(data.icons);
+			this.remoteRevision = data.revision;
+			this.baseSnapshot = JSON.parse(JSON.stringify(remoteIcons));
+			this.applyRemoteIcons(remoteIcons);
+			this.syncStatus = 'synced';
+		} catch {
+			/* transient polling failure; keep the last status */
 		}
 	}
 
@@ -929,13 +1146,33 @@ export class Editor {
 		if (points.length < 2) return;
 		const x = r2(points.reduce((sum, p) => sum + p[0], 0) / points.length);
 		const y = r2(points.reduce((sum, p) => sum + p[1], 0) / points.length);
+		const fused = fusePathPoints(a, selected, [x, y]);
+		if (!fused.ok) {
+			this.msg(
+				fused.reason === 'different-subpaths'
+					? 'Fuse points works within one subpath.'
+					: 'A path needs at least two points.'
+			);
+			return;
+		}
 		this.mutate(() => {
-			for (const i of selected) {
-				if (a[i]?.p) a[i].p = [x, y];
+			if (s.rad) {
+				const next: Record<number, number> = {};
+				for (const [k, v] of Object.entries(s.rad)) {
+					const nk = fused.map.get(+k);
+					if (nk != null) next[nk] = v;
+				}
+				s.rad = next;
 			}
-			s.d = fmtD(a);
+			s.d = fmtD(fused.segs);
+			const keep = fused.map.get(fused.keep);
+			if (this.edit && keep != null) {
+				this.edit.pi = keep;
+				this.edit.pis = [keep];
+				this.edit.seg = null;
+			}
 		});
-		this.msg(`Fused ${points.length} points at their shared center.`);
+		this.msg(`Fused ${points.length} points into one.`);
 	}
 
 	delSeg() {
@@ -1123,6 +1360,30 @@ export class Editor {
 
 	exportTSX() {
 		return this.saveFile(this.fname('.tsx'), this.tsx);
+	}
+
+	exportJSON() {
+		return this.saveFile('kata-icons.json', JSON.stringify(this.icons, null, 2) + '\n');
+	}
+
+	importJSONText(text: string) {
+		let data: unknown;
+		try {
+			data = JSON.parse(text);
+		} catch {
+			throw new Error('That file is not valid JSON.');
+		}
+		const icons = validateIcons(data);
+		this.mutate(() => {
+			this.icons = icons;
+			this.iconId = icons[0].id;
+			this.variantId = icons[0].variants[0].id;
+			this.sel.clear();
+			this.expanded.clear();
+			this.edit = null;
+		});
+		this.size = gridOf(this.icon);
+		this.msg(`Imported ${icons.length} ${icons.length === 1 ? 'icon' : 'icons'}.`);
 	}
 }
 

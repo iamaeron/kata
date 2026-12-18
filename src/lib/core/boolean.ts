@@ -516,6 +516,43 @@ export function subtractDs(baseD: string, subDs: string[]): string {
 	);
 }
 
+export type FuseResult =
+	| { ok: true; segs: Seg[]; map: Map<number, number>; keep: number }
+	| { ok: false; reason: 'too-few-points' | 'different-subpaths' };
+
+/** Merge selected vertices of a parsed path into one vertex at `center`.
+ *  The earliest selected vertex survives; the other selected vertices and their
+ *  incoming segments are removed so the path actually loses the duplicate points. */
+export function fusePathPoints(segs: Seg[], selected: number[], center: Pt): FuseResult {
+	const picked = [...new Set(selected)]
+		.filter((i) => Number.isInteger(i) && i >= 0 && i < segs.length && !!segs[i].p)
+		.sort((a, b) => a - b);
+	if (picked.length < 2) return { ok: false, reason: 'too-few-points' };
+
+	const subOf = (i: number) => {
+		let start = -1;
+		for (let k = 0; k <= i; k++) if (segs[k].c === 'M') start = k;
+		return start;
+	};
+	const sub = subOf(picked[0]);
+	if (picked.some((i) => subOf(i) !== sub)) return { ok: false, reason: 'different-subpaths' };
+
+	const subPoints = segs.filter((g, i) => !!g.p && subOf(i) === sub).length;
+	if (subPoints - (picked.length - 1) < 2) return { ok: false, reason: 'too-few-points' };
+
+	const keep = picked[0];
+	const drop = new Set(picked.slice(1));
+	const out: Seg[] = [];
+	const map = new Map<number, number>();
+	segs.forEach((g, oldIdx) => {
+		if (drop.has(oldIdx)) return;
+		const seg = oldIdx === keep ? { ...g, p: [center[0], center[1]] } : { ...g };
+		if (seg.p) map.set(oldIdx, out.length);
+		out.push(seg);
+	});
+	return { ok: true, segs: out, map, keep };
+}
+
 /** Delete the segment at `idx` from a parsed path.
  *  Returns the new segments and a mapping from old point indices to new ones,
  *  or null when the path has no drawn segments left. */

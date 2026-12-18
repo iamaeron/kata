@@ -125,7 +125,7 @@
 				<Btn
 					id="epfuse"
 					small
-					title="Move selected points to their shared center"
+					title="Merge selected points into one at their center"
 					onclick={() => editor.fusePts()}
 				>
 					Fuse points

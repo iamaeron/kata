@@ -8,7 +8,10 @@
 	import { editor } from '@/core/editor.svelte.ts';
 	import type { Tool } from '@/core/types.ts';
 
-	onMount(() => editor.initSave());
+	onMount(() => {
+		editor.initSave();
+		void editor.initSync();
+	});
 
 	const TOOLS: Record<string, Tool> = {
 		v: 'select',

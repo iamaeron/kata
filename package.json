@@ -8,6 +8,7 @@
 		"build": "vite build",
 		"preview": "vite preview",
 		"prepare": "svelte-kit sync || echo ''",
+		"mcp": "tsx mcp/server.ts",
 		"check": "svelte-kit sync && svelte-check --tsconfig ./tsconfig.json",
 		"check:watch": "svelte-kit sync && svelte-check --tsconfig ./tsconfig.json --watch",
 		"lint": "prettier --check .",
@@ -25,11 +26,13 @@
 		"svelte": "^5.57.3",
 		"svelte-check": "^4.7.8",
 		"tailwindcss": "^4.3.5",
+		"tsx": "^4.23.16",
 		"typescript": "^6.0.3",
 		"vite": "^8.3.8"
 	},
 	"dependencies": {
 		"@humanspeak/svelte-motion": "^15.0.2",
+		"@modelcontextprotocol/sdk": "^1.32.2",
 		"allo-font": "^1.2.5",
 		"base-ui-svelte": "^0.3.1"
 	}
