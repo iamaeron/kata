@@ -1,11 +1,14 @@
 <script lang="ts">
-	import { onMount } from 'svelte';
+	import { onMount, tick } from 'svelte';
+	import { Menu } from 'base-ui-svelte/menu';
 	import { goto, invalidateAll } from '$app/navigation';
 	import { authClient } from '@/auth-client';
 	import { apiRequest, ApiError } from '@/api-client';
 	import Brand from '@/components/account/Brand.svelte';
 	import IconPlus from '@/assets/icons/icon-plus.svelte';
 	import IconSearch from '@/assets/icons/icon-search.svelte';
+	import IconThreeDotsHorizontal from '@/assets/icons/icon-three-dots-horizontal.svelte';
+	import IconTrash from '@/assets/icons/icon-trash.svelte';
 	import { validateIcons } from '@/core/authoring';
 	import type { Icon } from '@/core/types';
 	import type { PageProps } from './$types';
@@ -24,6 +27,9 @@
 	let importOperation = '';
 	let newDialog = $state<HTMLDialogElement>();
 	let importDialog = $state<HTMLDialogElement>();
+	let deleteDialog = $state<HTMLDialogElement>();
+	let deleting = $state<{ id: string; name: string } | null>(null);
+	let deleteError = $state('');
 	let fileInput: HTMLInputElement;
 	let importSource = $state('browser');
 	let filtered = $derived(
@@ -73,6 +79,40 @@
 			await goto('/login');
 		} catch (e) {
 			await report(e);
+		} finally {
+			busy = false;
+		}
+	}
+	async function requestDelete(project: { id: string; name: string }) {
+		deleting = project;
+		deleteError = '';
+		await tick();
+		deleteDialog?.showModal();
+	}
+	async function removeProject(event: SubmitEvent) {
+		event.preventDefault();
+		if (!deleting || busy) return;
+		busy = true;
+		deleteError = '';
+		try {
+			await apiRequest(`/api/projects/${encodeURIComponent(deleting.id)}`, { method: 'DELETE' });
+			try {
+				const key = `kata:project:${data.user!.id}:${deleting.id}`;
+				localStorage.removeItem(key);
+				localStorage.removeItem(`${key}:icons`);
+			} catch {
+				/* Cloud deletion succeeded even if browser storage is unavailable. */
+			}
+			deleteDialog?.close();
+			deleting = null;
+			await invalidateAll();
+		} catch (e) {
+			if (e instanceof ApiError && e.status === 401) {
+				deleteDialog?.close();
+				await goto('/login');
+			} else
+				deleteError =
+					e instanceof Error ? e.message : 'Could not delete this project. Please retry.';
 		} finally {
 			busy = false;
 		}
@@ -233,40 +273,63 @@
 			</p>{/if}
 		{#if filtered.length}
 			<div class="project-grid">
-				{#each filtered as project (project.id)}<a
-						class="project-card"
-						href={`/projects/${project.id}`}
-					>
-						<div class="project-cover">
-							<div class="cover-grid"></div>
-							<svg width="66" height="66" viewBox="0 0 64 64" fill="none" aria-hidden="true">
-								<path
-									d="M11 19a5 5 0 0 1 5-5h12l6 7h14a5 5 0 0 1 5 5v19a5 5 0 0 1-5 5H16a5 5 0 0 1-5-5V19Z"
-									stroke="currentColor"
-									stroke-width="2"
-									stroke-linejoin="round"
-								/><path
-									d="M25 35h14m-7-7v14"
-									stroke="currentColor"
-									stroke-width="2"
-									stroke-linecap="round"
-								/>
-							</svg><span class="private-badge">Private</span>
-						</div>
-						<div class="project-info">
-							<div>
-								<h2>{project.name}</h2>
-								<p>
-									{project.isDefault ? 'Default project' : 'Icon project'}<span>
-										·
-									</span>{project.revision === 0
-										? 'Ready for your first icon'
-										: `Updated ${date(project.updatedAt)}`}
-								</p>
+				{#each filtered as project (project.id)}<article class="group relative min-w-0">
+						<a class="project-card" href={`/projects/${project.id}`}>
+							<div class="project-cover">
+								<div class="cover-grid"></div>
+								<svg width="66" height="66" viewBox="0 0 64 64" fill="none" aria-hidden="true">
+									<path
+										d="M11 19a5 5 0 0 1 5-5h12l6 7h14a5 5 0 0 1 5 5v19a5 5 0 0 1-5 5H16a5 5 0 0 1-5-5V19Z"
+										stroke="currentColor"
+										stroke-width="2"
+										stroke-linejoin="round"
+									/><path
+										d="M25 35h14m-7-7v14"
+										stroke="currentColor"
+										stroke-width="2"
+										stroke-linecap="round"
+									/>
+								</svg><span class="private-badge">Private</span>
 							</div>
-							<span class="open-arrow" aria-hidden="true">↗</span>
-						</div>
-					</a>{/each}<button class="project-card project-card-new" onclick={openNew}>
+							<div class="project-info">
+								<div>
+									<h2>{project.name}</h2>
+									<p>
+										{project.isDefault ? 'Default project' : 'Icon project'}<span>
+											·
+										</span>{project.revision === 0
+											? 'Ready for your first icon'
+											: `Updated ${date(project.updatedAt)}`}
+									</p>
+								</div>
+								<span class="open-arrow" aria-hidden="true">↗</span>
+							</div>
+						</a>
+						<Menu.Root modal={false}>
+							<Menu.Trigger
+								aria-label={`Actions for ${project.name}`}
+								disabled={busy}
+								class="absolute top-3 right-3 inline-flex size-8 cursor-pointer items-center justify-center rounded-md border border-[#3a352e] bg-[#211e19] text-[#b3a697] shadow-sm transition-opacity hover:bg-[#353029] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-acc disabled:opacity-40 sm:opacity-0 sm:group-focus-within:opacity-100 sm:group-hover:opacity-100 [@media(hover:none)]:opacity-100"
+							>
+								<IconThreeDotsHorizontal size={18} />
+							</Menu.Trigger>
+							<Menu.Portal>
+								<Menu.Positioner sideOffset={6} align="end" class="z-50">
+									<Menu.Popup
+										aria-label={`Project actions for ${project.name}`}
+										class="menu-surface popup-motion min-w-40 p-1 text-ink outline-none"
+									>
+										<Menu.Item
+											onClick={() => requestDelete(project)}
+											class="flex cursor-pointer items-center gap-2 rounded-md px-3 py-2 text-xs text-[#f0aaa3] outline-none"
+										>
+											<IconTrash size={17} />Delete project
+										</Menu.Item>
+									</Menu.Popup>
+								</Menu.Positioner>
+							</Menu.Portal>
+						</Menu.Root>
+					</article>{/each}<button class="project-card project-card-new" onclick={openNew}>
 					<span class="new-circle"><IconPlus size={22} /></span><span>
 						Create a new project
 					</span><small>A fresh home for your icons</small>
@@ -287,6 +350,49 @@
 		</div>
 	</main>
 </div>
+
+<dialog
+	bind:this={deleteDialog}
+	aria-labelledby="delete-project-heading"
+	aria-describedby="delete-project-description"
+	oncancel={(event) => {
+		if (busy) event.preventDefault();
+	}}
+	class="m-auto w-[420px] max-w-[calc(100vw-32px)] rounded-xl border border-[#090909] bg-[#191919] p-7 text-ink shadow-[inset_0_0_0_1px_#373737,0_30px_100px_#0008] outline outline-[#393939] backdrop:bg-black/65 backdrop:backdrop-blur-sm"
+>
+	<form onsubmit={removeProject}>
+		<h2 id="delete-project-heading" class="mb-3 text-2xl font-medium tracking-tight">
+			Delete project?
+		</h2>
+		<p id="delete-project-description" class="mb-6 text-sm leading-relaxed text-[#99948e]">
+			Delete <strong class="font-medium break-words text-ink">{deleting?.name}</strong> and all its icons
+			and access keys? This can’t be undone.
+		</p>
+		{#if deleteError}<p
+				role="alert"
+				class="mb-5 rounded-lg border border-[#573030] bg-[#281919] px-3 py-2 text-xs leading-relaxed text-[#f0b5af]"
+			>
+				{deleteError}
+			</p>{/if}
+		<div class="flex justify-end gap-3">
+			<button
+				type="button"
+				disabled={busy}
+				onclick={() => deleteDialog?.close()}
+				class="cursor-pointer rounded-lg border border-[#363636] bg-[#222] px-4 py-2.5 text-xs hover:bg-[#2b2b2b] disabled:opacity-50"
+			>
+				Cancel
+			</button>
+			<button
+				type="submit"
+				disabled={busy}
+				class="cursor-pointer rounded-lg border border-[#bd5148] bg-[#b3443c] px-4 py-2.5 text-xs font-medium text-white hover:bg-[#c34d44] disabled:cursor-wait disabled:opacity-50"
+			>
+				{busy ? 'Deleting…' : 'Delete project'}
+			</button>
+		</div>
+	</form>
+</dialog>
 
 <dialog
 	bind:this={newDialog}

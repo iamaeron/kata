@@ -35,6 +35,11 @@ in HTTP-only cookies; the UI does not put them in browser storage.
 Signed-in, verified users get a default private project. They can create and
 open additional named projects, search and sort the project list, and log out.
 
+Use a project's three-dot menu to delete it, then confirm. Deletion removes
+its icons and access keys, including recovery snapshots. The default project
+can also be deleted and will not return on reload. Browser-local icons remain
+untouched.
+
 If browser-local icons exist, the dashboard offers to copy them to an existing
 project or a new named project. JSON files support the same destination choices.
 Imports use fresh IDs and append to existing projects. The original browser

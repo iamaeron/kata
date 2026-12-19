@@ -7,10 +7,19 @@ if (!process.env.KATA_TEST_DATABASE_URL)
 	throw new Error('Set KATA_TEST_DATABASE_URL to an isolated migrated test database.');
 process.env.DATABASE_URL = process.env.KATA_TEST_DATABASE_URL;
 const { db, sqlClient } = await import('../src/lib/server/db/index');
-const { user } = await import('../src/lib/server/db/schema');
+const {
+	user,
+	projects,
+	icons,
+	projectKeys,
+	iconSnapshots,
+	projectEvents,
+	projectOperations,
+	importOperations
+} = await import('../src/lib/server/db/schema');
 const service = await import('../src/lib/server/projects');
 const { seed } = await import('../src/lib/core/seed');
-const { inArray } = await import('drizzle-orm');
+const { inArray, eq } = await import('drizzle-orm');
 const owners = [randomUUID(), randomUUID()];
 const op = () => randomUUID();
 const rejectsStatus = (status: number) => (e: unknown) =>
@@ -147,6 +156,88 @@ try {
 	);
 	console.log(
 		'Passed: project icon ordering, preserving remote additions, order retry and validation.'
+	);
+	const doomedId = destination.projectId;
+	assert.ok('icons' in importedState);
+	const doomedIcon = importedState.icons[0];
+	await service.saveChanges(
+		doomedId,
+		{ userId: owners[0] },
+		{
+			operationId: op(),
+			changes: [
+				{ iconId: doomedIcon.id, expectedRevision: 1, data: { ...doomedIcon, name: 'Prior edit' } }
+			]
+		}
+	);
+	const doomedKey = await service.createKey(doomedId, owners[0], 'Deleted project key');
+	const doomedEvent = {
+		request: new Request('http://localhost', {
+			headers: { authorization: `Bearer ${doomedKey.secret}` }
+		})
+	} as Parameters<typeof service.principal>[0];
+	const doomedActor = await service.principal(doomedEvent);
+	await assert.rejects(service.deleteProject(doomedId, owners[1]), rejectsStatus(404));
+	await service.readProject(doomedId, { userId: owners[0] });
+	await service.deleteProject(doomedId, owners[0]);
+	await service.deleteProject(doomedId, owners[0]);
+	await assert.rejects(service.readProject(doomedId, { userId: owners[0] }), rejectsStatus(404));
+	await assert.rejects(service.readProject(doomedId, doomedActor), rejectsStatus(404));
+	await assert.rejects(service.principal(doomedEvent), rejectsStatus(401));
+	await assert.rejects(
+		service.saveChanges(doomedId, { userId: owners[0] }, { operationId: op(), changes: [] }),
+		rejectsStatus(404)
+	);
+	await assert.rejects(
+		service.importIcons(owners[0], { operationId: op(), projectId: doomedId, icons: [icon] }),
+		rejectsStatus(404)
+	);
+	for (const table of [icons, projectKeys, iconSnapshots, projectEvents, projectOperations]) {
+		assert.equal(
+			(
+				await db
+					.select({ projectId: table.projectId })
+					.from(table)
+					.where(eq(table.projectId, doomedId))
+			).length,
+			0,
+			'project content and access records are removed'
+		);
+	}
+	const [marker] = await db.select().from(projects).where(eq(projects.id, doomedId));
+	assert.ok(marker.deletedAt);
+	assert.equal(marker.name, '', 'deleted project name is erased');
+	assert.equal(
+		(await db.select().from(importOperations).where(eq(importOperations.projectId, doomedId)))
+			.length,
+		1,
+		'import retry marker survives deletion'
+	);
+	await assert.rejects(
+		service.importIcons(owners[0], imported),
+		rejectsStatus(404),
+		'retrying an old new-project import cannot recreate the deleted project'
+	);
+	for (const project of await service.listProjects(owners[0]))
+		await service.deleteProject(project.id, owners[0]);
+	assert.deepEqual(
+		await service.listProjects(owners[0]),
+		[],
+		'deleting the default and last project never reseeds it'
+	);
+	assert.equal(
+		(await service.listProjects(owners[1])).length,
+		1,
+		'other account projects are untouched'
+	);
+	await service.createProject(owners[0], 'After deletion');
+	assert.equal(
+		(await service.listProjects(owners[0])).length,
+		1,
+		'new projects can still be created'
+	);
+	console.log(
+		'Passed: owner-only deletion, safe retries, content/key removal, stale writes blocked, and no default-project resurrection.'
 	);
 } finally {
 	await db.delete(user).where(inArray(user.id, owners));

@@ -27,6 +27,10 @@ const handler: RequestHandler = async (event) => {
 		if (parts.length === 1 && parts[0] === 'import' && method === 'POST')
 			return json(await service.importIcons(service.signedIn(event), body));
 		const [projectId, action, keyId] = parts;
+		if (parts.length === 1 && method === 'DELETE') {
+			await service.deleteProject(projectId, service.signedIn(event));
+			return json({ ok: true });
+		}
 		if (action === 'keys') {
 			const owner = service.signedIn(event);
 			if (parts.length === 2 && method === 'GET')

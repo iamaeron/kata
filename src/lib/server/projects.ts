@@ -39,7 +39,7 @@ export async function principal(event: RequestEvent): Promise<Principal> {
 async function authorize(tx: Tx, projectId: string, actor: Principal, lock = false) {
 	const query = tx.select().from(projects).where(eq(projects.id, projectId));
 	const [project] = await (lock ? query.for('update') : query);
-	if (!project) error(404, 'Project not found.');
+	if (!project || project.deletedAt) error(404, 'Project not found.');
 	if (actor.keyId) {
 		const [key] = await tx
 			.select()
@@ -92,7 +92,39 @@ export async function listProjects(ownerUserId: string) {
 		.insert(projects)
 		.values({ id: `default-${ownerUserId}`, ownerUserId, name: 'My icons', isDefault: true })
 		.onConflictDoNothing();
-	return repositories.projects.findMany({ where: { ownerUserId }, orderBy: { updatedAt: 'desc' } });
+	return repositories.projects.findMany({
+		where: { ownerUserId, deletedAt: null },
+		orderBy: { updatedAt: 'desc' }
+	});
+}
+
+export async function deleteProject(projectId: string, ownerUserId: string) {
+	await db.transaction(async (tx) => {
+		const [project] = await tx
+			.select()
+			.from(projects)
+			.where(eq(projects.id, projectId))
+			.for('update');
+		if (!project || project.ownerUserId !== ownerUserId) error(404, 'Project not found.');
+		if (project.deletedAt) return; // A retried deletion is safe.
+		// Retain only a marker so the default project is never seeded again.
+		await tx
+			.update(projects)
+			.set({
+				deletedAt: new Date(),
+				name: '',
+				updatedAt: new Date(),
+				revision: project.revision + 1
+			})
+			.where(eq(projects.id, projectId));
+		await tx.delete(projectKeys).where(eq(projectKeys.projectId, projectId));
+		await tx.delete(icons).where(eq(icons.projectId, projectId));
+		await tx.delete(iconSnapshots).where(eq(iconSnapshots.projectId, projectId));
+		await tx.delete(projectEvents).where(eq(projectEvents.projectId, projectId));
+		await tx.delete(projectOperations).where(eq(projectOperations.projectId, projectId));
+		// Import retry markers must survive so an acknowledged import cannot create
+		// a new project again after the user deletes its destination.
+	});
 }
 export async function createProject(ownerUserId: string, name: unknown) {
 	const [project] = await db
@@ -302,7 +334,10 @@ export async function importIcons(ownerUserId: string, input: Record<string, unk
 			.where(
 				and(eq(importOperations.ownerUserId, ownerUserId), eq(importOperations.operationId, op))
 			);
-		if (done) return { projectId: done.projectId };
+		if (done) {
+			await authorize(tx, done.projectId, { userId: ownerUserId });
+			return { projectId: done.projectId };
+		}
 		let projectId: string;
 		if (input.projectId) {
 			if (typeof input.projectId !== 'string') error(400, 'Invalid destination.');

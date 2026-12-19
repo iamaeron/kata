@@ -7,6 +7,7 @@ const time = (name: string) => timestamp(name, { withTimezone: true }).notNull()
 export const projects = pgTable('project', {
 	id: text('id').primaryKey(), ownerUserId: text('owner_user_id').notNull().references(() => user.id, { onDelete: 'cascade' }),
 	name: text('name').notNull(), isDefault: boolean('is_default').notNull().default(false), revision: integer('revision').notNull().default(0),
+	deletedAt: timestamp('deleted_at', { withTimezone: true }),
 	createdAt: time('created_at'), updatedAt: time('updated_at')
 }, t => [index('project_owner_idx').on(t.ownerUserId), uniqueIndex('project_default_owner_idx').on(t.ownerUserId).where(sql`${t.isDefault} = true`)]);
 export const icons = pgTable('icon', {
