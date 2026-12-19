@@ -82,6 +82,8 @@ export class Editor {
 	private propertyBefore: string | null = null;
 	private applyingRemote = false;
 	private syncActive = false;
+	private syncController: AbortController | null = null;
+	private pullInFlight = false;
 
 	get pendingActivities(): ActivityEntry[] {
 		return this.activities.filter((a) => a.kind !== 'delete' && a.finishedAt === undefined);
@@ -296,26 +298,20 @@ export class Editor {
 				enabled = false;
 			}
 		}
-		if (!enabled) {
-			this.syncStatus = 'local';
-			this.activities = [];
-			return;
-		}
-		if (this.pollTimer) clearInterval(this.pollTimer);
-		this.pollTimer = null;
-		if (this.pushTimer) clearTimeout(this.pushTimer);
-		this.pushTimer = null;
-		this.syncActive = false;
-		this.syncError = '';
+		this.stopSync();
+		if (!enabled) return;
+		const controller = new AbortController();
+		this.syncController = controller;
 		this.syncStatus = 'connecting';
 		try {
-			const res = await fetch('/api/icons', { cache: 'no-store' });
+			const res = await fetch('/api/icons', { cache: 'no-store', signal: controller.signal });
 			if (!res.ok) throw new Error('Icon store endpoint is unavailable');
 			const data = (await res.json()) as {
 				icons?: unknown;
 				revision?: unknown;
 				activity?: unknown;
 			};
+			if (this.syncController !== controller) return;
 			if (!Array.isArray(data.icons) || typeof data.revision !== 'string')
 				throw new Error('Invalid icon store response');
 			const remoteIcons = data.icons.length ? validateIcons(data.icons) : [];
@@ -367,6 +363,7 @@ export class Editor {
 			this.pollTimer = setInterval(() => void this.pullRemote(), 500);
 			if (shouldPush) void this.pushRemote();
 		} catch (err) {
+			if (this.syncController !== controller) return;
 			this.syncError = err instanceof Error ? err.message : String(err);
 			this.syncStatus = 'local';
 		}
@@ -387,10 +384,20 @@ export class Editor {
 		} catch {
 			/* ignore */
 		}
+		this.stopSync();
+	}
+
+	/** Stop transport work without changing the user's saved connection preference. */
+	stopSync() {
+		this.syncController?.abort();
+		this.syncController = null;
 		if (this.pollTimer) clearInterval(this.pollTimer);
 		this.pollTimer = null;
 		if (this.pushTimer) clearTimeout(this.pushTimer);
 		this.pushTimer = null;
+		this.pushInFlight = false;
+		this.pullInFlight = false;
+		this.pushQueued = false;
 		this.syncActive = false;
 		this.syncError = '';
 		this.activities = [];
@@ -451,11 +458,14 @@ export class Editor {
 			this.pushQueued = true;
 			return;
 		}
+		const controller = this.syncController;
+		if (!controller) return;
 		this.pushInFlight = true;
 		try {
 			const snapshot: Icon[] = JSON.parse(JSON.stringify(this.icons));
 			const res = await fetch('/api/icons', {
 				method: 'PUT',
+				signal: controller.signal,
 				headers: { 'content-type': 'application/json' },
 				body: JSON.stringify({ icons: snapshot, baseRevision: this.remoteRevision })
 			});
@@ -465,6 +475,7 @@ export class Editor {
 					revision?: unknown;
 					activity?: unknown;
 				};
+				if (this.syncController !== controller) return;
 				if (!Array.isArray(data.icons) || typeof data.revision !== 'string')
 					throw new Error('Invalid conflict response');
 				const remoteIcons = data.icons.length ? validateIcons(data.icons) : [];
@@ -498,6 +509,7 @@ export class Editor {
 				revision?: unknown;
 				activity?: unknown;
 			};
+			if (this.syncController !== controller) return;
 			if (typeof data.revision !== 'string') throw new Error('Invalid save response');
 			const saved = Array.isArray(data.icons) && data.icons.length ? validateIcons(data.icons) : snapshot;
 			const changedDuringPush = JSON.stringify(this.icons) !== JSON.stringify(snapshot);
@@ -511,27 +523,35 @@ export class Editor {
 			this.syncStatus = 'synced';
 			if (changedDuringPush) this.pushQueued = true;
 		} catch (err) {
+			if (this.syncController !== controller) return;
 			this.syncError = err instanceof Error ? err.message : String(err);
 			this.syncStatus = 'error';
 		} finally {
-			this.pushInFlight = false;
-			if (this.pushQueued && this.syncActive) {
-				this.pushQueued = false;
-				void this.pushRemote();
+			if (this.syncController === controller) {
+				this.pushInFlight = false;
+				if (this.pushQueued && this.syncActive) {
+					this.pushQueued = false;
+					void this.pushRemote();
+				}
 			}
 		}
 	}
 
 	private async pullRemote() {
+		if (this.pullInFlight) return;
 		if (this.propertyBefore !== null || !this.syncActive || this.syncStatus === 'error' || this.pushInFlight || this.applyingRemote) return;
+		const controller = this.syncController;
+		if (!controller) return;
+		this.pullInFlight = true;
 		try {
-			const res = await fetch('/api/icons', { cache: 'no-store' });
+			const res = await fetch('/api/icons', { cache: 'no-store', signal: controller.signal });
 			if (!res.ok) return;
 			const data = (await res.json()) as {
 				icons?: unknown;
 				revision?: unknown;
 				activity?: unknown;
 			};
+			if (this.syncController !== controller || !this.syncActive || this.pushInFlight) return;
 			if (!Array.isArray(data.icons) || typeof data.revision !== 'string') return;
 			if (this.propertyBefore !== null) return;
 			this.setActivities(data.activity);
@@ -570,6 +590,8 @@ export class Editor {
 			this.syncStatus = 'synced';
 		} catch {
 			/* transient polling failure; keep the last status */
+		} finally {
+			if (this.syncController === controller) this.pullInFlight = false;
 		}
 	}
 
@@ -1614,3 +1636,5 @@ export class Editor {
 }
 
 export const editor = new Editor();
+
+if (import.meta.hot) import.meta.hot.dispose(() => editor.stopSync());

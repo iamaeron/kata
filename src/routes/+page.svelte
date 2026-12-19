@@ -12,6 +12,7 @@
 	onMount(() => {
 		editor.initSave();
 		void editor.initSync();
+		return () => editor.stopSync();
 	});
 
 	const TOOLS: Record<string, Tool> = {
