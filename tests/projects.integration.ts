@@ -1,0 +1,123 @@
+// Run only against an isolated, migrated PostgreSQL database:
+// KATA_TEST_DATABASE_URL=postgres://... pnpm exec tsx tests/projects.integration.ts
+import assert from 'node:assert/strict';
+import { randomUUID } from 'node:crypto';
+
+if (!process.env.KATA_TEST_DATABASE_URL)
+	throw new Error('Set KATA_TEST_DATABASE_URL to an isolated migrated test database.');
+process.env.DATABASE_URL = process.env.KATA_TEST_DATABASE_URL;
+const { db, sqlClient } = await import('../src/lib/server/db/index');
+const { user } = await import('../src/lib/server/db/schema');
+const service = await import('../src/lib/server/projects');
+const { seed } = await import('../src/lib/core/seed');
+const { inArray } = await import('drizzle-orm');
+const owners = [randomUUID(), randomUUID()];
+const op = () => randomUUID();
+const rejectsStatus = (status: number) => (e: unknown) =>
+	(e as { status: number }).status === status;
+try {
+	await db
+		.insert(user)
+		.values(
+			owners.map((id) => ({
+				id,
+				name: 'Integration test',
+				email: `${id}@example.test`,
+				emailVerified: true
+			}))
+		);
+	const [a] = await service.listProjects(owners[0]);
+	const [b] = await service.listProjects(owners[1]);
+	assert.equal((await service.listProjects(owners[0])).length, 1, 'default project is idempotent');
+	await assert.rejects(service.readProject(a.id, { userId: owners[1] }), rejectsStatus(404));
+	const icon = seed()[0];
+	const create = {
+		operationId: op(),
+		changes: [{ iconId: icon.id, expectedRevision: null, data: icon }]
+	};
+	const first = await service.saveChanges(a.id, { userId: owners[0] }, create);
+	assert.equal(first.icons.length, 1);
+	const retry = await service.saveChanges(a.id, { userId: owners[0] }, create);
+	assert.equal(retry.revision, first.revision, 'retry does not increment revision');
+	const change = (name: string) => ({
+		operationId: op(),
+		changes: [{ iconId: icon.id, expectedRevision: 1, data: { ...icon, name } }]
+	});
+	const results = await Promise.all([
+		service.saveChanges(a.id, { userId: owners[0] }, change('Browser edit')),
+		service.saveChanges(a.id, { userId: owners[0] }, change('AI edit'))
+	]);
+	assert.equal(
+		results.filter((r) => r.conflicts.length).length,
+		1,
+		'concurrent writes preserve one conflict copy'
+	);
+	const both = await service.readProject(a.id, { userId: owners[0] });
+	assert.ok('icons' in both);
+	assert.equal(both.icons.length, 2);
+	assert.ok(both.icons.some((i) => i.name.includes('conflict copy')));
+	const staleDelete = await service.saveChanges(
+		a.id,
+		{ userId: owners[0] },
+		{ operationId: op(), changes: [{ iconId: icon.id, expectedRevision: 1, data: null }] }
+	);
+	assert.equal(staleDelete.icons.length, 2, 'stale deletion preserves newer edit');
+	const deletion = await service.saveChanges(
+		a.id,
+		{ userId: owners[0] },
+		{
+			operationId: op(),
+			changes: [
+				{ iconId: icon.id, expectedRevision: staleDelete.iconRevisions[icon.id], data: null }
+			]
+		}
+	);
+	assert.equal(deletion.icons.length, 1);
+	const resurrection = await service.saveChanges(
+		a.id,
+		{ userId: owners[0] },
+		{ ...create, operationId: op() }
+	);
+	assert.equal(resurrection.icons.length, 2);
+	assert.ok(
+		!resurrection.icons.some((i) => i.id === icon.id),
+		'stale writes never resurrect deleted ID'
+	);
+	const imported = { operationId: op(), name: 'Imported icons', icons: [icon] };
+	const destination = await service.importIcons(owners[0], imported);
+	assert.deepEqual(
+		await service.importIcons(owners[0], imported),
+		destination,
+		'new project import retry is idempotent'
+	);
+	await assert.rejects(
+		service.importIcons(owners[1], { ...imported, projectId: a.id }),
+		rejectsStatus(404)
+	);
+	const importedState = await service.readProject(destination.projectId, { userId: owners[0] });
+	assert.ok(
+		'icons' in importedState && importedState.icons[0].id !== icon.id,
+		'imports use fresh IDs'
+	);
+	const key = await service.createKey(a.id, owners[0], 'Test AI');
+	const event = {
+		request: new Request('http://localhost', { headers: { authorization: `Bearer ${key.secret}` } })
+	} as Parameters<typeof service.principal>[0];
+	const actor = await service.principal(event);
+	await service.readProject(a.id, actor);
+	await assert.rejects(service.readProject(b.id, actor), rejectsStatus(403));
+	assert.ok(!(await service.keysFor(a.id, owners[0])).some((k) => 'hash' in k || 'secret' in k));
+	await service.revokeKey(a.id, owners[0], key.id);
+	await assert.rejects(service.principal(event), rejectsStatus(401));
+	await assert.rejects(
+		service.readProject(a.id, actor),
+		rejectsStatus(403),
+		'already resolved principal is revalidated'
+	);
+	console.log(
+		'Passed: tenant isolation, concurrent edits, deletion safety, imports, retries, scoped keys and revocation.'
+	);
+} finally {
+	await db.delete(user).where(inArray(user.id, owners));
+	await sqlClient.end();
+}
