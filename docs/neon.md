@@ -55,9 +55,16 @@ files or database connection strings.
 ## Installed agent tooling
 
 The project includes the official `neon` and `neon-postgres` skills under
-`.agents/skills`, pinned by `skills-lock.json`. The project Codex configuration
-adds the OAuth Neon MCP URL scoped to this Neon project. No API key is stored
-in that configuration. Existing Kata MCP settings in `.mcp.json` are unchanged.
+`.agents/skills`, pinned by `skills-lock.json`. Machine-specific MCP configuration
+in `.codex/` and `.mcp.json` stays local and is ignored by Git. To install the
+project-scoped Neon MCP entry on another machine:
+
+```sh
+npx neon@latest mcp --agent codex --project --oauth --project-id YOUR_NEON_PROJECT_ID
+```
+
+This stores only the OAuth server URL, without an API key. Existing Kata MCP
+settings in `.mcp.json` are unchanged.
 Reload Codex if the Neon server is not yet listed, and complete its OAuth
 sign-in when prompted. CLI login and MCP OAuth are separate connections.
 

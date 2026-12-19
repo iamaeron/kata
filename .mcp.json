@@ -1,9 +1,0 @@
-{
-	"mcpServers": {
-		"kata-mcp": {
-			"type": "stdio",
-			"command": "pnpm",
-			"args": ["--dir", "/home/johnaeron/Projects/kata", "mcp"]
-		}
-	}
-}
