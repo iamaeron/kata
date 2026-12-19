@@ -1,10 +1,13 @@
+import 'dotenv/config';
 import { drizzle } from 'drizzle-orm/postgres-js';
+import { better } from 'better-drizzle';
 import postgres from 'postgres';
 import * as schema from './schema';
-import { DATABASE_URL } from '$app/env/private';
 
-if (!DATABASE_URL) throw new Error('DATABASE_URL is not set');
-
-const client = postgres(DATABASE_URL);
-
-export const db = drizzle(client, { schema });
+// No connection is opened until a query runs. Guest editing needs no database.
+export const sqlClient = postgres(process.env.DATABASE_URL || 'postgres://localhost/kata', {
+	max: 5, idle_timeout: 10, connect_timeout: 10, prepare: false
+});
+export const db = drizzle(sqlClient, { schema });
+// 0.2.x uses a schema option, unlike the newer Drizzle 1.x release line.
+export const repositories = better(db, { schema });
