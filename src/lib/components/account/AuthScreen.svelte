@@ -23,20 +23,11 @@
 	onDestroy(() => clearTimeout(timer));
 	const heading = $derived(
 		{
-			login: 'Welcome back.',
-			signup: 'Make room for your ideas.',
+			login: 'Log in',
+			signup: 'Sign up',
 			forgot: 'Forgot your password?',
-			reset: 'A fresh start.',
-			verify: 'Check your inbox.'
-		}[mode]
-	);
-	const description = $derived(
-		{
-			login: 'Your icons, right where you left them.',
-			signup: 'Create an account to give your icons a home.',
-			forgot: 'We’ll send you a link to get back in.',
-			reset: 'Choose a new password for your account.',
-			verify: 'Verify your email to start creating private projects.'
+			reset: 'New password',
+			verify: 'Verify your email'
 		}[mode]
 	);
 	const invalidReset = $derived(
@@ -104,7 +95,7 @@
 				});
 				if (result.error)
 					throw new Error('Could not send a verification email. Please try again shortly.');
-				notice = 'If this address needs verification, a new link is on its way.';
+				notice = 'If needed, a new verification link is on its way.';
 				resendAt = Date.now() + 60_000;
 				cooldown = true;
 				timer = setTimeout(() => {
@@ -140,10 +131,7 @@
 		<Brand /><a class="quiet-link" href="/">Continue in editor <span aria-hidden="true">↗</span></a>
 	</header>
 	<main class="auth-main">
-		<section class="auth-story" aria-label="About Kata">
-			<p class="eyebrow"><span class="status-dot"></span> A little space for great icons</p>
-			<h1>Small details.<br /><span>Endless possibilities.</span></h1>
-			<p class="story-copy">Draw, refine, and collect.<br />A home for every icon you imagine.</p>
+		<div class="auth-story" aria-hidden="true">
 			<div class="story-art" aria-hidden="true">
 				<div class="art-grid"></div>
 				<svg class="art-shape art-star" viewBox="0 0 100 100" fill="none">
@@ -170,20 +158,13 @@
 						stroke-linejoin="round"
 					/>
 				</svg>
-				<span class="art-label">Made of possibilities.</span>
 			</div>
-			<span class="story-foot">YOUR NEXT ICON STARTS HERE</span>
-		</section>
+		</div>
 		<section class="auth-form-section" aria-labelledby="auth-heading">
 			<div class="auth-form-wrap">
-				<p class="eyebrow">{mode === 'signup' ? 'Start something good' : 'Your creative space'}</p>
-				<h2 id="auth-heading">{heading}</h2>
-				<p class="form-description">{description}</p>
+				<h1 id="auth-heading">{heading}</h1>
 				{#if !page.data.authAvailable}
-					<p class="feedback error" role="alert">
-						Accounts aren’t configured on this instance yet. You can keep creating in the local
-						editor.
-					</p>
+					<p class="feedback error" role="alert">Accounts are unavailable on this instance.</p>
 				{:else if invalidReset}
 					<p class="feedback error" role="alert">This reset link is missing or expired.</p>
 					<a class="account-primary button-link" href="/forgot-password">Request a new link</a>
@@ -191,8 +172,8 @@
 					<div class="success-mark" aria-hidden="true">✓</div>
 					<p class="feedback" role="status">
 						{mode === 'forgot'
-							? 'If an account exists for that email, you’ll receive a password reset link shortly.'
-							: 'Your password has been updated. You can sign in with it now.'}
+							? 'If an account exists, a reset link is on its way.'
+							: 'Password updated.'}
 					</p>
 					<a class="account-primary button-link" href="/login">Back to log in</a>
 				{:else}
@@ -216,14 +197,11 @@
 									/>
 								</svg>Continue with GitHub
 							</button>
-							<div class="form-divider"><span>or continue with email</span></div>
+							<div class="form-divider"><span>or</span></div>
 						{/if}
 					{/if}
 					{#if mode === 'verify'}<div class="mail-mark" aria-hidden="true">↗</div>
-						<p class="verification-copy">
-							Follow the link in your email, then return to your projects. Didn’t receive it? Check
-							your spam folder or resend it below.
-						</p>{/if}
+						<p class="verification-copy">Open the verification link in your email.</p>{/if}
 					<form onsubmit={submit}>
 						{#if mode === 'signup'}<label class="account-field">
 								Name<input
@@ -298,7 +276,7 @@
 							{busy
 								? 'One moment…'
 								: cooldown
-									? 'Email sent — try again in a minute'
+									? 'Resend in a minute'
 									: {
 											login: 'Log in',
 											signup: 'Create account',
@@ -309,23 +287,17 @@
 						</button>
 					</form>
 				{/if}
-				<p class="auth-switch">
-					{#if mode === 'login'}New here? <a href="/signup">
-							Create an account
-						</a>{:else if mode === 'signup'}Already have an account? <a href="/login">
-							Log in
-						</a>{:else}<a href="/login">← Back to log in</a>{/if}
-				</p>
-				{#if page.data.developmentMail && (mode === 'verify' || (mode === 'forgot' && sent))}
-					<p class="feedback" role="status">
-						Development mode: email links appear in the terminal running Kata.
+				{#if !sent}
+					<p class="auth-switch">
+						{#if mode === 'login'}<a href="/signup">Create an account</a>
+						{:else if mode === 'signup'}<a href="/login">Log in</a>
+						{:else}<a href="/login">← Back to log in</a>{/if}
 					</p>
 				{/if}
-				<p class="auth-local-note">Just exploring? <a href="/">The editor is always open.</a></p>
+				{#if page.data.developmentMail && (mode === 'verify' || (mode === 'forgot' && sent))}
+					<p class="feedback" role="status">Email links appear in your development terminal.</p>
+				{/if}
 			</div>
 		</section>
 	</main>
-	<footer class="account-footer">
-		<span>A little craft. A lot of possibility.</span><span>Kata · Icon workspace</span>
-	</footer>
 </div>

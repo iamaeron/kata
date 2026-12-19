@@ -29,7 +29,7 @@
 .auth-main {
 	display: grid;
 	grid-template-columns: 1fr 1fr;
-	min-height: calc(100dvh - 174px);
+	min-height: calc(100dvh - 110px);
 	max-width: 1440px;
 	margin: auto;
 }
@@ -60,30 +60,12 @@
 	background: var(--acc);
 	border-radius: 50%;
 }
-.auth-story h1 {
-	margin: 0;
-	font-weight: 500;
-	font-size: clamp(32px, 3.6vw, 54px);
-	line-height: 1.12;
-	letter-spacing: -2px;
-	position: relative;
-	z-index: 1;
-}
-.auth-story h1 span {
-	color: #8c8983;
-}
-.story-copy {
-	margin: 24px 0 0;
-	color: #a4a19b;
-	line-height: 1.8;
-	font-size: 14px;
-}
 .story-art {
-	height: 270px;
-	min-height: 200px;
-	flex: 1;
+	height: 340px;
+	width: 100%;
+	max-width: 440px;
 	position: relative;
-	margin: 24px -30px 20px;
+	margin: auto;
 }
 .art-grid {
 	position: absolute;
@@ -128,20 +110,6 @@
 	width: 112px;
 	height: 112px;
 }
-.art-label {
-	position: absolute;
-	bottom: 7%;
-	left: 10%;
-	transform: rotate(-8deg);
-	font-size: 12px;
-	color: #77736c;
-	font-style: italic;
-}
-.story-foot {
-	color: #68665f;
-	font-size: 9px;
-	letter-spacing: 0.16em;
-}
 .auth-form-section {
 	display: flex;
 	align-items: center;
@@ -152,22 +120,12 @@
 	width: 100%;
 	max-width: 360px;
 }
-.auth-form-wrap .eyebrow {
-	color: var(--acc);
-	font-size: 10px;
-}
-.auth-form-wrap h2 {
+.auth-form-wrap h1 {
 	font-size: 32px;
 	letter-spacing: -1px;
 	font-weight: 500;
-	margin: 0 0 10px;
+	margin: 0 0 30px;
 	line-height: 1.2;
-}
-.form-description {
-	color: #92908d;
-	margin: 0 0 32px;
-	line-height: 1.6;
-	font-size: 13px;
 }
 .account-primary,
 .account-secondary {
@@ -291,25 +249,6 @@
 	color: var(--acc);
 	margin-left: 4px;
 }
-.auth-local-note {
-	text-align: center;
-	margin-top: 32px;
-	font-size: 11px;
-	color: #626262;
-}
-.auth-local-note a {
-	color: #93918e;
-}
-.account-footer {
-	max-width: 1440px;
-	padding: 25px 48px;
-	margin: auto;
-	display: flex;
-	justify-content: space-between;
-	gap: 20px;
-	color: #5c5b58;
-	font-size: 10px;
-}
 .feedback {
 	font-size: 12px;
 	line-height: 1.65;
@@ -369,7 +308,7 @@
 @media (max-width: 680px) {
 	.auth-main {
 		display: block;
-		min-height: calc(100dvh - 175px);
+		min-height: calc(100dvh - 85px);
 	}
 	.auth-story {
 		display: none;
@@ -377,12 +316,6 @@
 	.auth-form-section {
 		padding: 44px 24px;
 		min-height: 70dvh;
-	}
-	.account-footer {
-		padding: 20px 24px;
-	}
-	.account-footer span:first-child {
-		display: none;
 	}
 	.account-header .quiet-link {
 		font-size: 12px;
