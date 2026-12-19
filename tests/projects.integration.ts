@@ -16,16 +16,14 @@ const op = () => randomUUID();
 const rejectsStatus = (status: number) => (e: unknown) =>
 	(e as { status: number }).status === status;
 try {
-	await db
-		.insert(user)
-		.values(
-			owners.map((id) => ({
-				id,
-				name: 'Integration test',
-				email: `${id}@example.test`,
-				emailVerified: true
-			}))
-		);
+	await db.insert(user).values(
+		owners.map((id) => ({
+			id,
+			name: 'Integration test',
+			email: `${id}@example.test`,
+			emailVerified: true
+		}))
+	);
 	const [a] = await service.listProjects(owners[0]);
 	const [b] = await service.listProjects(owners[1]);
 	assert.equal((await service.listProjects(owners[0])).length, 1, 'default project is idempotent');
@@ -116,6 +114,39 @@ try {
 	);
 	console.log(
 		'Passed: tenant isolation, concurrent edits, deletion safety, imports, retries, scoped keys and revocation.'
+	);
+	const ordering = await service.createProject(owners[0], 'Ordering test');
+	const items = [service.copyIcon(icon), service.copyIcon(icon), service.copyIcon(icon)];
+	await service.saveChanges(
+		ordering.id,
+		{ userId: owners[0] },
+		{
+			operationId: op(),
+			changes: items.map((data) => ({ iconId: data.id, expectedRevision: null, data }))
+		}
+	);
+	const reorder = { operationId: op(), changes: [], order: [items[1].id, items[0].id] };
+	const reordered = await service.saveChanges(ordering.id, { userId: owners[0] }, reorder);
+	assert.deepEqual(
+		reordered.icons.map((icon) => icon.id),
+		[items[1].id, items[0].id, items[2].id],
+		'reordering preserves concurrent additions'
+	);
+	assert.equal(
+		(await service.saveChanges(ordering.id, { userId: owners[0] }, reorder)).revision,
+		reordered.revision,
+		'order retries are idempotent'
+	);
+	await assert.rejects(
+		service.saveChanges(
+			ordering.id,
+			{ userId: owners[0] },
+			{ operationId: op(), changes: [], order: [items[0].id, items[0].id] }
+		),
+		rejectsStatus(400)
+	);
+	console.log(
+		'Passed: project icon ordering, preserving remote additions, order retry and validation.'
 	);
 } finally {
 	await db.delete(user).where(inArray(user.id, owners));

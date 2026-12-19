@@ -140,6 +140,17 @@ export async function saveChanges(
 	});
 	if (new Set(changes.map((c) => c.iconId)).size !== changes.length)
 		error(400, 'Duplicate icon changes.');
+	let order: string[] | undefined;
+	if (input.order !== undefined) {
+		if (
+			!Array.isArray(input.order) ||
+			input.order.length > 10_000 ||
+			input.order.some((id) => typeof id !== 'string' || !id || id.length > 100)
+		)
+			error(400, 'Invalid icon order.');
+		order = input.order as string[];
+		if (new Set(order).size !== order.length) error(400, 'Duplicate icons in order.');
+	}
 	return db.transaction(async (tx) => {
 		const project = await authorize(tx, projectId, actor, true);
 		const [done] = await tx
@@ -179,15 +190,13 @@ export async function saveChanges(
 				if (change.data) {
 					const copy = copyIcon(change.data);
 					copy.name = `${copy.name} (conflict copy)`;
-					await tx
-						.insert(icons)
-						.values({
-							id: copy.id,
-							projectId,
-							name: copy.name,
-							position: nextPosition++,
-							data: copy
-						});
+					await tx.insert(icons).values({
+						id: copy.id,
+						projectId,
+						name: copy.name,
+						position: nextPosition++,
+						data: copy
+					});
 					conflicts.push(copy.id);
 					affected.push(copy.id);
 				} else if (existing && !existing.deleted) {
@@ -197,15 +206,13 @@ export async function saveChanges(
 			}
 			if (!existing && !change.data) continue;
 			if (existing) {
-				await tx
-					.insert(iconSnapshots)
-					.values({
-						id: randomUUID(),
-						projectId,
-						iconId: existing.id,
-						revision: existing.revision,
-						data: existing.data
-					});
+				await tx.insert(iconSnapshots).values({
+					id: randomUUID(),
+					projectId,
+					iconId: existing.id,
+					revision: existing.revision,
+					data: existing.data
+				});
 				await tx
 					.update(icons)
 					.set({
@@ -226,16 +233,36 @@ export async function saveChanges(
 				for (const old of history)
 					await tx.delete(iconSnapshots).where(eq(iconSnapshots.id, old.id));
 			} else if (change.data)
-				await tx
-					.insert(icons)
-					.values({
-						id: change.data.id,
-						projectId,
-						name: change.data.name,
-						position: nextPosition++,
-						data: change.data
-					});
+				await tx.insert(icons).values({
+					id: change.data.id,
+					projectId,
+					name: change.data.name,
+					position: nextPosition++,
+					data: change.data
+				});
 			affected.push(change.iconId);
+		}
+		if (order) {
+			const rows = await tx
+				.select({ id: icons.id, position: icons.position })
+				.from(icons)
+				.where(and(eq(icons.projectId, projectId), eq(icons.deleted, false)))
+				.orderBy(icons.position);
+			const byId = new Map(rows.map((row) => [row.id, row]));
+			const requested = new Set(order);
+			// Keep concurrent additions and conflict copies, and never revive deleted IDs.
+			const ids = [
+				...order.filter((id) => byId.has(id)),
+				...rows.filter((row) => !requested.has(row.id)).map((row) => row.id)
+			];
+			for (const [position, id] of ids.entries()) {
+				if (byId.get(id)!.position === position) continue;
+				await tx
+					.update(icons)
+					.set({ position })
+					.where(and(eq(icons.projectId, projectId), eq(icons.id, id)));
+				if (!affected.includes(id)) affected.push(id);
+			}
 		}
 		if (affected.length) {
 			const revision = project.revision + 1;
@@ -243,15 +270,13 @@ export async function saveChanges(
 				.update(projects)
 				.set({ revision, updatedAt: new Date() })
 				.where(eq(projects.id, projectId));
-			await tx
-				.insert(projectEvents)
-				.values({
-					projectId,
-					revision,
-					type: conflicts.length ? 'conflict' : 'icons.updated',
-					operationId: op,
-					iconIds: affected
-				});
+			await tx.insert(projectEvents).values({
+				projectId,
+				revision,
+				type: conflicts.length ? 'conflict' : 'icons.updated',
+				operationId: op,
+				iconIds: affected
+			});
 		}
 		await tx
 			.insert(projectOperations)
@@ -305,15 +330,13 @@ export async function importIcons(ownerUserId: string, input: Record<string, unk
 			.set({ revision: sql`${projects.revision} + 1`, updatedAt: new Date() })
 			.where(eq(projects.id, projectId))
 			.returning();
-		await tx
-			.insert(projectEvents)
-			.values({
-				projectId,
-				revision: p.revision,
-				type: 'icons.imported',
-				operationId: op,
-				iconIds: imported.map((i) => i.id)
-			});
+		await tx.insert(projectEvents).values({
+			projectId,
+			revision: p.revision,
+			type: 'icons.imported',
+			operationId: op,
+			iconIds: imported.map((i) => i.id)
+		});
 		await tx.insert(importOperations).values({ ownerUserId, operationId: op, projectId });
 		return { projectId };
 	});
