@@ -10,7 +10,8 @@
 		onChange,
 		ariaLabel,
 		class: cls = '',
-		title
+		title,
+		triggerClass = ''
 	}: {
 		id?: string;
 		value: string;
@@ -19,6 +20,7 @@
 		ariaLabel: string;
 		class?: string;
 		title?: string;
+		triggerClass?: string;
 	} = $props();
 </script>
 
@@ -34,7 +36,7 @@
 		{id}
 		aria-label={ariaLabel}
 		{title}
-		class="inline-flex w-full min-w-0 cursor-pointer items-center justify-between gap-1.5 rounded-md border border-line bg-[#2a2929] px-2 py-1 text-left text-ink [font:inherit] focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-acc data-[open]:border-acc"
+		class="inline-flex w-full min-w-0 cursor-pointer items-center justify-between gap-1.5 rounded-md border border-line bg-[#2a2929] px-2 py-1 text-left text-ink [font:inherit] focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-acc data-[open]:border-acc {triggerClass}"
 		data-ui-trigger
 	>
 		<Select.Value class="min-w-0 flex-1 truncate" />
@@ -54,7 +56,7 @@
 	<Select.Portal>
 		<Select.Positioner sideOffset={4} align="start" class="z-50">
 			<Select.Popup
-				class="popup-motion z-60 max-h-60 min-w-[8rem] overflow-auto rounded-md border border-line bg-panel p-1 text-ink shadow-lg outline-none"
+				class="menu-surface popup-motion z-60 max-h-60 min-w-[8rem] overflow-auto rounded-md border border-line bg-panel p-1 text-ink shadow-lg outline-none"
 			>
 				<Select.List>
 					{#each options as option (option.value)}

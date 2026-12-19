@@ -157,7 +157,7 @@
 					<Menu.Positioner sideOffset={4} align="start" class="z-50">
 						<Menu.Popup
 							aria-label="New icon size"
-							class="popup-motion z-50 min-w-[7.5rem] rounded-md border border-line bg-panel p-1 text-ink shadow-lg outline-none"
+							class="menu-surface popup-motion z-50 min-w-[7.5rem] rounded-md border border-line bg-panel p-1 text-ink shadow-lg outline-none"
 						>
 							{#each GRID_SIZES as n (n)}
 								<Menu.Item
@@ -215,7 +215,9 @@
 							title="Drag to reorder"
 							onclick={() => editor.selectIcon(i.id)}
 						>
-							<span class="flex shrink-0 text-mut group-data-[active=true]:text-acc">
+							<span
+								class="flex shrink-0 text-mut group-data-[active=true]:fill-acc group-data-[active=true]:text-acc"
+							>
 								{@html svgOf(i.variants[0], 22, gridOf(i))}
 							</span>
 							<span class="flex-1 truncate">{i.name}</span>
@@ -241,14 +243,14 @@
 								<Menu.Positioner sideOffset={4} align="end" class="z-50">
 									<Menu.Popup
 										aria-label="Icon actions"
-										class="popup-motion z-50 min-w-[7.5rem] rounded-lg border border-line bg-panel p-1 text-ink shadow-lg outline-none"
+										class="menu-surface popup-motion z-50 min-w-[7.5rem] rounded-lg border border-line bg-panel p-1 text-ink shadow-lg outline-none"
 									>
 										<Menu.Item
 											draggable="false"
 											class="flex w-full cursor-pointer items-center rounded-md px-2 py-1.5 text-left text-[13px] text-inherit outline-none data-[highlighted]:bg-bg"
 											onClick={() => pickAction(i.id, 'dup')}
 										>
-											<IconDuplicate size={22} class="mr-2 text-zinc-400" />
+											<IconDuplicate size={22} class="mr-2 text-mut" />
 											Duplicate
 										</Menu.Item>
 										<Menu.Item
@@ -256,7 +258,7 @@
 											class="flex w-full cursor-pointer items-center rounded-md px-2 py-1.5 text-left text-[13px] text-inherit outline-none data-[highlighted]:bg-bg"
 											onClick={() => pickAction(i.id, 'del')}
 										>
-											<IconTrash size={22} class="mr-2 text-zinc-400" />
+											<IconTrash size={22} class="mr-2 text-mut" />
 											Delete
 										</Menu.Item>
 									</Menu.Popup>

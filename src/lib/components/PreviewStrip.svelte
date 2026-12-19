@@ -20,7 +20,7 @@
 		<Menu.Positioner sideOffset={6} align="start" class="z-50">
 			<Menu.Popup
 				aria-label="Preview size"
-				class="popup-motion z-50 flex min-w-[150px] flex-col gap-1 rounded-md border border-line bg-panel p-1 shadow-xl outline-none"
+				class="menu-surface popup-motion z-50 flex min-w-[150px] flex-col gap-1 rounded-md border border-line bg-panel p-1 shadow-xl outline-none"
 			>
 				{#each sizes as n (n)}
 					<Menu.Item

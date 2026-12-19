@@ -1192,6 +1192,20 @@ export class Editor {
 		});
 	}
 
+	/** Scale selected shapes together about their combined center, including strokes. */
+	scaleSelection(percent: number) {
+		if (!Number.isFinite(percent) || percent <= 0 || percent === 100) return;
+		const pivot = this.selPivot();
+		if (!pivot) return;
+		const factor = percent / 100;
+		this.mutate(() => {
+			this.variant.shapes = this.mapSelected((shape) =>
+				moved(scaledBy(shape, factor), pivot[0] * (1 - factor), pivot[1] * (1 - factor))
+			);
+		});
+		this.msg(`Scaled selection to ${percent}%.`);
+	}
+
 	nudgeSelection(dx: number, dy: number) {
 		if (!this.sel.size) return;
 		this.mutate(() => {

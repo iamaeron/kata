@@ -38,7 +38,7 @@
 		<Menu.Positioner sideOffset={4} align="start" class="z-50">
 			<Menu.Popup
 				aria-label="Variant type"
-				class="popup-motion z-50 min-w-[10.5rem] rounded-md border border-line bg-panel p-1 text-ink shadow-lg outline-none"
+				class="menu-surface popup-motion z-50 min-w-[10.5rem] rounded-md border border-line bg-panel p-1 text-ink shadow-lg outline-none"
 			>
 				{#each presets as p (p.kind)}
 					<Menu.Item

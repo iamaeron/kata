@@ -60,7 +60,7 @@
 			<Menu.Positioner sideOffset={4} align="start" class="z-50">
 				<Menu.Popup
 					aria-label="Save as format"
-					class="popup-motion z-50 min-w-[8rem] rounded-md border border-line bg-panel p-1 text-ink shadow-lg outline-none"
+					class="menu-surface popup-motion z-50 min-w-[8rem] rounded-md border border-line bg-panel p-1 text-ink shadow-lg outline-none"
 				>
 					{#each saveOptions as option (option.label)}
 						<Menu.Item
@@ -95,7 +95,7 @@
 			<Menu.Positioner sideOffset={4} align="start" class="z-50">
 				<Menu.Popup
 					aria-label="Copy as format"
-					class="popup-motion z-50 min-w-[8rem] rounded-md border border-line bg-panel p-1 text-ink shadow-lg outline-none"
+					class="menu-surface popup-motion z-50 min-w-[8rem] rounded-md border border-line bg-panel p-1 text-ink shadow-lg outline-none"
 				>
 					{#each copyOptions as option (option.label)}
 						<Menu.Item

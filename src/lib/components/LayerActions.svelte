@@ -58,7 +58,7 @@
 	const itemClass =
 		'flex w-full cursor-pointer items-center rounded-md px-3 gap-3 py-1.5 text-left text-[13px] outline-none data-[highlighted]:bg-bg data-[disabled]:cursor-default data-[disabled]:opacity-35';
 	const popupClass =
-		'popup-motion z-60 min-w-44 rounded-lg border border-line bg-panel p-1 text-ink shadow-lg outline-none';
+		'popup-motion menu-surface z-60 min-w-44 rounded-lg border border-line bg-panel p-1 text-ink shadow-lg outline-none';
 </script>
 
 <ContextMenu.Root
