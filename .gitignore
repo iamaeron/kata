@@ -25,3 +25,4 @@ vite.config.ts.timestamp-*
 .kata/icons.db
 .kata/icons.db-wal
 .kata/icons.db-shm
+.neon
