@@ -44,6 +44,8 @@ const TOOL_LABELS: Record<Tool, string> = {
 	pen: 'Pen'
 };
 
+const emptyIcon: Icon = { id: '', name: '', variants: [{ id: '', name: 'Regular', shapes: [] }] };
+
 export class Editor {
 	icons = $state<Icon[]>([]);
 	iconId = $state('');
@@ -68,6 +70,10 @@ export class Editor {
 	syncStatus = $state<'local' | 'connecting' | 'synced' | 'error'>('local');
 	syncError = $state('');
 	activities = $state<ActivityEntry[]>([]);
+	projectName = $state<string | null>(null);
+	canvasInteraction = false;
+	onPersist: (() => void) | null = null;
+	private storageKey = 'glyphbench';
 	undoStack = $state<string[]>([]);
 	redoStack = $state<string[]>([]);
 	dl: Saver | null = null;
@@ -101,13 +107,13 @@ export class Editor {
 			Array.isArray(loaded) && loaded.length > 0 && !!loaded[0].variants ? loaded : null;
 		const initial = local ?? seed();
 		this.icons = initial;
-		this.iconId = initial[0].id;
-		this.variantId = initial[0].variants[0].id;
-		this.size = gridOf(initial[0]);
+		this.iconId = initial[0]?.id ?? '';
+		this.variantId = initial[0]?.variants[0].id ?? '';
+		this.size = initial[0] ? gridOf(initial[0]) : 24;
 	}
 
 	get icon(): Icon {
-		return this.icons.find((i) => i.id === this.iconId) ?? this.icons[0];
+		return this.icons.find((i) => i.id === this.iconId) ?? this.icons[0] ?? emptyIcon;
 	}
 
 	get variant(): Variant {
@@ -212,9 +218,57 @@ export class Editor {
 	}
 
 	/* ---------- persistence / history ---------- */
+	loadCollection(icons: Icon[], storageKey = 'glyphbench', projectName: string | null = null) {
+		this.stopSync();
+		this.onPersist = null;
+		this.storageKey = storageKey;
+		this.projectName = projectName;
+		this.icons = JSON.parse(JSON.stringify(icons));
+		this.iconId = this.icons[0]?.id ?? '';
+		this.variantId = this.icons[0]?.variants[0].id ?? '';
+		this.sel.clear();
+		this.expanded.clear();
+		this.undoStack = [];
+		this.redoStack = [];
+		this.clipboard = [];
+		this.propertyBefore = null;
+		this.canvasInteraction = false;
+		this.pen = null;
+		this.draft = null;
+		this.edit = null;
+		this.message = '';
+		this.size = this.grid;
+	}
+
+	loadLocalCollection() {
+		let icons = seed();
+		try {
+			const raw = localStorage.getItem('glyphbench');
+			if (raw) icons = validateIcons(JSON.parse(raw));
+		} catch {
+			/* Keep unreadable local data available for manual recovery. */
+		}
+		this.loadCollection(icons);
+	}
+
+	applyProjectIcons(icons: Icon[]) {
+		this.icons = JSON.parse(JSON.stringify(icons));
+		this.reconcileAfterIconsChange();
+	}
+
+	get interactionActive() {
+		return (
+			this.canvasInteraction ||
+			this.propertyBefore !== null ||
+			this.pen !== null ||
+			this.draft !== null ||
+			this.box !== null
+		);
+	}
+
 	saveLocal() {
 		try {
-			localStorage.setItem('glyphbench', JSON.stringify(this.icons));
+			localStorage.setItem(this.storageKey, JSON.stringify(this.icons));
 		} catch {
 			/* ignore */
 		}
@@ -222,6 +276,10 @@ export class Editor {
 
 	persist() {
 		this.saveLocal();
+		if (this.onPersist) {
+			this.onPersist();
+			return;
+		}
 		if (!this.applyingRemote) this.schedulePush();
 	}
 
@@ -620,7 +678,7 @@ export class Editor {
 		if (!from.length) return;
 		to.push(JSON.stringify(this.icons));
 		this.icons = JSON.parse(from.pop()!);
-		if (!this.icons.find((i) => i.id === this.iconId)) this.iconId = this.icons[0].id;
+		if (!this.icons.find((i) => i.id === this.iconId)) this.iconId = this.icons[0]?.id ?? '';
 		this.variantId = this.variant.id;
 		this.size = gridOf(this.icon);
 		const keep = [...this.sel].filter((id) => !!this.findShape(id));

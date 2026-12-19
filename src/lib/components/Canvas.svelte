@@ -387,6 +387,7 @@
 
 	function onPointerDown(e: PointerEvent) {
 		if (e.button) return;
+		editor.canvasInteraction = true;
 		guides = [];
 		const p = pt(e);
 		const dbl = isDoubleClick(p);
@@ -754,6 +755,7 @@
 	}
 
 	function endDrag() {
+		editor.canvasInteraction = false;
 		if (!drag) return;
 		if (
 			(drag.mode === 'move' ||

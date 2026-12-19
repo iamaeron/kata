@@ -10,6 +10,7 @@
 		"prepare": "svelte-kit sync || echo ''",
 		"mcp": "tsx mcp/server.ts",
 		"check": "svelte-kit sync && svelte-check --tsconfig ./tsconfig.json",
+		"test": "tsx --test tests/*.test.ts",
 		"check:watch": "svelte-kit sync && svelte-check --tsconfig ./tsconfig.json --watch",
 		"lint": "prettier --check .",
 		"format": "prettier --write .",

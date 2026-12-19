@@ -1,4 +1,6 @@
 <script lang="ts">
+	import { page } from '$app/state';
+	let { onRetry }: { onRetry?: () => void } = $props();
 	import IconFlatten from '@/assets/icons/icon-flatten.svelte';
 	import IconRedo from '@/assets/icons/icon-redo.svelte';
 	import IconUndo from '@/assets/icons/icon-undo.svelte';
@@ -33,7 +35,14 @@
 	class="z-50 col-span-full grid grid-cols-[minmax(0,1fr)_auto_minmax(0,1fr)] items-center gap-2 border-b border-line bg-panel py-2 pr-3 pl-5"
 >
 	<div class="flex min-w-0 flex-wrap items-center gap-2">
-		<span class="mr-2.5 text-[15px] font-bold">Kata</span>
+		<a href={editor.projectName ? '/dashboard' : '/'} class="mr-2.5 text-[15px] font-bold">Kata</a>
+		{#if editor.projectName}<a
+				class="max-w-36 truncate text-xs text-mut"
+				href="/dashboard"
+				title="Back to your projects"
+			>
+				{editor.projectName}
+			</a>{/if}
 		<label class="inline-flex items-center gap-1">
 			Canvas <SelectField
 				id="grid"
@@ -79,31 +88,25 @@
 		</ActionIcon>
 	</div>
 	<div class="flex items-center justify-end gap-2">
-		{#if editor.syncStatus === 'synced'}
-			<Btn
-				small
-				on
-				title="Live-synced with the local MCP icon store — click to disconnect"
-				onclick={() => editor.disableSync()}
-			>
-				MCP live
-			</Btn>
-		{:else if editor.syncStatus === 'error'}
-			<Btn
-				small
-				title={`Could not save to the local MCP icon store: ${editor.syncError || 'unknown error'} — click to retry`}
-				onclick={() => editor.enableSync()}
-			>
-				Sync error
-			</Btn>
-		{:else if editor.syncStatus === 'local'}
-			<Btn
-				small
-				title="Connect to the local MCP icon store. Your existing browser icons are backed up and kept, never overwritten."
-				onclick={() => editor.enableSync()}
-			>
-				Connect MCP
-			</Btn>
+		{#if editor.projectName}
+			{#if editor.syncStatus === 'error'}
+				<Btn small title={editor.syncError} onclick={onRetry}>Save failed · Retry</Btn>
+			{:else}
+				<span role="status" class="text-xs text-mut">
+					{editor.syncStatus === 'connecting' ? 'Saving…' : 'All changes saved'}
+				</span>
+			{/if}
+			<a class="text-xs text-mut hover:text-ink" href="/dashboard">Projects</a>
+		{:else if page.data.user}
+			<span class="text-xs text-mut">Saved in this browser</span>
+			<a class="rounded-md border border-line px-2 py-1 text-xs hover:border-acc" href="/dashboard">
+				Your projects
+			</a>
+		{:else}
+			<a class="text-xs text-mut hover:text-ink" href="/login">Log in</a>
+			<a class="rounded-md border border-line px-2 py-1 text-xs hover:border-acc" href="/signup">
+				Sign up
+			</a>
 		{/if}
 		<Btn small title="Save all icons as a JSON file" onclick={() => editor.exportJSON()}>
 			Export JSON

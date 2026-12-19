@@ -36,6 +36,8 @@ npx sv add tailwindcss
 
 For local Postgres, Neon, and Vercel database configuration, see
 [Postgres environments](docs/neon.md).
+For login, signup, recovery, and the project dashboard, see
+[Accounts and projects](docs/accounts.md).
 
 Once you've created a project and installed dependencies with `npm install` (or `pnpm install` or `yarn`), start a development server:
 
