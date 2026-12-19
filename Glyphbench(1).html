@@ -1,386 +1,1684 @@
-<!DOCTYPE html>
+<!doctype html>
 <html lang="en">
-<head>
-<meta charset="utf-8">
-<title>Glyphbench</title>
-<meta name="claude:search" content="Glyphbench is a small vector editor for UI icons on a 24 by 24 grid. Draw rectangles, ellipses, lines and pen paths, flatten shapes into one path, create variants such as bold, light and filled, and export SVG, PNG or SVG sprites. It feels like a stripped-down Figma for icon sets.">
-<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=Schibsted+Grotesk:wght@400;500;700&display=swap" rel="stylesheet">
-<style>
-:root{--bg:#e8ebf1;--panel:#f7f8fb;--ink:#161824;--mut:#687086;--line:#d4d8e2;--acc:#5b3df5;--accbg:#e9e5ff;--cv:#fff;--grid:#e3e6ee;--key:#bfc4d3;color-scheme:light;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
-@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){--bg:#12141b;--panel:#1b1e28;--ink:#e9ebf4;--mut:#8f97ae;--line:#2c303d;--acc:#a093ff;--accbg:#2a2650;--cv:#171a22;--grid:#232734;--key:#3a3f52;color-scheme:dark}}
-:root[data-theme="dark"]{--bg:#12141b;--panel:#1b1e28;--ink:#e9ebf4;--mut:#8f97ae;--line:#2c303d;--acc:#a093ff;--accbg:#2a2650;--cv:#171a22;--grid:#232734;--key:#3a3f52;color-scheme:dark}
-html,body{height:100%;margin:0}
-body{background:var(--bg);color:var(--ink);font:13px/1.4 'Schibsted Grotesk',system-ui,-apple-system,'Segoe UI',sans-serif}
-#app{display:grid;grid-template-columns:190px minmax(0,1fr) 270px;grid-template-rows:auto 1fr;height:100%}
-header{grid-column:1/-1;display:flex;align-items:center;gap:8px;flex-wrap:wrap;padding:8px 12px;background:var(--panel);border-bottom:1px solid var(--line)}
-.logo{font-weight:700;font-size:15px;margin-right:10px}
-.sp{flex:1}
-aside{background:var(--panel);overflow:auto;padding:12px}
-#left{border-right:1px solid var(--line)}#right{border-left:1px solid var(--line)}
-h3{margin:14px 0 6px;font-size:13px;font-weight:700}h3:first-child{margin-top:0}
-.b{border:1px solid var(--line);background:var(--panel);color:inherit;border-radius:6px;padding:5px 10px;font:inherit;cursor:pointer}
-.b:hover{border-color:var(--acc)}.b.on{background:var(--accbg);border-color:var(--acc);color:var(--acc)}
-button:focus-visible,input:focus-visible,select:focus-visible,textarea:focus-visible{outline:2px solid var(--acc);outline-offset:1px}
-input,select,textarea{font:inherit;color:inherit;background:var(--cv);border:1px solid var(--line);border-radius:6px;padding:4px 6px;min-width:0}
-input[type=color]{padding:0;width:30px;height:26px}input[type=checkbox]{accent-color:var(--acc)}
-.mut{color:var(--mut);margin:4px 0}
-#list{display:flex;flex-direction:column;gap:2px;margin-top:8px}
-.ic,.lay,.tab{display:flex;align-items:center;gap:8px;border:1px solid transparent;background:none;color:inherit;font:inherit;border-radius:6px;padding:4px 6px;cursor:pointer;text-align:left}
-.ic span{flex:1;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.ic em{color:var(--mut);font-style:normal}
-.ic:hover,.lay:hover,.tab:hover{background:var(--bg)}.ic.on,.lay.on,.tab.on{background:var(--accbg);border-color:var(--acc);color:var(--acc)}
-.ic svg,.tab svg{flex:none}
-main{display:flex;flex-direction:column;align-items:center;gap:12px;padding:12px;overflow:auto;min-width:0}
-#bar{display:flex;flex-wrap:wrap;gap:6px;align-items:center;width:min(100%,600px)}
-#tabs{display:flex;flex-wrap:wrap;gap:4px}
-#iname{width:110px;font-weight:700}#vname{width:100px}
-#cv{width:min(100%,600px);aspect-ratio:1;background:var(--cv);border:1px solid var(--line);border-radius:4px;color:var(--ink);touch-action:none;user-select:none;display:block}
-#cv.draw{cursor:crosshair}
-#pv{display:flex;gap:18px;align-items:end;color:var(--ink)}
-.row{display:flex;align-items:center;gap:6px;margin:4px 0}.row label{width:64px;color:var(--mut)}.row input[type=number],.row select{flex:1;width:0}
-#layers{display:flex;flex-direction:column;gap:2px;max-height:170px;overflow:auto}
-.lh{display:flex;gap:4px;flex-wrap:wrap;margin-bottom:6px}.lh .b{padding:2px 8px}
-#code{width:100%;height:110px;box-sizing:border-box;font:11px/1.4 ui-monospace,Menlo,Consolas,monospace;resize:vertical}
-.ex{display:flex;gap:6px;flex-wrap:wrap;margin:6px 0}
-#msg{min-height:18px;color:var(--acc)}
-@media (max-width:900px){#app{display:block;height:auto}aside{border:0;border-top:1px solid var(--line)}}
-</style>
-</head>
-<body>
-<div id="app">
-<header>
-  <span class="logo">Glyphbench</span>
-  <button class="b" data-t="select" title="Select and move (V)">Select</button>
-  <button class="b" data-t="rect" title="Rectangle (R)">Rectangle</button>
-  <button class="b" data-t="ellipse" title="Ellipse (O)">Ellipse</button>
-  <button class="b" data-t="line" title="Line (L)">Line</button>
-  <button class="b" data-t="pen" title="Pen: click points, double-click or Enter to finish (P)">Pen</button>
-  <label>Snap <select id="snap"><option value="1">Grid lines</option><option value=".5">Half units</option><option value="0">Off</option></select></label>
-  <label><input type="checkbox" id="keys" checked> Keylines</label>
-  <span class="sp"></span>
-  <button class="b" id="flat" title="Merge the selected shapes (or all shapes) into one path">Flatten</button>
-  <button class="b" id="undo">Undo</button><button class="b" id="redo">Redo</button>
-</header>
-<aside id="left">
-  <h3>Icons</h3>
-  <div class="ex"><button class="b" id="newi">New</button><button class="b" id="dupi">Duplicate</button><button class="b" id="deli">Delete</button></div>
-  <div id="list"></div>
-</aside>
-<main>
-  <div id="bar">
-    <input id="iname" aria-label="Icon name">
-    <div id="tabs"></div>
-    <input id="vname" aria-label="Variant name">
-    <select id="preset" aria-label="Variant type"><option value="copy">Copy</option><option value="bold">Bold</option><option value="light">Light</option><option value="filled">Filled</option></select>
-    <button class="b" id="addv">Add variant</button><button class="b" id="delv">Remove</button>
-  </div>
-  <svg id="cv" viewBox="0 0 24 24" aria-label="Icon canvas"></svg>
-  <div id="pv" aria-label="Size previews"></div>
-</main>
-<aside id="right">
-  <div id="props"></div>
-  <h3>Layers</h3>
-  <div class="lh"><button class="b" id="fwd">Forward</button><button class="b" id="bwd">Back</button><button class="b" id="epts" title="Edit the points of the selected shape (double-click or Enter)">Edit points</button><button class="b" id="dup">Duplicate</button><button class="b" id="del">Delete</button><button class="b" id="sgrid" title="Snap the selected shapes (or all) onto the grid lines">Snap to grid</button></div>
-  <div id="layers"></div>
-  <h3>Export</h3>
-  <div class="row"><label>Size</label><select id="size"><option>16</option><option selected>24</option><option>32</option><option>48</option><option>64</option><option>128</option><option>256</option><option>512</option></select></div>
-  <div class="row"><label>PNG color</label><input type="color" id="pcol" value="#161824"></div>
-  <div class="ex"><button class="b sv" id="xsvg" hidden>Save SVG</button><button class="b sv" id="xpng" hidden>Save PNG</button><button class="b" id="copy">Copy SVG</button></div>
-  <div class="ex"><button class="b sv" id="xs1" hidden>Sprite: this icon</button><button class="b sv" id="xs2" hidden>Sprite: all icons</button></div>
-  <textarea id="code" readonly aria-label="SVG code"></textarea>
-  <div id="msg" role="status"></div>
-</aside>
-</div>
-<script>
-const $=s=>document.querySelector(s),r2=n=>+(+n).toFixed(2),uid=()=>Math.random().toString(36).slice(2,8);
-const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
-const slug=s=>String(s).toLowerCase().replace(/[^a-z0-9]+/g,'-').replace(/^-|-$/g,'')||'icon';
-const ST=()=>({fill:'none',stroke:'currentColor',sw:2,cap:'round'});
-const mk=(type,g,st)=>({id:uid(),type,...g,...st,fr:'nonzero'});
-const cloneShapes=a=>a.map(s=>({...s,id:uid()}));
-function seed(){const st=ST();return[
- {id:uid(),name:'search',variants:[{id:uid(),name:'Regular',shapes:[mk('ellipse',{x:3.5,y:3.5,w:13,h:13},st),mk('line',{x1:15.5,y1:15.5,x2:20.5,y2:20.5},st)]}]},
- {id:uid(),name:'add-circle',variants:[{id:uid(),name:'Regular',shapes:[mk('ellipse',{x:3,y:3,w:18,h:18},st),mk('line',{x1:12,y1:8,x2:12,y2:16},st),mk('line',{x1:8,y1:12,x2:16,y2:12},st)]}]}]}
-let icons=null;
-try{const j=localStorage.getItem('glyphbench');icons=j?JSON.parse(j):null}catch(e){}
-if(!Array.isArray(icons)||!icons.length||!icons[0].variants)icons=seed();
-const S={icon:icons[0].id,v:icons[0].variants[0].id,sel:new Set(),tool:'select',step:1,keys:true,style:ST(),pen:null,draft:null,cursor:null};
-let undo=[],redo=[],drag=null,dl=null;
-const ic=()=>icons.find(i=>i.id===S.icon),vr=()=>ic().variants.find(v=>v.id===S.v)||ic().variants[0],shapes=()=>vr().shapes;
-const persist=()=>{try{localStorage.setItem('glyphbench',JSON.stringify(icons))}catch(e){}};
-const msg=t=>{$('#msg').textContent=t};
-function mutate(fn){undo.push(JSON.stringify(icons));if(undo.length>80)undo.shift();redo=[];fn();persist();renderAll()}
-function restore(from,to){if(!from.length)return;to.push(JSON.stringify(icons));icons=JSON.parse(from.pop());if(!ic())S.icon=icons[0].id;S.v=vr().id;S.sel=new Set([...S.sel].filter(id=>shapes().some(s=>s.id===id)));persist();renderAll()}
+	<head>
+		<meta charset="utf-8" />
+		<title>Glyphbench</title>
+		<meta
+			name="claude:search"
+			content="Glyphbench is a small vector editor for UI icons on a 24 by 24 grid. Draw rectangles, ellipses, lines and pen paths, flatten shapes into one path, create variants such as bold, light and filled, and export SVG, PNG or SVG sprites. It feels like a stripped-down Figma for icon sets."
+		/>
+		<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+		<link rel="preconnect" href="https://fonts.googleapis.com" />
+		<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+		<link
+			href="https://fonts.googleapis.com/css2?family=Schibsted+Grotesk:wght@400;500;700&display=swap"
+			rel="stylesheet"
+		/>
+		<style>
+			:root {
+				--bg: #e8ebf1;
+				--panel: #f7f8fb;
+				--ink: #161824;
+				--mut: #687086;
+				--line: #d4d8e2;
+				--acc: #5b3df5;
+				--accbg: #e9e5ff;
+				--cv: #fff;
+				--grid: #e3e6ee;
+				--key: #bfc4d3;
+				color-scheme: light;
+				box-sizing: border-box;
+				padding-top: env(safe-area-inset-top, 0px);
+				padding-bottom: env(safe-area-inset-bottom, 0px);
+			}
+			@media (prefers-color-scheme: dark) {
+				:root:not([data-theme='light']) {
+					--bg: #12141b;
+					--panel: #1b1e28;
+					--ink: #e9ebf4;
+					--mut: #8f97ae;
+					--line: #2c303d;
+					--acc: #a093ff;
+					--accbg: #2a2650;
+					--cv: #171a22;
+					--grid: #232734;
+					--key: #3a3f52;
+					color-scheme: dark;
+				}
+			}
+			:root[data-theme='dark'] {
+				--bg: #12141b;
+				--panel: #1b1e28;
+				--ink: #e9ebf4;
+				--mut: #8f97ae;
+				--line: #2c303d;
+				--acc: #a093ff;
+				--accbg: #2a2650;
+				--cv: #171a22;
+				--grid: #232734;
+				--key: #3a3f52;
+				color-scheme: dark;
+			}
+			html,
+			body {
+				height: 100%;
+				margin: 0;
+			}
+			body {
+				background: var(--bg);
+				color: var(--ink);
+				font:
+					13px/1.4 'Schibsted Grotesk',
+					system-ui,
+					-apple-system,
+					'Segoe UI',
+					sans-serif;
+			}
+			#app {
+				display: grid;
+				grid-template-columns: 190px minmax(0, 1fr) 270px;
+				grid-template-rows: auto 1fr;
+				height: 100%;
+			}
+			header {
+				grid-column: 1/-1;
+				display: flex;
+				align-items: center;
+				gap: 8px;
+				flex-wrap: wrap;
+				padding: 8px 12px;
+				background: var(--panel);
+				border-bottom: 1px solid var(--line);
+			}
+			.logo {
+				font-weight: 700;
+				font-size: 15px;
+				margin-right: 10px;
+			}
+			.sp {
+				flex: 1;
+			}
+			aside {
+				background: var(--panel);
+				overflow: auto;
+				padding: 12px;
+			}
+			#left {
+				border-right: 1px solid var(--line);
+			}
+			#right {
+				border-left: 1px solid var(--line);
+			}
+			h3 {
+				margin: 14px 0 6px;
+				font-size: 13px;
+				font-weight: 700;
+			}
+			h3:first-child {
+				margin-top: 0;
+			}
+			.b {
+				border: 1px solid var(--line);
+				background: var(--panel);
+				color: inherit;
+				border-radius: 6px;
+				padding: 5px 10px;
+				font: inherit;
+				cursor: pointer;
+			}
+			.b:hover {
+				border-color: var(--acc);
+			}
+			.b.on {
+				background: var(--accbg);
+				border-color: var(--acc);
+				color: var(--acc);
+			}
+			button:focus-visible,
+			input:focus-visible,
+			select:focus-visible,
+			textarea:focus-visible {
+				outline: 2px solid var(--acc);
+				outline-offset: 1px;
+			}
+			input,
+			select,
+			textarea {
+				font: inherit;
+				color: inherit;
+				background: var(--cv);
+				border: 1px solid var(--line);
+				border-radius: 6px;
+				padding: 4px 6px;
+				min-width: 0;
+			}
+			input[type='color'] {
+				padding: 0;
+				width: 30px;
+				height: 26px;
+			}
+			input[type='checkbox'] {
+				accent-color: var(--acc);
+			}
+			.mut {
+				color: var(--mut);
+				margin: 4px 0;
+			}
+			#list {
+				display: flex;
+				flex-direction: column;
+				gap: 2px;
+				margin-top: 8px;
+			}
+			.ic,
+			.lay,
+			.tab {
+				display: flex;
+				align-items: center;
+				gap: 8px;
+				border: 1px solid transparent;
+				background: none;
+				color: inherit;
+				font: inherit;
+				border-radius: 6px;
+				padding: 4px 6px;
+				cursor: pointer;
+				text-align: left;
+			}
+			.ic span {
+				flex: 1;
+				overflow: hidden;
+				text-overflow: ellipsis;
+				white-space: nowrap;
+			}
+			.ic em {
+				color: var(--mut);
+				font-style: normal;
+			}
+			.ic:hover,
+			.lay:hover,
+			.tab:hover {
+				background: var(--bg);
+			}
+			.ic.on,
+			.lay.on,
+			.tab.on {
+				background: var(--accbg);
+				border-color: var(--acc);
+				color: var(--acc);
+			}
+			.ic svg,
+			.tab svg {
+				flex: none;
+			}
+			main {
+				display: flex;
+				flex-direction: column;
+				align-items: center;
+				gap: 12px;
+				padding: 12px;
+				overflow: auto;
+				min-width: 0;
+			}
+			#bar {
+				display: flex;
+				flex-wrap: wrap;
+				gap: 6px;
+				align-items: center;
+				width: min(100%, 600px);
+			}
+			#tabs {
+				display: flex;
+				flex-wrap: wrap;
+				gap: 4px;
+			}
+			#iname {
+				width: 110px;
+				font-weight: 700;
+			}
+			#vname {
+				width: 100px;
+			}
+			#cv {
+				width: min(100%, 600px);
+				aspect-ratio: 1;
+				background: var(--cv);
+				border: 1px solid var(--line);
+				border-radius: 4px;
+				color: var(--ink);
+				touch-action: none;
+				user-select: none;
+				display: block;
+			}
+			#cv.draw {
+				cursor: crosshair;
+			}
+			#pv {
+				display: flex;
+				gap: 18px;
+				align-items: end;
+				color: var(--ink);
+			}
+			.row {
+				display: flex;
+				align-items: center;
+				gap: 6px;
+				margin: 4px 0;
+			}
+			.row label {
+				width: 64px;
+				color: var(--mut);
+			}
+			.row input[type='number'],
+			.row select {
+				flex: 1;
+				width: 0;
+			}
+			#layers {
+				display: flex;
+				flex-direction: column;
+				gap: 2px;
+				max-height: 170px;
+				overflow: auto;
+			}
+			.lh {
+				display: flex;
+				gap: 4px;
+				flex-wrap: wrap;
+				margin-bottom: 6px;
+			}
+			.lh .b {
+				padding: 2px 8px;
+			}
+			#code {
+				width: 100%;
+				height: 110px;
+				box-sizing: border-box;
+				font:
+					11px/1.4 ui-monospace,
+					Menlo,
+					Consolas,
+					monospace;
+				resize: vertical;
+			}
+			.ex {
+				display: flex;
+				gap: 6px;
+				flex-wrap: wrap;
+				margin: 6px 0;
+			}
+			#msg {
+				min-height: 18px;
+				color: var(--acc);
+			}
+			@media (max-width: 900px) {
+				#app {
+					display: block;
+					height: auto;
+				}
+				aside {
+					border: 0;
+					border-top: 1px solid var(--line);
+				}
+			}
+		</style>
+	</head>
+	<body>
+		<div id="app">
+			<header>
+				<span class="logo">Glyphbench</span>
+				<button class="b" data-t="select" title="Select and move (V)">Select</button>
+				<button class="b" data-t="rect" title="Rectangle (R)">Rectangle</button>
+				<button class="b" data-t="ellipse" title="Ellipse (O)">Ellipse</button>
+				<button class="b" data-t="line" title="Line (L)">Line</button>
+				<button
+					class="b"
+					data-t="pen"
+					title="Pen: click points, double-click or Enter to finish (P)"
+				>
+					Pen
+				</button>
+				<label
+					>Snap
+					<select id="snap">
+						<option value="1">Grid lines</option>
+						<option value=".5">Half units</option>
+						<option value="0">Off</option>
+					</select></label
+				>
+				<label><input type="checkbox" id="keys" checked /> Keylines</label>
+				<span class="sp"></span>
+				<button class="b" id="flat" title="Merge the selected shapes (or all shapes) into one path">
+					Flatten
+				</button>
+				<button class="b" id="undo">Undo</button><button class="b" id="redo">Redo</button>
+			</header>
+			<aside id="left">
+				<h3>Icons</h3>
+				<div class="ex">
+					<button class="b" id="newi">New</button><button class="b" id="dupi">Duplicate</button
+					><button class="b" id="deli">Delete</button>
+				</div>
+				<div id="list"></div>
+			</aside>
+			<main>
+				<div id="bar">
+					<input id="iname" aria-label="Icon name" />
+					<div id="tabs"></div>
+					<input id="vname" aria-label="Variant name" />
+					<select id="preset" aria-label="Variant type">
+						<option value="copy">Copy</option>
+						<option value="bold">Bold</option>
+						<option value="light">Light</option>
+						<option value="filled">Filled</option>
+					</select>
+					<button class="b" id="addv">Add variant</button
+					><button class="b" id="delv">Remove</button>
+				</div>
+				<svg id="cv" viewBox="0 0 24 24" aria-label="Icon canvas"></svg>
+				<div id="pv" aria-label="Size previews"></div>
+			</main>
+			<aside id="right">
+				<div id="props"></div>
+				<h3>Layers</h3>
+				<div class="lh">
+					<button class="b" id="fwd">Forward</button><button class="b" id="bwd">Back</button
+					><button
+						class="b"
+						id="epts"
+						title="Edit the points of the selected shape (double-click or Enter)"
+					>
+						Edit points</button
+					><button class="b" id="dup">Duplicate</button><button class="b" id="del">Delete</button
+					><button
+						class="b"
+						id="sgrid"
+						title="Snap the selected shapes (or all) onto the grid lines"
+					>
+						Snap to grid
+					</button>
+				</div>
+				<div id="layers"></div>
+				<h3>Export</h3>
+				<div class="row">
+					<label>Size</label
+					><select id="size">
+						<option>16</option>
+						<option selected>24</option>
+						<option>32</option>
+						<option>48</option>
+						<option>64</option>
+						<option>128</option>
+						<option>256</option>
+						<option>512</option>
+					</select>
+				</div>
+				<div class="row">
+					<label>PNG color</label><input type="color" id="pcol" value="#161824" />
+				</div>
+				<div class="ex">
+					<button class="b sv" id="xsvg" hidden>Save SVG</button
+					><button class="b sv" id="xpng" hidden>Save PNG</button
+					><button class="b" id="copy">Copy SVG</button>
+				</div>
+				<div class="ex">
+					<button class="b sv" id="xs1" hidden>Sprite: this icon</button
+					><button class="b sv" id="xs2" hidden>Sprite: all icons</button>
+				</div>
+				<textarea id="code" readonly aria-label="SVG code"></textarea>
+				<div id="msg" role="status"></div>
+			</aside>
+		</div>
+		<script>
+			const $ = (s) => document.querySelector(s),
+				r2 = (n) => +(+n).toFixed(2),
+				uid = () => Math.random().toString(36).slice(2, 8);
+			const esc = (s) =>
+				String(s).replace(
+					/[&<>"']/g,
+					(c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]
+				);
+			const slug = (s) =>
+				String(s)
+					.toLowerCase()
+					.replace(/[^a-z0-9]+/g, '-')
+					.replace(/^-|-$/g, '') || 'icon';
+			const ST = () => ({ fill: 'none', stroke: 'currentColor', sw: 2, cap: 'round' });
+			const mk = (type, g, st) => ({ id: uid(), type, ...g, ...st, fr: 'nonzero' });
+			const cloneShapes = (a) => a.map((s) => ({ ...s, id: uid() }));
+			function seed() {
+				const st = ST();
+				return [
+					{
+						id: uid(),
+						name: 'search',
+						variants: [
+							{
+								id: uid(),
+								name: 'Regular',
+								shapes: [
+									mk('ellipse', { x: 3.5, y: 3.5, w: 13, h: 13 }, st),
+									mk('line', { x1: 15.5, y1: 15.5, x2: 20.5, y2: 20.5 }, st)
+								]
+							}
+						]
+					},
+					{
+						id: uid(),
+						name: 'add-circle',
+						variants: [
+							{
+								id: uid(),
+								name: 'Regular',
+								shapes: [
+									mk('ellipse', { x: 3, y: 3, w: 18, h: 18 }, st),
+									mk('line', { x1: 12, y1: 8, x2: 12, y2: 16 }, st),
+									mk('line', { x1: 8, y1: 12, x2: 16, y2: 12 }, st)
+								]
+							}
+						]
+					}
+				];
+			}
+			let icons = null;
+			try {
+				const j = localStorage.getItem('glyphbench');
+				icons = j ? JSON.parse(j) : null;
+			} catch (e) {}
+			if (!Array.isArray(icons) || !icons.length || !icons[0].variants) icons = seed();
+			const S = {
+				icon: icons[0].id,
+				v: icons[0].variants[0].id,
+				sel: new Set(),
+				tool: 'select',
+				step: 1,
+				keys: true,
+				style: ST(),
+				pen: null,
+				draft: null,
+				cursor: null
+			};
+			let undo = [],
+				redo = [],
+				drag = null,
+				dl = null;
+			const ic = () => icons.find((i) => i.id === S.icon),
+				vr = () => ic().variants.find((v) => v.id === S.v) || ic().variants[0],
+				shapes = () => vr().shapes;
+			const persist = () => {
+				try {
+					localStorage.setItem('glyphbench', JSON.stringify(icons));
+				} catch (e) {}
+			};
+			const msg = (t) => {
+				$('#msg').textContent = t;
+			};
+			function mutate(fn) {
+				undo.push(JSON.stringify(icons));
+				if (undo.length > 80) undo.shift();
+				redo = [];
+				fn();
+				persist();
+				renderAll();
+			}
+			function restore(from, to) {
+				if (!from.length) return;
+				to.push(JSON.stringify(icons));
+				icons = JSON.parse(from.pop());
+				if (!ic()) S.icon = icons[0].id;
+				S.v = vr().id;
+				S.sel = new Set([...S.sel].filter((id) => shapes().some((s) => s.id === id)));
+				persist();
+				renderAll();
+			}
 
-/* geometry */
-function el(s,mode){
- let g;
- if(s.type==='rect')g=`<rect x="${r2(s.x)}" y="${r2(s.y)}" width="${r2(s.w)}" height="${r2(s.h)}" rx="${r2(Math.min(s.rx||0,s.w/2,s.h/2))}"`;
- else if(s.type==='ellipse')g=`<ellipse cx="${r2(s.x+s.w/2)}" cy="${r2(s.y+s.h/2)}" rx="${r2(s.w/2)}" ry="${r2(s.h/2)}"`;
- else if(s.type==='line')g=`<line x1="${r2(s.x1)}" y1="${r2(s.y1)}" x2="${r2(s.x2)}" y2="${r2(s.y2)}"`;
- else g=`<path d="${pd(s)}"`;
- if(mode==='hit')return g+` fill="none" stroke="rgba(0,0,0,0)" stroke-width="${Math.max(s.sw,1.4)}" pointer-events="stroke" data-id="${s.id}"/>`;
- return g+` fill="${s.fill}" stroke="${s.stroke}" stroke-width="${r2(s.sw)}" stroke-linecap="${s.cap}" stroke-linejoin="${s.cap==='round'?'round':'miter'}"${s.fr==='evenodd'?' fill-rule="evenodd"':''}${mode==='ed'?` class="sh" data-id="${s.id}"`:''}/>`}
-const svgOf=(v,n)=>`<svg xmlns="http://www.w3.org/2000/svg" width="${n}" height="${n}" viewBox="0 0 24 24" fill="none">\n  ${v.shapes.map(s=>el(s)).join('\n  ')}\n</svg>`;
-function sprite(list){return`<svg xmlns="http://www.w3.org/2000/svg" style="display:none">\n`+list.flatMap(i=>i.variants.map(v=>`<symbol id="${slug(i.name)}-${slug(v.name)}" viewBox="0 0 24 24" fill="none">${v.shapes.map(s=>el(s)).join('')}</symbol>`)).join('\n')+`\n</svg>`}
-function toD(s){
- if(s.type==='path')return pd(s);
- if(s.type==='line')return`M ${r2(s.x1)} ${r2(s.y1)} L ${r2(s.x2)} ${r2(s.y2)}`;
- if(s.type==='ellipse'){const rx=s.w/2,ry=s.h/2,cy=s.y+ry;return`M ${r2(s.x)} ${r2(cy)} A ${r2(rx)} ${r2(ry)} 0 1 0 ${r2(s.x+s.w)} ${r2(cy)} A ${r2(rx)} ${r2(ry)} 0 1 0 ${r2(s.x)} ${r2(cy)} Z`}
- const{x,y,w,h}=s,q=Math.min(s.rx||0,w/2,h/2);
- if(!q)return`M ${r2(x)} ${r2(y)} L ${r2(x+w)} ${r2(y)} L ${r2(x+w)} ${r2(y+h)} L ${r2(x)} ${r2(y+h)} Z`;
- const A=(a,b)=>`A ${r2(q)} ${r2(q)} 0 0 1 ${r2(a)} ${r2(b)}`;
- return`M ${r2(x+q)} ${r2(y)} L ${r2(x+w-q)} ${r2(y)} ${A(x+w,y+q)} L ${r2(x+w)} ${r2(y+h-q)} ${A(x+w-q,y+h)} L ${r2(x+q)} ${r2(y+h)} ${A(x,y+h-q)} L ${r2(x)} ${r2(y+q)} ${A(x+q,y)} Z`}
-function shift(d,dx,dy){return d.replace(/([MLAZ])([^MLAZ]*)/g,(m,c,a)=>{if(c==='Z')return'Z';const n=a.trim().split(/[\s,]+/).map(Number);
- if(c==='A')for(let i=0;i+6<n.length;i+=7){n[i+5]+=dx;n[i+6]+=dy}else for(let i=0;i<n.length;i+=2){n[i]+=dx;n[i+1]+=dy}
- return c+' '+n.map(r2).join(' ')+' '}).replace(/ +/g,' ').replace(/ Z/g,' Z').trim()}
-function moved(o,dx,dy){const s={...o};
- if(s.type==='path')s.d=shift(o.d,dx,dy);
- else if(s.type==='line'){s.x1+=dx;s.x2+=dx;s.y1+=dy;s.y2+=dy}else{s.x+=dx;s.y+=dy}
- return s}
+			/* geometry */
+			function el(s, mode) {
+				let g;
+				if (s.type === 'rect')
+					g = `<rect x="${r2(s.x)}" y="${r2(s.y)}" width="${r2(s.w)}" height="${r2(s.h)}" rx="${r2(Math.min(s.rx || 0, s.w / 2, s.h / 2))}"`;
+				else if (s.type === 'ellipse')
+					g = `<ellipse cx="${r2(s.x + s.w / 2)}" cy="${r2(s.y + s.h / 2)}" rx="${r2(s.w / 2)}" ry="${r2(s.h / 2)}"`;
+				else if (s.type === 'line')
+					g = `<line x1="${r2(s.x1)}" y1="${r2(s.y1)}" x2="${r2(s.x2)}" y2="${r2(s.y2)}"`;
+				else g = `<path d="${pd(s)}"`;
+				if (mode === 'hit')
+					return (
+						g +
+						` fill="none" stroke="rgba(0,0,0,0)" stroke-width="${Math.max(s.sw, 1.4)}" pointer-events="stroke" data-id="${s.id}"/>`
+					);
+				return (
+					g +
+					` fill="${s.fill}" stroke="${s.stroke}" stroke-width="${r2(s.sw)}" stroke-linecap="${s.cap}" stroke-linejoin="${s.cap === 'round' ? 'round' : 'miter'}"${s.fr === 'evenodd' ? ' fill-rule="evenodd"' : ''}${mode === 'ed' ? ` class="sh" data-id="${s.id}"` : ''}/>`
+				);
+			}
+			const svgOf = (v, n) =>
+				`<svg xmlns="http://www.w3.org/2000/svg" width="${n}" height="${n}" viewBox="0 0 24 24" fill="none">\n  ${v.shapes.map((s) => el(s)).join('\n  ')}\n</svg>`;
+			function sprite(list) {
+				return (
+					`<svg xmlns="http://www.w3.org/2000/svg" style="display:none">\n` +
+					list
+						.flatMap((i) =>
+							i.variants.map(
+								(v) =>
+									`<symbol id="${slug(i.name)}-${slug(v.name)}" viewBox="0 0 24 24" fill="none">${v.shapes.map((s) => el(s)).join('')}</symbol>`
+							)
+						)
+						.join('\n') +
+					`\n</svg>`
+				);
+			}
+			function toD(s) {
+				if (s.type === 'path') return pd(s);
+				if (s.type === 'line') return `M ${r2(s.x1)} ${r2(s.y1)} L ${r2(s.x2)} ${r2(s.y2)}`;
+				if (s.type === 'ellipse') {
+					const rx = s.w / 2,
+						ry = s.h / 2,
+						cy = s.y + ry;
+					return `M ${r2(s.x)} ${r2(cy)} A ${r2(rx)} ${r2(ry)} 0 1 0 ${r2(s.x + s.w)} ${r2(cy)} A ${r2(rx)} ${r2(ry)} 0 1 0 ${r2(s.x)} ${r2(cy)} Z`;
+				}
+				const { x, y, w, h } = s,
+					q = Math.min(s.rx || 0, w / 2, h / 2);
+				if (!q)
+					return `M ${r2(x)} ${r2(y)} L ${r2(x + w)} ${r2(y)} L ${r2(x + w)} ${r2(y + h)} L ${r2(x)} ${r2(y + h)} Z`;
+				const A = (a, b) => `A ${r2(q)} ${r2(q)} 0 0 1 ${r2(a)} ${r2(b)}`;
+				return `M ${r2(x + q)} ${r2(y)} L ${r2(x + w - q)} ${r2(y)} ${A(x + w, y + q)} L ${r2(x + w)} ${r2(y + h - q)} ${A(x + w - q, y + h)} L ${r2(x + q)} ${r2(y + h)} ${A(x, y + h - q)} L ${r2(x)} ${r2(y + q)} ${A(x + q, y)} Z`;
+			}
+			function shift(d, dx, dy) {
+				return d
+					.replace(/([MLAZ])([^MLAZ]*)/g, (m, c, a) => {
+						if (c === 'Z') return 'Z';
+						const n = a
+							.trim()
+							.split(/[\s,]+/)
+							.map(Number);
+						if (c === 'A')
+							for (let i = 0; i + 6 < n.length; i += 7) {
+								n[i + 5] += dx;
+								n[i + 6] += dy;
+							}
+						else
+							for (let i = 0; i < n.length; i += 2) {
+								n[i] += dx;
+								n[i + 1] += dy;
+							}
+						return c + ' ' + n.map(r2).join(' ') + ' ';
+					})
+					.replace(/ +/g, ' ')
+					.replace(/ Z/g, ' Z')
+					.trim();
+			}
+			function moved(o, dx, dy) {
+				const s = { ...o };
+				if (s.type === 'path') s.d = shift(o.d, dx, dy);
+				else if (s.type === 'line') {
+					s.x1 += dx;
+					s.x2 += dx;
+					s.y1 += dy;
+					s.y2 += dy;
+				} else {
+					s.x += dx;
+					s.y += dy;
+				}
+				return s;
+			}
 
-function scaled(o,bx,by,sx,sy,nx,ny){const s={...o},X=x=>nx+(x-bx)*sx,Y=y=>ny+(y-by)*sy;
- if(s.type==='path')s.d=o.d.replace(/([MLAZ])([^MLAZ]*)/g,(m,c,a)=>{if(c==='Z')return'Z';const n=a.trim().split(/[\s,]+/).map(Number);
-  if(c==='A')for(let i=0;i+6<n.length;i+=7){n[i]*=sx;n[i+1]*=sy;n[i+5]=X(n[i+5]);n[i+6]=Y(n[i+6])}
-  else for(let i=0;i<n.length;i+=2){n[i]=X(n[i]);n[i+1]=Y(n[i+1])}
-  return c+' '+n.map(r2).join(' ')+' '}).trim();
- else if(s.type==='line'){s.x1=X(o.x1);s.x2=X(o.x2);s.y1=Y(o.y1);s.y2=Y(o.y2)}
- else{s.x=X(o.x);s.y=Y(o.y);s.w=o.w*sx;s.h=o.h*sy}
- return s}
-function parseD(d){const out=[];d.replace(/([MLAZ])([^MLAZ]*)/g,(m,c,a)=>{if(c==='Z'){out.push({c:'Z'});return}const n=a.trim().split(/[\s,]+/).map(Number);
- if(c==='A')for(let i=0;i+6<n.length;i+=7)out.push({c:'A',a:n.slice(i,i+5),p:[n[i+5],n[i+6]]});
- else for(let i=0;i+1<n.length;i+=2)out.push({c:i?'L':c,p:[n[i],n[i+1]]})});return out}
-const fmtD=a=>a.map(s=>s.c==='Z'?'Z':s.c==='A'?`A ${s.a.map(r2).join(' ')} ${r2(s.p[0])} ${r2(s.p[1])}`:`${s.c} ${r2(s.p[0])} ${r2(s.p[1])}`).join(' ');
-const editShape=()=>S.edit&&shapes().find(s=>s.id===S.edit.id);
-const EDITUI=`<div class="lh"><button class="b" id="edone">Done</button><button class="b" id="epdel">Delete point</button><button class="b" id="eclose">Close / open</button></div>`;
-const mid=(i,p,q)=>{const x=r2((p[0]+q[0])/2),y=r2((p[1]+q[1])/2);return`<circle data-ins="${i}" data-x="${x}" data-y="${y}" cx="${x}" cy="${y}" r=".2" fill="var(--cv)" stroke="var(--acc)" stroke-width=".06" opacity=".7" style="cursor:copy"/>`};
-function editOverlay(){const s=editShape();if(!s)return'';const a=parseD(s.d);let h='',st=null,pv=null;
- a.forEach((g,i)=>{
-  if(g.c==='Z'){if(pv&&st&&(pv[0]!==st[0]||pv[1]!==st[1]))h+=mid(i,pv,st);pv=st;return}
-  if(g.c==='M')st=g.p;else if(g.c==='L'&&pv)h+=mid(i,pv,g.p);
-  pv=g.p});
- a.forEach((g,i)=>{if(g.p)h+=`<circle class="pt" data-pi="${i}" cx="${g.p[0]}" cy="${g.p[1]}" r=".35" fill="${S.edit.pi===i?'var(--acc)':'var(--cv)'}" stroke="var(--acc)" stroke-width=".1" style="cursor:move"/>`});
- return h}
-function editPts(id){const s=shapes().find(x=>x.id===id);if(!s)return;
- mutate(()=>{if(s.type==='rect'){const q=Math.min(s.rx||0,s.w/2,s.h/2);s.d=toD({...s,rx:0});s.type='path';s.rad=q>0?{0:q,1:q,2:q,3:q}:{}}else if(s.type!=='path'){s.d=toD(s);s.type='path'}S.sel=new Set([id]);S.edit={id,pi:null}});
- msg('Editing points: drag to move, click a small circle to add one, Delete removes the selected point, Esc finishes.')}
-function delPt(){const s=editShape();if(!s||S.edit.pi==null)return;const a=parseD(s.d),i=S.edit.pi;
- if(a.filter(x=>x.p).length<3){msg('A path needs at least two points.');return}
- mutate(()=>{const[r]=a.splice(i,1);if(r.c==='M'&&a[i]&&(a[i].c==='L'||a[i].c==='A'))a[i]={...a[i],c:'M'};s.rad=shiftRad(s.rad,i,-1);s.d=fmtD(a);S.edit.pi=null})}
-function toggleClose(){const s=editShape();if(!s)return;const a=parseD(s.d);mutate(()=>{if(a[a.length-1].c==='Z')a.pop();else a.push({c:'Z'});s.d=fmtD(a)})}
-const shiftRad=(r,i,d)=>{const o={};Object.keys(r||{}).forEach(key=>{const k=+key;if(d>0)o[k>=i?k+1:k]=r[key];else if(k!==i)o[k>i?k-1:k]=r[key]});return o};
-function geom(a){const subs=[];let cur=null;a.forEach((g,i)=>{if(g.c==='M'){cur={idx:[i],closed:false};subs.push(cur)}else if(g.c==='Z'){if(cur)cur.closed=true}else if(cur)cur.idx.push(i)});return subs}
-function cornerOf(A,P,B){const u=[A[0]-P[0],A[1]-P[1]],v=[B[0]-P[0],B[1]-P[1]],lu=Math.hypot(u[0],u[1]),lv=Math.hypot(v[0],v[1]);if(lu<1e-6||lv<1e-6)return null;
- const ux=u[0]/lu,uy=u[1]/lu,vx=v[0]/lv,vy=v[1]/lv,cr=ux*vy-uy*vx,dt=ux*vx+uy*vy;if(Math.abs(cr)<1e-4)return null;
- const tn=Math.tan(Math.acos(Math.max(-1,Math.min(1,dt)))/2);return{ux,uy,vx,vy,cr,tn,max:Math.min(lu,lv)/2*tn}}
-function corners(s){if(s.type!=='path')return[];const a=parseD(s.d);if(a.some(g=>g.c==='A'))return[];const out=[];
- geom(a).forEach(sb=>{const n=sb.idx.length;if(n<3)return;sb.idx.forEach((ix,j)=>{let pj=j-1,nj=j+1;if(sb.closed){pj=(j+n-1)%n;nj=(j+1)%n}else if(j===0||j===n-1)return;
-  const c=cornerOf(a[sb.idx[pj]].p,a[ix].p,a[sb.idx[nj]].p);if(c)out.push({i:ix,...c})})});return out}
-function roundD(s){const a=parseD(s.d),cs={},out=[];corners(s).forEach(c=>cs[c.i]=c);
- geom(a).forEach(sb=>{const n=sb.idx.length,P=j=>a[sb.idx[j]].p;
-  const R=[];for(let j=0;j<n;j++){const ix=sb.idx[j],c=cs[ix],r=c?Math.min(+(s.rad&&s.rad[ix])||0,c.max):0;
-   if(r<=.001){R.push(null);continue}const t=r/c.tn,p=P(j);R.push({t1:[p[0]+c.ux*t,p[1]+c.uy*t],t2:[p[0]+c.vx*t,p[1]+c.vy*t],r,sw:c.cr<0?1:0})}
-  const arc=q=>({c:'A',a:[q.r,q.r,0,0,q.sw],p:q.t2});
-  out.push({c:'M',p:R[0]?R[0].t2:P(0)});
-  for(let j=1;j<n;j++){if(R[j])out.push({c:'L',p:R[j].t1},arc(R[j]));else out.push({c:'L',p:P(j)})}
-  if(sb.closed){if(R[0])out.push({c:'L',p:R[0].t1},arc(R[0]));out.push({c:'Z'})}});
- return fmtD(out)}
-function pd(s){return s.rad&&Object.values(s.rad).some(v=>v>0)?roundD(s):s.d}
-function radTargets(s,pi){if(!s)return null;if(s.type==='rect')return pi==null&&s.w>0&&s.h>0?[0]:null;
- const l=corners(s).map(x=>x.i).filter(i=>pi==null||i===pi);return l.length?l:null}
-function radVals(){const pi=S.edit&&S.edit.pi!=null?S.edit.pi:null,vals=[];
- (S.edit?[editShape()]:selShapes()).forEach(s=>{const t=radTargets(s,pi);if(!t)return;if(s.type==='rect')vals.push(s.rx||0);else t.forEach(i=>vals.push(+(s.rad&&s.rad[i])||0))});return vals}
-function radRow(ss){if(!ss.length)return'';const vals=radVals();
- if(!vals.length)return`<div class="row"><label>Radius</label><input disabled placeholder="n/a" title="No corners can be rounded here"></div>`;
- const same=vals.every(v=>r2(v)===r2(vals[0]));
- return`<div class="row"><label>Radius</label><input type="number" min="0" step=".5" data-rad placeholder="Mixed" value="${same?r2(vals[0]):''}"></div><p class="mut">${S.edit&&S.edit.pi!=null?'Applies to the selected point.':'Applies to every corner.'}</p>`}
-function applyRadius(v){const pi=S.edit&&S.edit.pi!=null?S.edit.pi:null;
- const jobs=(S.edit?[editShape()]:selShapes()).map(s=>({s,idx:radTargets(s,pi)})).filter(j=>j.idx);
- if(!jobs.length){msg('No corners can be rounded on this selection.');return}
- mutate(()=>jobs.forEach(({s,idx})=>{if(s.type==='rect')s.rx=Math.min(v,s.w/2,s.h/2);else{const r={...(s.rad||{})};idx.forEach(i=>r[i]=v);s.rad=r}}))}
-const KEYS=`<g fill="none" stroke="var(--key)" stroke-width=".07" pointer-events="none"><path d="M0 0H24V24H0Z M2 2V22H22V2Z" fill="var(--key)" fill-opacity=".14" fill-rule="evenodd" stroke="none"/><circle cx="12" cy="12" r="10"/><rect x="3" y="3" width="18" height="18"/><rect x="4" y="2" width="16" height="20"/><rect x="2" y="4" width="20" height="16"/><path d="M2 2L22 22M22 2L2 22"/></g>`;
-function snapShapes(){const q=S.step||.5,f=v=>r2(Math.round(v/q)*q),t=selShapes().length?selShapes():shapes();if(!t.length)return;
- mutate(()=>t.forEach(s=>{
-  if(s.type==='path'){const a=parseD(s.d);a.forEach(g=>{if(g.p)g.p=[f(g.p[0]),f(g.p[1])]});s.d=fmtD(a)}
-  else if(s.type==='line'){s.x1=f(s.x1);s.y1=f(s.y1);s.x2=f(s.x2);s.y2=f(s.y2)}
-  else{const x2=f(s.x+s.w),y2=f(s.y+s.h);s.x=f(s.x);s.y=f(s.y);s.w=Math.max(q,x2-s.x);s.h=Math.max(q,y2-s.y)}}));
- msg('Snapped to the grid.')}
-/* rendering */
-function renderCanvas(){
- const sh=shapes();
- let h=`<defs><pattern id="g" width="1" height="1" patternUnits="userSpaceOnUse"><path d="M1 0H0V1" fill="none" stroke="var(--grid)" stroke-width=".04"/></pattern></defs><rect width="24" height="24" fill="url(#g)"/><rect x="2" y="2" width="20" height="20" fill="none" stroke="var(--key)" stroke-width=".06" stroke-dasharray=".3 .3"/><path d="M12 0V24M0 12H24" stroke="var(--key)" stroke-width=".04"/>`+(S.keys?KEYS:'');
- h+=sh.map(s=>el(s,'ed')).join('')+sh.map(s=>el(s,'hit')).join('');
- if(S.draft)h+=el(S.draft);
- if(!sh.length&&!S.draft&&!S.pen)h+=`<text x="12" y="12.4" text-anchor="middle" font-size=".9" fill="var(--mut)">Pick a tool and draw here</text>`;
- if(S.pen){const p=S.pen.pts.concat(S.cursor?[S.cursor]:[]);h+=`<polyline points="${p.map(q=>q.join(',')).join(' ')}" fill="none" stroke="var(--acc)" stroke-width=".15"/>`+S.pen.pts.map(q=>`<circle cx="${q[0]}" cy="${q[1]}" r=".25" fill="var(--acc)"/>`).join('')}
- $('#cv').innerHTML=h;
- let b='';S.sel.forEach(id=>{const n=$('#cv').querySelector(`.sh[data-id="${id}"]`);if(!n)return;const q=n.getBBox();b+=`<rect x="${q.x-.2}" y="${q.y-.2}" width="${q.width+.4}" height="${q.height+.4}" fill="none" stroke="var(--acc)" stroke-width=".08" stroke-dasharray=".25 .15" pointer-events="none"/>`});
- S.box=null;
- if(S.tool==='select'&&!S.draft&&!S.edit){let x1=1e9,y1=1e9,x2=-1e9,y2=-1e9;
-  S.sel.forEach(id=>{const n=$('#cv').querySelector(`.sh[data-id="${id}"]`);if(!n)return;const q=n.getBBox();x1=Math.min(x1,q.x);y1=Math.min(y1,q.y);x2=Math.max(x2,q.x+q.width);y2=Math.max(y2,q.y+q.height)});
-  if(x1<1e9){S.box={x:x1,y:y1,w:x2-x1,h:y2-y1};
-   b+=['nw','n','ne','e','se','s','sw','w'].map(h=>{const cx=h.includes('w')?x1:h.includes('e')?x2:(x1+x2)/2,cy=h.includes('n')?y1:h.includes('s')?y2:(y1+y2)/2;
-    return`<rect class="hd" data-h="${h}" x="${cx-.25}" y="${cy-.25}" width=".5" height=".5" fill="var(--cv)" stroke="var(--acc)" stroke-width=".1" style="cursor:${{nw:'nwse',se:'nwse',ne:'nesw',sw:'nesw',n:'ns',s:'ns',e:'ew',w:'ew'}[h]}-resize"/>`}).join('')}}
- if(S.edit)b+=editOverlay();
- $('#cv').insertAdjacentHTML('beforeend',b)}
-const paint=(k,l,v)=>{const cu=v!=='none'&&v!=='currentColor';return`<div class="row" data-paint="${k}"><label>${l}</label><select><option value="none"${v==='none'?' selected':''}>None</option><option value="currentColor"${v==='currentColor'?' selected':''}>Icon color</option><option value="custom"${cu?' selected':''}>Custom</option></select><input type="color" aria-label="${l} color" value="${cu&&/^#[0-9a-f]{6}$/i.test(v)?v:'#5b3df5'}"></div>`};
-const num=(k,l,v,st=.5)=>`<div class="row"><label>${l}</label><input type="number" data-k="${k}" value="${r2(v)}" step="${st}"></div>`;
-const sel=(k,l,o,v)=>`<div class="row"><label>${l}</label><select data-k="${k}">${o.map(c=>`<option${v===c?' selected':''}>${c}</option>`).join('')}</select></div>`;
-function renderProps(){
- const ss=shapes().filter(s=>S.sel.has(s.id)),s=ss[0]||S.style,one=ss.length===1?ss[0]:null;
- const G=one&&{rect:['x','y','w','h'],ellipse:['x','y','w','h'],line:['x1','y1','x2','y2']}[one.type];
- $('#props').innerHTML=(S.edit?EDITUI:'')+`<h3>${ss.length?(ss.length>1?ss.length+' shapes':one.type):'Default style'}</h3>`+paint('fill','Fill',s.fill)+paint('stroke','Stroke',s.stroke)+num('sw','Weight',s.sw,.25)+sel('cap','Ends',['round','butt','square'],s.cap)+radRow(ss)+(one&&one.type==='path'?sel('fr','Fill rule',['nonzero','evenodd'],one.fr):'')+(G?G.map(k=>num(k,k,one[k]||0)).join(''):'')}
-function renderLayers(){const L=[...shapes()].reverse();$('#layers').innerHTML=L.length?L.map(s=>`<button class="lay${S.sel.has(s.id)?' on':''}" data-id="${s.id}">${s.type}</button>`).join(''):'<p class="mut">No shapes yet.</p>'}
-function renderBar(){
- $('#iname').value=ic().name;$('#vname').value=vr().name;
- $('#tabs').innerHTML=ic().variants.map(v=>`<button class="tab${v.id===S.v?' on':''}" data-v="${v.id}">${svgOf(v,18)}<span>${esc(v.name)}</span></button>`).join('');
- $('#list').innerHTML=icons.map(i=>`<button class="ic${i.id===S.icon?' on':''}" data-i="${i.id}">${svgOf(i.variants[0],26)}<span>${esc(i.name)}</span><em>${i.variants.length}</em></button>`).join('');
- $('#pv').innerHTML=[16,24,32,48].map(n=>svgOf(vr(),n)).join('')}
-function renderAll(){
- if(S.edit){const es=editShape();if(!es||es.type!=='path')S.edit=null}
- renderBar();renderCanvas();renderProps();renderLayers();
- $('#code').value=svgOf(vr(),+$('#size').value||24);
- document.querySelectorAll('[data-t]').forEach(b=>b.classList.toggle('on',b.dataset.t===S.tool));
- $('#cv').classList.toggle('draw',S.tool!=='select')}
+			function scaled(o, bx, by, sx, sy, nx, ny) {
+				const s = { ...o },
+					X = (x) => nx + (x - bx) * sx,
+					Y = (y) => ny + (y - by) * sy;
+				if (s.type === 'path')
+					s.d = o.d
+						.replace(/([MLAZ])([^MLAZ]*)/g, (m, c, a) => {
+							if (c === 'Z') return 'Z';
+							const n = a
+								.trim()
+								.split(/[\s,]+/)
+								.map(Number);
+							if (c === 'A')
+								for (let i = 0; i + 6 < n.length; i += 7) {
+									n[i] *= sx;
+									n[i + 1] *= sy;
+									n[i + 5] = X(n[i + 5]);
+									n[i + 6] = Y(n[i + 6]);
+								}
+							else
+								for (let i = 0; i < n.length; i += 2) {
+									n[i] = X(n[i]);
+									n[i + 1] = Y(n[i + 1]);
+								}
+							return c + ' ' + n.map(r2).join(' ') + ' ';
+						})
+						.trim();
+				else if (s.type === 'line') {
+					s.x1 = X(o.x1);
+					s.x2 = X(o.x2);
+					s.y1 = Y(o.y1);
+					s.y2 = Y(o.y2);
+				} else {
+					s.x = X(o.x);
+					s.y = Y(o.y);
+					s.w = o.w * sx;
+					s.h = o.h * sy;
+				}
+				return s;
+			}
+			function parseD(d) {
+				const out = [];
+				d.replace(/([MLAZ])([^MLAZ]*)/g, (m, c, a) => {
+					if (c === 'Z') {
+						out.push({ c: 'Z' });
+						return;
+					}
+					const n = a
+						.trim()
+						.split(/[\s,]+/)
+						.map(Number);
+					if (c === 'A')
+						for (let i = 0; i + 6 < n.length; i += 7)
+							out.push({ c: 'A', a: n.slice(i, i + 5), p: [n[i + 5], n[i + 6]] });
+					else
+						for (let i = 0; i + 1 < n.length; i += 2)
+							out.push({ c: i ? 'L' : c, p: [n[i], n[i + 1]] });
+				});
+				return out;
+			}
+			const fmtD = (a) =>
+				a
+					.map((s) =>
+						s.c === 'Z'
+							? 'Z'
+							: s.c === 'A'
+								? `A ${s.a.map(r2).join(' ')} ${r2(s.p[0])} ${r2(s.p[1])}`
+								: `${s.c} ${r2(s.p[0])} ${r2(s.p[1])}`
+					)
+					.join(' ');
+			const editShape = () => S.edit && shapes().find((s) => s.id === S.edit.id);
+			const EDITUI = `<div class="lh"><button class="b" id="edone">Done</button><button class="b" id="epdel">Delete point</button><button class="b" id="eclose">Close / open</button></div>`;
+			const mid = (i, p, q) => {
+				const x = r2((p[0] + q[0]) / 2),
+					y = r2((p[1] + q[1]) / 2);
+				return `<circle data-ins="${i}" data-x="${x}" data-y="${y}" cx="${x}" cy="${y}" r=".2" fill="var(--cv)" stroke="var(--acc)" stroke-width=".06" opacity=".7" style="cursor:copy"/>`;
+			};
+			function editOverlay() {
+				const s = editShape();
+				if (!s) return '';
+				const a = parseD(s.d);
+				let h = '',
+					st = null,
+					pv = null;
+				a.forEach((g, i) => {
+					if (g.c === 'Z') {
+						if (pv && st && (pv[0] !== st[0] || pv[1] !== st[1])) h += mid(i, pv, st);
+						pv = st;
+						return;
+					}
+					if (g.c === 'M') st = g.p;
+					else if (g.c === 'L' && pv) h += mid(i, pv, g.p);
+					pv = g.p;
+				});
+				a.forEach((g, i) => {
+					if (g.p)
+						h += `<circle class="pt" data-pi="${i}" cx="${g.p[0]}" cy="${g.p[1]}" r=".35" fill="${S.edit.pi === i ? 'var(--acc)' : 'var(--cv)'}" stroke="var(--acc)" stroke-width=".1" style="cursor:move"/>`;
+				});
+				return h;
+			}
+			function editPts(id) {
+				const s = shapes().find((x) => x.id === id);
+				if (!s) return;
+				mutate(() => {
+					if (s.type === 'rect') {
+						const q = Math.min(s.rx || 0, s.w / 2, s.h / 2);
+						s.d = toD({ ...s, rx: 0 });
+						s.type = 'path';
+						s.rad = q > 0 ? { 0: q, 1: q, 2: q, 3: q } : {};
+					} else if (s.type !== 'path') {
+						s.d = toD(s);
+						s.type = 'path';
+					}
+					S.sel = new Set([id]);
+					S.edit = { id, pi: null };
+				});
+				msg(
+					'Editing points: drag to move, click a small circle to add one, Delete removes the selected point, Esc finishes.'
+				);
+			}
+			function delPt() {
+				const s = editShape();
+				if (!s || S.edit.pi == null) return;
+				const a = parseD(s.d),
+					i = S.edit.pi;
+				if (a.filter((x) => x.p).length < 3) {
+					msg('A path needs at least two points.');
+					return;
+				}
+				mutate(() => {
+					const [r] = a.splice(i, 1);
+					if (r.c === 'M' && a[i] && (a[i].c === 'L' || a[i].c === 'A')) a[i] = { ...a[i], c: 'M' };
+					s.rad = shiftRad(s.rad, i, -1);
+					s.d = fmtD(a);
+					S.edit.pi = null;
+				});
+			}
+			function toggleClose() {
+				const s = editShape();
+				if (!s) return;
+				const a = parseD(s.d);
+				mutate(() => {
+					if (a[a.length - 1].c === 'Z') a.pop();
+					else a.push({ c: 'Z' });
+					s.d = fmtD(a);
+				});
+			}
+			const shiftRad = (r, i, d) => {
+				const o = {};
+				Object.keys(r || {}).forEach((key) => {
+					const k = +key;
+					if (d > 0) o[k >= i ? k + 1 : k] = r[key];
+					else if (k !== i) o[k > i ? k - 1 : k] = r[key];
+				});
+				return o;
+			};
+			function geom(a) {
+				const subs = [];
+				let cur = null;
+				a.forEach((g, i) => {
+					if (g.c === 'M') {
+						cur = { idx: [i], closed: false };
+						subs.push(cur);
+					} else if (g.c === 'Z') {
+						if (cur) cur.closed = true;
+					} else if (cur) cur.idx.push(i);
+				});
+				return subs;
+			}
+			function cornerOf(A, P, B) {
+				const u = [A[0] - P[0], A[1] - P[1]],
+					v = [B[0] - P[0], B[1] - P[1]],
+					lu = Math.hypot(u[0], u[1]),
+					lv = Math.hypot(v[0], v[1]);
+				if (lu < 1e-6 || lv < 1e-6) return null;
+				const ux = u[0] / lu,
+					uy = u[1] / lu,
+					vx = v[0] / lv,
+					vy = v[1] / lv,
+					cr = ux * vy - uy * vx,
+					dt = ux * vx + uy * vy;
+				if (Math.abs(cr) < 1e-4) return null;
+				const tn = Math.tan(Math.acos(Math.max(-1, Math.min(1, dt))) / 2);
+				return { ux, uy, vx, vy, cr, tn, max: (Math.min(lu, lv) / 2) * tn };
+			}
+			function corners(s) {
+				if (s.type !== 'path') return [];
+				const a = parseD(s.d);
+				if (a.some((g) => g.c === 'A')) return [];
+				const out = [];
+				geom(a).forEach((sb) => {
+					const n = sb.idx.length;
+					if (n < 3) return;
+					sb.idx.forEach((ix, j) => {
+						let pj = j - 1,
+							nj = j + 1;
+						if (sb.closed) {
+							pj = (j + n - 1) % n;
+							nj = (j + 1) % n;
+						} else if (j === 0 || j === n - 1) return;
+						const c = cornerOf(a[sb.idx[pj]].p, a[ix].p, a[sb.idx[nj]].p);
+						if (c) out.push({ i: ix, ...c });
+					});
+				});
+				return out;
+			}
+			function roundD(s) {
+				const a = parseD(s.d),
+					cs = {},
+					out = [];
+				corners(s).forEach((c) => (cs[c.i] = c));
+				geom(a).forEach((sb) => {
+					const n = sb.idx.length,
+						P = (j) => a[sb.idx[j]].p;
+					const R = [];
+					for (let j = 0; j < n; j++) {
+						const ix = sb.idx[j],
+							c = cs[ix],
+							r = c ? Math.min(+(s.rad && s.rad[ix]) || 0, c.max) : 0;
+						if (r <= 0.001) {
+							R.push(null);
+							continue;
+						}
+						const t = r / c.tn,
+							p = P(j);
+						R.push({
+							t1: [p[0] + c.ux * t, p[1] + c.uy * t],
+							t2: [p[0] + c.vx * t, p[1] + c.vy * t],
+							r,
+							sw: c.cr < 0 ? 1 : 0
+						});
+					}
+					const arc = (q) => ({ c: 'A', a: [q.r, q.r, 0, 0, q.sw], p: q.t2 });
+					out.push({ c: 'M', p: R[0] ? R[0].t2 : P(0) });
+					for (let j = 1; j < n; j++) {
+						if (R[j]) out.push({ c: 'L', p: R[j].t1 }, arc(R[j]));
+						else out.push({ c: 'L', p: P(j) });
+					}
+					if (sb.closed) {
+						if (R[0]) out.push({ c: 'L', p: R[0].t1 }, arc(R[0]));
+						out.push({ c: 'Z' });
+					}
+				});
+				return fmtD(out);
+			}
+			function pd(s) {
+				return s.rad && Object.values(s.rad).some((v) => v > 0) ? roundD(s) : s.d;
+			}
+			function radTargets(s, pi) {
+				if (!s) return null;
+				if (s.type === 'rect') return pi == null && s.w > 0 && s.h > 0 ? [0] : null;
+				const l = corners(s)
+					.map((x) => x.i)
+					.filter((i) => pi == null || i === pi);
+				return l.length ? l : null;
+			}
+			function radVals() {
+				const pi = S.edit && S.edit.pi != null ? S.edit.pi : null,
+					vals = [];
+				(S.edit ? [editShape()] : selShapes()).forEach((s) => {
+					const t = radTargets(s, pi);
+					if (!t) return;
+					if (s.type === 'rect') vals.push(s.rx || 0);
+					else t.forEach((i) => vals.push(+(s.rad && s.rad[i]) || 0));
+				});
+				return vals;
+			}
+			function radRow(ss) {
+				if (!ss.length) return '';
+				const vals = radVals();
+				if (!vals.length)
+					return `<div class="row"><label>Radius</label><input disabled placeholder="n/a" title="No corners can be rounded here"></div>`;
+				const same = vals.every((v) => r2(v) === r2(vals[0]));
+				return `<div class="row"><label>Radius</label><input type="number" min="0" step=".5" data-rad placeholder="Mixed" value="${same ? r2(vals[0]) : ''}"></div><p class="mut">${S.edit && S.edit.pi != null ? 'Applies to the selected point.' : 'Applies to every corner.'}</p>`;
+			}
+			function applyRadius(v) {
+				const pi = S.edit && S.edit.pi != null ? S.edit.pi : null;
+				const jobs = (S.edit ? [editShape()] : selShapes())
+					.map((s) => ({ s, idx: radTargets(s, pi) }))
+					.filter((j) => j.idx);
+				if (!jobs.length) {
+					msg('No corners can be rounded on this selection.');
+					return;
+				}
+				mutate(() =>
+					jobs.forEach(({ s, idx }) => {
+						if (s.type === 'rect') s.rx = Math.min(v, s.w / 2, s.h / 2);
+						else {
+							const r = { ...(s.rad || {}) };
+							idx.forEach((i) => (r[i] = v));
+							s.rad = r;
+						}
+					})
+				);
+			}
+			const KEYS = `<g fill="none" stroke="var(--key)" stroke-width=".07" pointer-events="none"><path d="M0 0H24V24H0Z M2 2V22H22V2Z" fill="var(--key)" fill-opacity=".14" fill-rule="evenodd" stroke="none"/><circle cx="12" cy="12" r="10"/><rect x="3" y="3" width="18" height="18"/><rect x="4" y="2" width="16" height="20"/><rect x="2" y="4" width="20" height="16"/><path d="M2 2L22 22M22 2L2 22"/></g>`;
+			function snapShapes() {
+				const q = S.step || 0.5,
+					f = (v) => r2(Math.round(v / q) * q),
+					t = selShapes().length ? selShapes() : shapes();
+				if (!t.length) return;
+				mutate(() =>
+					t.forEach((s) => {
+						if (s.type === 'path') {
+							const a = parseD(s.d);
+							a.forEach((g) => {
+								if (g.p) g.p = [f(g.p[0]), f(g.p[1])];
+							});
+							s.d = fmtD(a);
+						} else if (s.type === 'line') {
+							s.x1 = f(s.x1);
+							s.y1 = f(s.y1);
+							s.x2 = f(s.x2);
+							s.y2 = f(s.y2);
+						} else {
+							const x2 = f(s.x + s.w),
+								y2 = f(s.y + s.h);
+							s.x = f(s.x);
+							s.y = f(s.y);
+							s.w = Math.max(q, x2 - s.x);
+							s.h = Math.max(q, y2 - s.y);
+						}
+					})
+				);
+				msg('Snapped to the grid.');
+			}
+			/* rendering */
+			function renderCanvas() {
+				const sh = shapes();
+				let h =
+					`<defs><pattern id="g" width="1" height="1" patternUnits="userSpaceOnUse"><path d="M1 0H0V1" fill="none" stroke="var(--grid)" stroke-width=".04"/></pattern></defs><rect width="24" height="24" fill="url(#g)"/><rect x="2" y="2" width="20" height="20" fill="none" stroke="var(--key)" stroke-width=".06" stroke-dasharray=".3 .3"/><path d="M12 0V24M0 12H24" stroke="var(--key)" stroke-width=".04"/>` +
+					(S.keys ? KEYS : '');
+				h += sh.map((s) => el(s, 'ed')).join('') + sh.map((s) => el(s, 'hit')).join('');
+				if (S.draft) h += el(S.draft);
+				if (!sh.length && !S.draft && !S.pen)
+					h += `<text x="12" y="12.4" text-anchor="middle" font-size=".9" fill="var(--mut)">Pick a tool and draw here</text>`;
+				if (S.pen) {
+					const p = S.pen.pts.concat(S.cursor ? [S.cursor] : []);
+					h +=
+						`<polyline points="${p.map((q) => q.join(',')).join(' ')}" fill="none" stroke="var(--acc)" stroke-width=".15"/>` +
+						S.pen.pts
+							.map((q) => `<circle cx="${q[0]}" cy="${q[1]}" r=".25" fill="var(--acc)"/>`)
+							.join('');
+				}
+				$('#cv').innerHTML = h;
+				let b = '';
+				S.sel.forEach((id) => {
+					const n = $('#cv').querySelector(`.sh[data-id="${id}"]`);
+					if (!n) return;
+					const q = n.getBBox();
+					b += `<rect x="${q.x - 0.2}" y="${q.y - 0.2}" width="${q.width + 0.4}" height="${q.height + 0.4}" fill="none" stroke="var(--acc)" stroke-width=".08" stroke-dasharray=".25 .15" pointer-events="none"/>`;
+				});
+				S.box = null;
+				if (S.tool === 'select' && !S.draft && !S.edit) {
+					let x1 = 1e9,
+						y1 = 1e9,
+						x2 = -1e9,
+						y2 = -1e9;
+					S.sel.forEach((id) => {
+						const n = $('#cv').querySelector(`.sh[data-id="${id}"]`);
+						if (!n) return;
+						const q = n.getBBox();
+						x1 = Math.min(x1, q.x);
+						y1 = Math.min(y1, q.y);
+						x2 = Math.max(x2, q.x + q.width);
+						y2 = Math.max(y2, q.y + q.height);
+					});
+					if (x1 < 1e9) {
+						S.box = { x: x1, y: y1, w: x2 - x1, h: y2 - y1 };
+						b += ['nw', 'n', 'ne', 'e', 'se', 's', 'sw', 'w']
+							.map((h) => {
+								const cx = h.includes('w') ? x1 : h.includes('e') ? x2 : (x1 + x2) / 2,
+									cy = h.includes('n') ? y1 : h.includes('s') ? y2 : (y1 + y2) / 2;
+								return `<rect class="hd" data-h="${h}" x="${cx - 0.25}" y="${cy - 0.25}" width=".5" height=".5" fill="var(--cv)" stroke="var(--acc)" stroke-width=".1" style="cursor:${{ nw: 'nwse', se: 'nwse', ne: 'nesw', sw: 'nesw', n: 'ns', s: 'ns', e: 'ew', w: 'ew' }[h]}-resize"/>`;
+							})
+							.join('');
+					}
+				}
+				if (S.edit) b += editOverlay();
+				$('#cv').insertAdjacentHTML('beforeend', b);
+			}
+			const paint = (k, l, v) => {
+				const cu = v !== 'none' && v !== 'currentColor';
+				return `<div class="row" data-paint="${k}"><label>${l}</label><select><option value="none"${v === 'none' ? ' selected' : ''}>None</option><option value="currentColor"${v === 'currentColor' ? ' selected' : ''}>Icon color</option><option value="custom"${cu ? ' selected' : ''}>Custom</option></select><input type="color" aria-label="${l} color" value="${cu && /^#[0-9a-f]{6}$/i.test(v) ? v : '#5b3df5'}"></div>`;
+			};
+			const num = (k, l, v, st = 0.5) =>
+				`<div class="row"><label>${l}</label><input type="number" data-k="${k}" value="${r2(v)}" step="${st}"></div>`;
+			const sel = (k, l, o, v) =>
+				`<div class="row"><label>${l}</label><select data-k="${k}">${o.map((c) => `<option${v === c ? ' selected' : ''}>${c}</option>`).join('')}</select></div>`;
+			function renderProps() {
+				const ss = shapes().filter((s) => S.sel.has(s.id)),
+					s = ss[0] || S.style,
+					one = ss.length === 1 ? ss[0] : null;
+				const G =
+					one &&
+					{
+						rect: ['x', 'y', 'w', 'h'],
+						ellipse: ['x', 'y', 'w', 'h'],
+						line: ['x1', 'y1', 'x2', 'y2']
+					}[one.type];
+				$('#props').innerHTML =
+					(S.edit ? EDITUI : '') +
+					`<h3>${ss.length ? (ss.length > 1 ? ss.length + ' shapes' : one.type) : 'Default style'}</h3>` +
+					paint('fill', 'Fill', s.fill) +
+					paint('stroke', 'Stroke', s.stroke) +
+					num('sw', 'Weight', s.sw, 0.25) +
+					sel('cap', 'Ends', ['round', 'butt', 'square'], s.cap) +
+					radRow(ss) +
+					(one && one.type === 'path'
+						? sel('fr', 'Fill rule', ['nonzero', 'evenodd'], one.fr)
+						: '') +
+					(G ? G.map((k) => num(k, k, one[k] || 0)).join('') : '');
+			}
+			function renderLayers() {
+				const L = [...shapes()].reverse();
+				$('#layers').innerHTML = L.length
+					? L.map(
+							(s) =>
+								`<button class="lay${S.sel.has(s.id) ? ' on' : ''}" data-id="${s.id}">${s.type}</button>`
+						).join('')
+					: '<p class="mut">No shapes yet.</p>';
+			}
+			function renderBar() {
+				$('#iname').value = ic().name;
+				$('#vname').value = vr().name;
+				$('#tabs').innerHTML = ic()
+					.variants.map(
+						(v) =>
+							`<button class="tab${v.id === S.v ? ' on' : ''}" data-v="${v.id}">${svgOf(v, 18)}<span>${esc(v.name)}</span></button>`
+					)
+					.join('');
+				$('#list').innerHTML = icons
+					.map(
+						(i) =>
+							`<button class="ic${i.id === S.icon ? ' on' : ''}" data-i="${i.id}">${svgOf(i.variants[0], 26)}<span>${esc(i.name)}</span><em>${i.variants.length}</em></button>`
+					)
+					.join('');
+				$('#pv').innerHTML = [16, 24, 32, 48].map((n) => svgOf(vr(), n)).join('');
+			}
+			function renderAll() {
+				if (S.edit) {
+					const es = editShape();
+					if (!es || es.type !== 'path') S.edit = null;
+				}
+				renderBar();
+				renderCanvas();
+				renderProps();
+				renderLayers();
+				$('#code').value = svgOf(vr(), +$('#size').value || 24);
+				document
+					.querySelectorAll('[data-t]')
+					.forEach((b) => b.classList.toggle('on', b.dataset.t === S.tool));
+				$('#cv').classList.toggle('draw', S.tool !== 'select');
+			}
 
-/* pointer */
-const cv=$('#cv');
-function rawPt(e){const p=new DOMPoint(e.clientX,e.clientY).matrixTransform(cv.getScreenCTM().inverse());return[p.x,p.y]}
-function pt(e){const p=rawPt(e),q=S.step&&!e.altKey?S.step:.01;return[r2(Math.round(p[0]/q)*q),r2(Math.round(p[1]/q)*q)]}
-function bboxOf(ids){let x1=1e9,y1=1e9,x2=-1e9,y2=-1e9;ids.forEach(id=>{const n=cv.querySelector(`.sh[data-id="${id}"]`);if(!n)return;const q=n.getBBox();x1=Math.min(x1,q.x);y1=Math.min(y1,q.y);x2=Math.max(x2,q.x+q.width);y2=Math.max(y2,q.y+q.height)});return x1<1e9?{x:x1,y:y1,w:x2-x1,h:y2-y1}:null}
-function penEnd(closed){const P=S.pen?S.pen.pts:[];S.pen=null;if(P.length<2){renderAll();return}
- mutate(()=>{const s=mk('path',{d:'M '+P.map(q=>q.join(' ')).join(' L ')+(closed?' Z':'')},S.style);shapes().push(s);S.sel=new Set([s.id]);S.tool='select'})}
-cv.addEventListener('pointerdown',e=>{
- if(e.button)return;const p=pt(e);cv.setPointerCapture(e.pointerId);
- if(S.tool==='pen'){
-  if(!S.pen)S.pen={pts:[]};const P=S.pen.pts;
-  if(e.detail>1&&P.length>=2){penEnd(false);return}
-  if(P.length>=3&&Math.hypot(p[0]-P[0][0],p[1]-P[0][1])<.6){penEnd(true);return}
-  P.push(p);renderCanvas();return}
- if(S.tool==='select'){
-  if(S.edit){const d=e.target.dataset||{},tn=e.target.closest&&e.target.closest('[data-id]');
-   if(d.pi!==undefined){S.edit.pi=+d.pi;drag={mode:'pt',before:JSON.stringify(icons),segs:parseD(editShape().d),moved:false};renderCanvas();return}
-   if(d.ins!==undefined){const before=JSON.stringify(icons),s=editShape(),a=parseD(s.d),i=+d.ins;a.splice(i,0,{c:'L',p:[+d.x,+d.y]});S.edit.pi=i;s.rad=shiftRad(s.rad,i,1);s.d=fmtD(a);drag={mode:'pt',before,segs:a,moved:true};renderCanvas();return}
-   if(tn&&tn.dataset.id===S.edit.id)return;
-   S.edit=null}
-  const hd=e.target.dataset&&e.target.dataset.h;
-  if(hd&&S.box){drag={mode:'scale',h:hd,a:p,box:S.box,before:JSON.stringify(icons),orig:selShapes().map(s=>({...s})),moved:false};return}
-  const t=e.target.closest&&e.target.closest('[data-id]'),id=t&&t.dataset.id;
-  if(id&&e.detail>1&&!e.shiftKey){editPts(id);return}
-  if(id){if(e.shiftKey){S.sel.has(id)?S.sel.delete(id):S.sel.add(id)}else if(!S.sel.has(id))S.sel=new Set([id]);
-   drag={mode:'move',a:p,ra:rawPt(e),before:JSON.stringify(icons),orig:shapes().filter(s=>S.sel.has(s.id)).map(s=>({...s})),moved:false}}
-  else if(!e.shiftKey)S.sel.clear();
-  renderAll();return}
- drag={mode:'draw',a:p,big:false}});
-cv.addEventListener('pointermove',e=>{
- const p=pt(e);S.cursor=p;
- if(S.pen){renderCanvas();return}
- if(!drag)return;
- if(drag.mode==='pt'){const s=editShape();drag.segs[S.edit.pi].p=p;s.d=fmtD(drag.segs);drag.moved=true;renderCanvas();return}
- if(drag.mode==='scale'){const B=drag.box,h=drag.h,m=.5;let x1=B.x,x2=B.x+B.w,y1=B.y,y2=B.y+B.h;
-  if(h.includes('e'))x2=Math.max(p[0],x1+m);if(h.includes('w'))x1=Math.min(p[0],x2-m);
-  if(h.includes('s'))y2=Math.max(p[1],y1+m);if(h.includes('n'))y1=Math.min(p[1],y2-m);
-  let sx=B.w>.001?(x2-x1)/B.w:1,sy=B.h>.001?(y2-y1)/B.h:1;
-  if(e.shiftKey&&h.length===2){const k=Math.max(sx,sy);sx=sy=k;if(h.includes('e'))x2=x1+B.w*k;else x1=x2-B.w*k;if(h.includes('s'))y2=y1+B.h*k;else y1=y2-B.h*k}
-  drag.moved=true;const arr=shapes();drag.orig.forEach(o=>{const i=arr.findIndex(s=>s.id===o.id);if(i>=0)arr[i]=scaled(o,B.x,B.y,sx,sy,x1,y1)});renderCanvas();return}
- if(drag.mode==='move'){const rp=rawPt(e);let dx=rp[0]-drag.ra[0],dy=rp[1]-drag.ra[1];if(Math.abs(dx)+Math.abs(dy)>.05)drag.moved=true;if(!drag.moved)return;
-  const q=S.step&&!e.altKey?S.step:0,b=q&&(drag.b0||(drag.b0=bboxOf(drag.orig.map(o=>o.id))));
-  if(q){const f=(v,w)=>[v,v+w].map(x=>Math.round(x/q)*q-x).sort((m,n)=>Math.abs(m)-Math.abs(n))[0];
-   if(b){dx+=f(b.x+dx,b.w);dy+=f(b.y+dy,b.h)}else{dx=Math.round(dx/q)*q;dy=Math.round(dy/q)*q}}
-  dx=r2(dx);dy=r2(dy);
-  const arr=shapes();drag.orig.forEach(o=>{const i=arr.findIndex(s=>s.id===o.id);if(i>=0)arr[i]=moved(o,dx,dy)});renderCanvas();return}
- let[x0,y0]=drag.a,[x1,y1]=p;
- if(e.shiftKey&&S.tool!=='line'){const d=Math.max(Math.abs(x1-x0),Math.abs(y1-y0));x1=x0+(x1<x0?-d:d);y1=y0+(y1<y0?-d:d)}
- const g=S.tool==='line'?{x1:x0,y1:y0,x2:x1,y2:y1}:{x:Math.min(x0,x1),y:Math.min(y0,y1),w:Math.abs(x1-x0),h:Math.abs(y1-y0)};
- S.draft=mk(S.tool,g,S.style);drag.big=Math.hypot(x1-x0,y1-y0)>=.5;renderCanvas()});
-const endDrag=()=>{if(!drag)return;
- if((drag.mode==='move'||drag.mode==='scale'||drag.mode==='pt')&&drag.moved){undo.push(drag.before);redo=[];persist()}
- if(drag.mode==='draw'&&S.draft&&drag.big){undo.push(JSON.stringify(icons));redo=[];shapes().push(S.draft);S.sel=new Set([S.draft.id]);S.tool='select';persist()}
- S.draft=null;drag=null;renderAll()};
-cv.addEventListener('pointerup',endDrag);cv.addEventListener('pointercancel',endDrag);
+			/* pointer */
+			const cv = $('#cv');
+			function rawPt(e) {
+				const p = new DOMPoint(e.clientX, e.clientY).matrixTransform(cv.getScreenCTM().inverse());
+				return [p.x, p.y];
+			}
+			function pt(e) {
+				const p = rawPt(e),
+					q = S.step && !e.altKey ? S.step : 0.01;
+				return [r2(Math.round(p[0] / q) * q), r2(Math.round(p[1] / q) * q)];
+			}
+			function bboxOf(ids) {
+				let x1 = 1e9,
+					y1 = 1e9,
+					x2 = -1e9,
+					y2 = -1e9;
+				ids.forEach((id) => {
+					const n = cv.querySelector(`.sh[data-id="${id}"]`);
+					if (!n) return;
+					const q = n.getBBox();
+					x1 = Math.min(x1, q.x);
+					y1 = Math.min(y1, q.y);
+					x2 = Math.max(x2, q.x + q.width);
+					y2 = Math.max(y2, q.y + q.height);
+				});
+				return x1 < 1e9 ? { x: x1, y: y1, w: x2 - x1, h: y2 - y1 } : null;
+			}
+			function penEnd(closed) {
+				const P = S.pen ? S.pen.pts : [];
+				S.pen = null;
+				if (P.length < 2) {
+					renderAll();
+					return;
+				}
+				mutate(() => {
+					const s = mk(
+						'path',
+						{ d: 'M ' + P.map((q) => q.join(' ')).join(' L ') + (closed ? ' Z' : '') },
+						S.style
+					);
+					shapes().push(s);
+					S.sel = new Set([s.id]);
+					S.tool = 'select';
+				});
+			}
+			cv.addEventListener('pointerdown', (e) => {
+				if (e.button) return;
+				const p = pt(e);
+				cv.setPointerCapture(e.pointerId);
+				if (S.tool === 'pen') {
+					if (!S.pen) S.pen = { pts: [] };
+					const P = S.pen.pts;
+					if (e.detail > 1 && P.length >= 2) {
+						penEnd(false);
+						return;
+					}
+					if (P.length >= 3 && Math.hypot(p[0] - P[0][0], p[1] - P[0][1]) < 0.6) {
+						penEnd(true);
+						return;
+					}
+					P.push(p);
+					renderCanvas();
+					return;
+				}
+				if (S.tool === 'select') {
+					if (S.edit) {
+						const d = e.target.dataset || {},
+							tn = e.target.closest && e.target.closest('[data-id]');
+						if (d.pi !== undefined) {
+							S.edit.pi = +d.pi;
+							drag = {
+								mode: 'pt',
+								before: JSON.stringify(icons),
+								segs: parseD(editShape().d),
+								moved: false
+							};
+							renderCanvas();
+							return;
+						}
+						if (d.ins !== undefined) {
+							const before = JSON.stringify(icons),
+								s = editShape(),
+								a = parseD(s.d),
+								i = +d.ins;
+							a.splice(i, 0, { c: 'L', p: [+d.x, +d.y] });
+							S.edit.pi = i;
+							s.rad = shiftRad(s.rad, i, 1);
+							s.d = fmtD(a);
+							drag = { mode: 'pt', before, segs: a, moved: true };
+							renderCanvas();
+							return;
+						}
+						if (tn && tn.dataset.id === S.edit.id) return;
+						S.edit = null;
+					}
+					const hd = e.target.dataset && e.target.dataset.h;
+					if (hd && S.box) {
+						drag = {
+							mode: 'scale',
+							h: hd,
+							a: p,
+							box: S.box,
+							before: JSON.stringify(icons),
+							orig: selShapes().map((s) => ({ ...s })),
+							moved: false
+						};
+						return;
+					}
+					const t = e.target.closest && e.target.closest('[data-id]'),
+						id = t && t.dataset.id;
+					if (id && e.detail > 1 && !e.shiftKey) {
+						editPts(id);
+						return;
+					}
+					if (id) {
+						if (e.shiftKey) {
+							S.sel.has(id) ? S.sel.delete(id) : S.sel.add(id);
+						} else if (!S.sel.has(id)) S.sel = new Set([id]);
+						drag = {
+							mode: 'move',
+							a: p,
+							ra: rawPt(e),
+							before: JSON.stringify(icons),
+							orig: shapes()
+								.filter((s) => S.sel.has(s.id))
+								.map((s) => ({ ...s })),
+							moved: false
+						};
+					} else if (!e.shiftKey) S.sel.clear();
+					renderAll();
+					return;
+				}
+				drag = { mode: 'draw', a: p, big: false };
+			});
+			cv.addEventListener('pointermove', (e) => {
+				const p = pt(e);
+				S.cursor = p;
+				if (S.pen) {
+					renderCanvas();
+					return;
+				}
+				if (!drag) return;
+				if (drag.mode === 'pt') {
+					const s = editShape();
+					drag.segs[S.edit.pi].p = p;
+					s.d = fmtD(drag.segs);
+					drag.moved = true;
+					renderCanvas();
+					return;
+				}
+				if (drag.mode === 'scale') {
+					const B = drag.box,
+						h = drag.h,
+						m = 0.5;
+					let x1 = B.x,
+						x2 = B.x + B.w,
+						y1 = B.y,
+						y2 = B.y + B.h;
+					if (h.includes('e')) x2 = Math.max(p[0], x1 + m);
+					if (h.includes('w')) x1 = Math.min(p[0], x2 - m);
+					if (h.includes('s')) y2 = Math.max(p[1], y1 + m);
+					if (h.includes('n')) y1 = Math.min(p[1], y2 - m);
+					let sx = B.w > 0.001 ? (x2 - x1) / B.w : 1,
+						sy = B.h > 0.001 ? (y2 - y1) / B.h : 1;
+					if (e.shiftKey && h.length === 2) {
+						const k = Math.max(sx, sy);
+						sx = sy = k;
+						if (h.includes('e')) x2 = x1 + B.w * k;
+						else x1 = x2 - B.w * k;
+						if (h.includes('s')) y2 = y1 + B.h * k;
+						else y1 = y2 - B.h * k;
+					}
+					drag.moved = true;
+					const arr = shapes();
+					drag.orig.forEach((o) => {
+						const i = arr.findIndex((s) => s.id === o.id);
+						if (i >= 0) arr[i] = scaled(o, B.x, B.y, sx, sy, x1, y1);
+					});
+					renderCanvas();
+					return;
+				}
+				if (drag.mode === 'move') {
+					const rp = rawPt(e);
+					let dx = rp[0] - drag.ra[0],
+						dy = rp[1] - drag.ra[1];
+					if (Math.abs(dx) + Math.abs(dy) > 0.05) drag.moved = true;
+					if (!drag.moved) return;
+					const q = S.step && !e.altKey ? S.step : 0,
+						b = q && (drag.b0 || (drag.b0 = bboxOf(drag.orig.map((o) => o.id))));
+					if (q) {
+						const f = (v, w) =>
+							[v, v + w]
+								.map((x) => Math.round(x / q) * q - x)
+								.sort((m, n) => Math.abs(m) - Math.abs(n))[0];
+						if (b) {
+							dx += f(b.x + dx, b.w);
+							dy += f(b.y + dy, b.h);
+						} else {
+							dx = Math.round(dx / q) * q;
+							dy = Math.round(dy / q) * q;
+						}
+					}
+					dx = r2(dx);
+					dy = r2(dy);
+					const arr = shapes();
+					drag.orig.forEach((o) => {
+						const i = arr.findIndex((s) => s.id === o.id);
+						if (i >= 0) arr[i] = moved(o, dx, dy);
+					});
+					renderCanvas();
+					return;
+				}
+				let [x0, y0] = drag.a,
+					[x1, y1] = p;
+				if (e.shiftKey && S.tool !== 'line') {
+					const d = Math.max(Math.abs(x1 - x0), Math.abs(y1 - y0));
+					x1 = x0 + (x1 < x0 ? -d : d);
+					y1 = y0 + (y1 < y0 ? -d : d);
+				}
+				const g =
+					S.tool === 'line'
+						? { x1: x0, y1: y0, x2: x1, y2: y1 }
+						: {
+								x: Math.min(x0, x1),
+								y: Math.min(y0, y1),
+								w: Math.abs(x1 - x0),
+								h: Math.abs(y1 - y0)
+							};
+				S.draft = mk(S.tool, g, S.style);
+				drag.big = Math.hypot(x1 - x0, y1 - y0) >= 0.5;
+				renderCanvas();
+			});
+			const endDrag = () => {
+				if (!drag) return;
+				if ((drag.mode === 'move' || drag.mode === 'scale' || drag.mode === 'pt') && drag.moved) {
+					undo.push(drag.before);
+					redo = [];
+					persist();
+				}
+				if (drag.mode === 'draw' && S.draft && drag.big) {
+					undo.push(JSON.stringify(icons));
+					redo = [];
+					shapes().push(S.draft);
+					S.sel = new Set([S.draft.id]);
+					S.tool = 'select';
+					persist();
+				}
+				S.draft = null;
+				drag = null;
+				renderAll();
+			};
+			cv.addEventListener('pointerup', endDrag);
+			cv.addEventListener('pointercancel', endDrag);
 
-/* actions */
-const selShapes=()=>shapes().filter(s=>S.sel.has(s.id));
-function del(){if(S.sel.size)mutate(()=>{vr().shapes=shapes().filter(s=>!S.sel.has(s.id));S.sel.clear()})}
-function dup(){if(S.sel.size)mutate(()=>{const c=selShapes().map(s=>({...moved(s,1,1),id:uid()}));vr().shapes.push(...c);S.sel=new Set(c.map(s=>s.id))})}
-function order(up){if(!S.sel.size)return;mutate(()=>{const a=shapes();
- if(up){for(let i=a.length-2;i>=0;i--)if(S.sel.has(a[i].id)&&!S.sel.has(a[i+1].id))[a[i],a[i+1]]=[a[i+1],a[i]]}
- else for(let i=1;i<a.length;i++)if(S.sel.has(a[i].id)&&!S.sel.has(a[i-1].id))[a[i],a[i-1]]=[a[i-1],a[i]]})}
-function flatten(){
- const all=shapes();let t=selShapes();if(t.length<2)t=all.slice();
- if(t.length<2){msg('Flatten needs at least two shapes.');return}
- mutate(()=>{const ids=new Set(t.map(s=>s.id)),top=Math.max(...t.map(s=>all.indexOf(s)));
-  const p={...t[0],id:uid(),type:'path',d:t.map(toD).join(' '),fr:'evenodd',rad:{}};
-  const out=[];all.forEach((s,i)=>{if(!ids.has(s.id))out.push(s);if(i===top)out.push(p)});
-  vr().shapes=out;S.sel=new Set([p.id])});
- msg(`Flattened ${t.length} shapes into one path.`)}
-function addVariant(kind){mutate(()=>{const v=vr(),n=cloneShapes(v.shapes);
- n.forEach(s=>{if(kind==='bold')s.sw=Math.min(4,r2(s.sw*1.5));if(kind==='light')s.sw=Math.max(.5,r2(s.sw*.6));
-  if(kind==='filled'&&s.fill==='none'&&(s.type==='rect'||s.type==='ellipse'||(s.type==='path'&&/Z/.test(s.d))))s.fill=s.stroke});
- const nv={id:uid(),name:kind==='copy'?v.name+' copy':kind[0].toUpperCase()+kind.slice(1),shapes:n};
- ic().variants.push(nv);S.v=nv.id;S.sel.clear()})}
-function setProp(k,v){
- if(!S.sel.size){S.style[k]=v;renderProps();return}
- mutate(()=>selShapes().forEach(s=>s[k]=v))}
+			/* actions */
+			const selShapes = () => shapes().filter((s) => S.sel.has(s.id));
+			function del() {
+				if (S.sel.size)
+					mutate(() => {
+						vr().shapes = shapes().filter((s) => !S.sel.has(s.id));
+						S.sel.clear();
+					});
+			}
+			function dup() {
+				if (S.sel.size)
+					mutate(() => {
+						const c = selShapes().map((s) => ({ ...moved(s, 1, 1), id: uid() }));
+						vr().shapes.push(...c);
+						S.sel = new Set(c.map((s) => s.id));
+					});
+			}
+			function order(up) {
+				if (!S.sel.size) return;
+				mutate(() => {
+					const a = shapes();
+					if (up) {
+						for (let i = a.length - 2; i >= 0; i--)
+							if (S.sel.has(a[i].id) && !S.sel.has(a[i + 1].id))
+								[a[i], a[i + 1]] = [a[i + 1], a[i]];
+					} else
+						for (let i = 1; i < a.length; i++)
+							if (S.sel.has(a[i].id) && !S.sel.has(a[i - 1].id))
+								[a[i], a[i - 1]] = [a[i - 1], a[i]];
+				});
+			}
+			function flatten() {
+				const all = shapes();
+				let t = selShapes();
+				if (t.length < 2) t = all.slice();
+				if (t.length < 2) {
+					msg('Flatten needs at least two shapes.');
+					return;
+				}
+				mutate(() => {
+					const ids = new Set(t.map((s) => s.id)),
+						top = Math.max(...t.map((s) => all.indexOf(s)));
+					const p = {
+						...t[0],
+						id: uid(),
+						type: 'path',
+						d: t.map(toD).join(' '),
+						fr: 'evenodd',
+						rad: {}
+					};
+					const out = [];
+					all.forEach((s, i) => {
+						if (!ids.has(s.id)) out.push(s);
+						if (i === top) out.push(p);
+					});
+					vr().shapes = out;
+					S.sel = new Set([p.id]);
+				});
+				msg(`Flattened ${t.length} shapes into one path.`);
+			}
+			function addVariant(kind) {
+				mutate(() => {
+					const v = vr(),
+						n = cloneShapes(v.shapes);
+					n.forEach((s) => {
+						if (kind === 'bold') s.sw = Math.min(4, r2(s.sw * 1.5));
+						if (kind === 'light') s.sw = Math.max(0.5, r2(s.sw * 0.6));
+						if (
+							kind === 'filled' &&
+							s.fill === 'none' &&
+							(s.type === 'rect' || s.type === 'ellipse' || (s.type === 'path' && /Z/.test(s.d)))
+						)
+							s.fill = s.stroke;
+					});
+					const nv = {
+						id: uid(),
+						name: kind === 'copy' ? v.name + ' copy' : kind[0].toUpperCase() + kind.slice(1),
+						shapes: n
+					};
+					ic().variants.push(nv);
+					S.v = nv.id;
+					S.sel.clear();
+				});
+			}
+			function setProp(k, v) {
+				if (!S.sel.size) {
+					S.style[k] = v;
+					renderProps();
+					return;
+				}
+				mutate(() => selShapes().forEach((s) => (s[k] = v)));
+			}
 
-/* wiring */
-$('#props').addEventListener('change',e=>{
- const t=e.target,row=t.closest('[data-paint]');
- if(row){const s=row.querySelector('select'),c=row.querySelector('input');if(t===c)s.value='custom';setProp(row.dataset.paint,s.value==='custom'?c.value:s.value);return}
- if(t.dataset.rad!==undefined){if(t.value!=='')applyRadius(Math.max(0,parseFloat(t.value)||0));return}
- if(t.dataset.k)setProp(t.dataset.k,t.type==='number'?(parseFloat(t.value)||0):t.value)});
-$('#list').addEventListener('click',e=>{const b=e.target.closest('[data-i]');if(!b)return;S.icon=b.dataset.i;S.v=ic().variants[0].id;S.sel.clear();renderAll()});
-$('#tabs').addEventListener('click',e=>{const b=e.target.closest('[data-v]');if(!b)return;S.v=b.dataset.v;S.sel.clear();renderAll()});
-$('#layers').addEventListener('click',e=>{const b=e.target.closest('[data-id]');if(!b)return;const id=b.dataset.id;
- if(e.shiftKey){S.sel.has(id)?S.sel.delete(id):S.sel.add(id)}else S.sel=new Set([id]);renderAll()});
-document.querySelectorAll('[data-t]').forEach(b=>b.onclick=()=>{S.tool=b.dataset.t;S.pen=null;S.edit=null;renderAll()});
-$('#snap').onchange=e=>S.step=+e.target.value;
-$('#size').onchange=()=>renderAll();
-$('#flat').onclick=flatten;$('#undo').onclick=()=>restore(undo,redo);$('#redo').onclick=()=>restore(redo,undo);
-$('#fwd').onclick=()=>order(true);$('#bwd').onclick=()=>order(false);$('#dup').onclick=dup;$('#del').onclick=del;
-$('#iname').onchange=e=>mutate(()=>ic().name=e.target.value.trim()||'icon');
-$('#vname').onchange=e=>mutate(()=>vr().name=e.target.value.trim()||'Variant');
-$('#addv').onclick=()=>addVariant($('#preset').value);
-$('#delv').onclick=()=>{if(ic().variants.length<2){msg('An icon needs at least one variant.');return}mutate(()=>{const a=ic().variants;a.splice(a.indexOf(vr()),1);S.v=a[0].id;S.sel.clear()})};
-$('#newi').onclick=()=>mutate(()=>{const i={id:uid(),name:'icon-'+(icons.length+1),variants:[{id:uid(),name:'Regular',shapes:[]}]};icons.push(i);S.icon=i.id;S.v=i.variants[0].id;S.sel.clear()});
-$('#dupi').onclick=()=>mutate(()=>{const i={id:uid(),name:ic().name+'-copy',variants:ic().variants.map(v=>({id:uid(),name:v.name,shapes:cloneShapes(v.shapes)}))};icons.push(i);S.icon=i.id;S.v=i.variants[0].id;S.sel.clear()});
-$('#deli').onclick=()=>{if(icons.length<2){msg('Keep at least one icon.');return}mutate(()=>{icons.splice(icons.indexOf(ic()),1);S.icon=icons[0].id;S.v=icons[0].variants[0].id;S.sel.clear()})};
-addEventListener('keydown',e=>{
- if(e.target.matches('input,select,textarea'))return;
- const k=e.key.toLowerCase(),m=e.metaKey||e.ctrlKey;
- if(m&&k==='z'){e.preventDefault();e.shiftKey?restore(redo,undo):restore(undo,redo);return}
- if(m&&k==='d'){e.preventDefault();dup();return}
- if(k==='enter'&&S.edit){S.edit=null;renderAll();return}
- if(k==='enter'&&S.pen){penEnd(false);return}
- if(k==='enter'&&S.sel.size===1&&S.tool==='select'){editPts([...S.sel][0]);return}
- if(k==='escape'){if(S.edit){S.edit=null;renderAll();return}S.pen=null;S.draft=null;S.sel.clear();S.tool='select';renderAll();return}
- if(k==='delete'||k==='backspace'){e.preventDefault();if(S.edit)delPt();else del();return}
- if(k.startsWith('arrow')&&S.sel.size){e.preventDefault();const d=e.shiftKey?1:.5,dx=k==='arrowleft'?-d:k==='arrowright'?d:0,dy=k==='arrowup'?-d:k==='arrowdown'?d:0;
-  mutate(()=>{vr().shapes=shapes().map(s=>S.sel.has(s.id)?moved(s,dx,dy):s)});return}
- const T={v:'select',r:'rect',o:'ellipse',l:'line',p:'pen'};if(T[k]&&!m){S.tool=T[k];S.pen=null;S.edit=null;renderAll()}});
+			/* wiring */
+			$('#props').addEventListener('change', (e) => {
+				const t = e.target,
+					row = t.closest('[data-paint]');
+				if (row) {
+					const s = row.querySelector('select'),
+						c = row.querySelector('input');
+					if (t === c) s.value = 'custom';
+					setProp(row.dataset.paint, s.value === 'custom' ? c.value : s.value);
+					return;
+				}
+				if (t.dataset.rad !== undefined) {
+					if (t.value !== '') applyRadius(Math.max(0, parseFloat(t.value) || 0));
+					return;
+				}
+				if (t.dataset.k)
+					setProp(t.dataset.k, t.type === 'number' ? parseFloat(t.value) || 0 : t.value);
+			});
+			$('#list').addEventListener('click', (e) => {
+				const b = e.target.closest('[data-i]');
+				if (!b) return;
+				S.icon = b.dataset.i;
+				S.v = ic().variants[0].id;
+				S.sel.clear();
+				renderAll();
+			});
+			$('#tabs').addEventListener('click', (e) => {
+				const b = e.target.closest('[data-v]');
+				if (!b) return;
+				S.v = b.dataset.v;
+				S.sel.clear();
+				renderAll();
+			});
+			$('#layers').addEventListener('click', (e) => {
+				const b = e.target.closest('[data-id]');
+				if (!b) return;
+				const id = b.dataset.id;
+				if (e.shiftKey) {
+					S.sel.has(id) ? S.sel.delete(id) : S.sel.add(id);
+				} else S.sel = new Set([id]);
+				renderAll();
+			});
+			document.querySelectorAll('[data-t]').forEach(
+				(b) =>
+					(b.onclick = () => {
+						S.tool = b.dataset.t;
+						S.pen = null;
+						S.edit = null;
+						renderAll();
+					})
+			);
+			$('#snap').onchange = (e) => (S.step = +e.target.value);
+			$('#size').onchange = () => renderAll();
+			$('#flat').onclick = flatten;
+			$('#undo').onclick = () => restore(undo, redo);
+			$('#redo').onclick = () => restore(redo, undo);
+			$('#fwd').onclick = () => order(true);
+			$('#bwd').onclick = () => order(false);
+			$('#dup').onclick = dup;
+			$('#del').onclick = del;
+			$('#iname').onchange = (e) => mutate(() => (ic().name = e.target.value.trim() || 'icon'));
+			$('#vname').onchange = (e) => mutate(() => (vr().name = e.target.value.trim() || 'Variant'));
+			$('#addv').onclick = () => addVariant($('#preset').value);
+			$('#delv').onclick = () => {
+				if (ic().variants.length < 2) {
+					msg('An icon needs at least one variant.');
+					return;
+				}
+				mutate(() => {
+					const a = ic().variants;
+					a.splice(a.indexOf(vr()), 1);
+					S.v = a[0].id;
+					S.sel.clear();
+				});
+			};
+			$('#newi').onclick = () =>
+				mutate(() => {
+					const i = {
+						id: uid(),
+						name: 'icon-' + (icons.length + 1),
+						variants: [{ id: uid(), name: 'Regular', shapes: [] }]
+					};
+					icons.push(i);
+					S.icon = i.id;
+					S.v = i.variants[0].id;
+					S.sel.clear();
+				});
+			$('#dupi').onclick = () =>
+				mutate(() => {
+					const i = {
+						id: uid(),
+						name: ic().name + '-copy',
+						variants: ic().variants.map((v) => ({
+							id: uid(),
+							name: v.name,
+							shapes: cloneShapes(v.shapes)
+						}))
+					};
+					icons.push(i);
+					S.icon = i.id;
+					S.v = i.variants[0].id;
+					S.sel.clear();
+				});
+			$('#deli').onclick = () => {
+				if (icons.length < 2) {
+					msg('Keep at least one icon.');
+					return;
+				}
+				mutate(() => {
+					icons.splice(icons.indexOf(ic()), 1);
+					S.icon = icons[0].id;
+					S.v = icons[0].variants[0].id;
+					S.sel.clear();
+				});
+			};
+			addEventListener('keydown', (e) => {
+				if (e.target.matches('input,select,textarea')) return;
+				const k = e.key.toLowerCase(),
+					m = e.metaKey || e.ctrlKey;
+				if (m && k === 'z') {
+					e.preventDefault();
+					e.shiftKey ? restore(redo, undo) : restore(undo, redo);
+					return;
+				}
+				if (m && k === 'd') {
+					e.preventDefault();
+					dup();
+					return;
+				}
+				if (k === 'enter' && S.edit) {
+					S.edit = null;
+					renderAll();
+					return;
+				}
+				if (k === 'enter' && S.pen) {
+					penEnd(false);
+					return;
+				}
+				if (k === 'enter' && S.sel.size === 1 && S.tool === 'select') {
+					editPts([...S.sel][0]);
+					return;
+				}
+				if (k === 'escape') {
+					if (S.edit) {
+						S.edit = null;
+						renderAll();
+						return;
+					}
+					S.pen = null;
+					S.draft = null;
+					S.sel.clear();
+					S.tool = 'select';
+					renderAll();
+					return;
+				}
+				if (k === 'delete' || k === 'backspace') {
+					e.preventDefault();
+					if (S.edit) delPt();
+					else del();
+					return;
+				}
+				if (k.startsWith('arrow') && S.sel.size) {
+					e.preventDefault();
+					const d = e.shiftKey ? 1 : 0.5,
+						dx = k === 'arrowleft' ? -d : k === 'arrowright' ? d : 0,
+						dy = k === 'arrowup' ? -d : k === 'arrowdown' ? d : 0;
+					mutate(() => {
+						vr().shapes = shapes().map((s) => (S.sel.has(s.id) ? moved(s, dx, dy) : s));
+					});
+					return;
+				}
+				const T = { v: 'select', r: 'rect', o: 'ellipse', l: 'line', p: 'pen' };
+				if (T[k] && !m) {
+					S.tool = T[k];
+					S.pen = null;
+					S.edit = null;
+					renderAll();
+				}
+			});
 
-$('#epts').onclick=()=>{if(S.sel.size===1)editPts([...S.sel][0]);else msg('Select one shape to edit its points.')};
-$('#props').addEventListener('click',e=>{const id=e.target.id;if(id==='edone'){S.edit=null;renderAll()}else if(id==='epdel')delPt();else if(id==='eclose')toggleClose()});
-$('#sgrid').onclick=snapShapes;$('#keys').onchange=e=>{S.keys=e.target.checked;renderCanvas()};
-/* export */
-async function saveFile(name,data){
- if(!dl){msg('Saving isn’t available here. Use Copy SVG instead.');return}
- try{await dl.save({filename:name,data});msg('Saved '+name)}catch(e){msg(e&&e.code==='declined'?'Save cancelled.':'Couldn’t save: '+((e&&e.message)||'unknown error'))}}
-const fname=ext=>`${slug(ic().name)}-${slug(vr().name)}${ext}`;
-$('#xsvg').onclick=()=>saveFile(fname('.svg'),svgOf(vr(),+$('#size').value));
-$('#xs1').onclick=()=>saveFile(slug(ic().name)+'-sprite.svg',sprite([ic()]));
-$('#xs2').onclick=()=>saveFile('icons-sprite.svg',sprite(icons));
-$('#xpng').onclick=async()=>{
- const n=+$('#size').value,svg=svgOf(vr(),n).replace(/currentColor/g,$('#pcol').value);
- try{const img=new Image();img.src='data:image/svg+xml;charset=utf-8,'+encodeURIComponent(svg);await img.decode();
-  const c=document.createElement('canvas');c.width=c.height=n;c.getContext('2d').drawImage(img,0,0,n,n);
-  const blob=await new Promise(r=>c.toBlob(r,'image/png'));await saveFile(fname(`-${n}.png`),blob)}catch(e){msg('Couldn’t render the PNG.')}};
-$('#copy').onclick=async()=>{const t=$('#code');try{await navigator.clipboard.writeText(t.value)}catch(e){t.select();document.execCommand('copy')}msg('Copied SVG code.')};
+			$('#epts').onclick = () => {
+				if (S.sel.size === 1) editPts([...S.sel][0]);
+				else msg('Select one shape to edit its points.');
+			};
+			$('#props').addEventListener('click', (e) => {
+				const id = e.target.id;
+				if (id === 'edone') {
+					S.edit = null;
+					renderAll();
+				} else if (id === 'epdel') delPt();
+				else if (id === 'eclose') toggleClose();
+			});
+			$('#sgrid').onclick = snapShapes;
+			$('#keys').onchange = (e) => {
+				S.keys = e.target.checked;
+				renderCanvas();
+			};
+			/* export */
+			async function saveFile(name, data) {
+				if (!dl) {
+					msg('Saving isn’t available here. Use Copy SVG instead.');
+					return;
+				}
+				try {
+					await dl.save({ filename: name, data });
+					msg('Saved ' + name);
+				} catch (e) {
+					msg(
+						e && e.code === 'declined'
+							? 'Save cancelled.'
+							: 'Couldn’t save: ' + ((e && e.message) || 'unknown error')
+					);
+				}
+			}
+			const fname = (ext) => `${slug(ic().name)}-${slug(vr().name)}${ext}`;
+			$('#xsvg').onclick = () => saveFile(fname('.svg'), svgOf(vr(), +$('#size').value));
+			$('#xs1').onclick = () => saveFile(slug(ic().name) + '-sprite.svg', sprite([ic()]));
+			$('#xs2').onclick = () => saveFile('icons-sprite.svg', sprite(icons));
+			$('#xpng').onclick = async () => {
+				const n = +$('#size').value,
+					svg = svgOf(vr(), n).replace(/currentColor/g, $('#pcol').value);
+				try {
+					const img = new Image();
+					img.src = 'data:image/svg+xml;charset=utf-8,' + encodeURIComponent(svg);
+					await img.decode();
+					const c = document.createElement('canvas');
+					c.width = c.height = n;
+					c.getContext('2d').drawImage(img, 0, 0, n, n);
+					const blob = await new Promise((r) => c.toBlob(r, 'image/png'));
+					await saveFile(fname(`-${n}.png`), blob);
+				} catch (e) {
+					msg('Couldn’t render the PNG.');
+				}
+			};
+			$('#copy').onclick = async () => {
+				const t = $('#code');
+				try {
+					await navigator.clipboard.writeText(t.value);
+				} catch (e) {
+					t.select();
+					document.execCommand('copy');
+				}
+				msg('Copied SVG code.');
+			};
 
-renderAll();
-(async()=>{try{dl=window.claude&&await window.claude.use('downloads')}catch(e){dl=null}
- if(dl)document.querySelectorAll('.sv').forEach(b=>b.hidden=false)})();
-</script>
-</body>
+			renderAll();
+			(async () => {
+				try {
+					dl = window.claude && (await window.claude.use('downloads'));
+				} catch (e) {
+					dl = null;
+				}
+				if (dl) document.querySelectorAll('.sv').forEach((b) => (b.hidden = false));
+			})();
+		</script>
+	</body>
 </html>

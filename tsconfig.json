@@ -4,7 +4,8 @@
 		"strict": true,
 		"paths": {
 			"@/*": ["./src/lib/*"]
-		}
+		},
+		"types": ["$app/types", "node"]
 	},
-	"include": ["src", "vite.config.ts", "prettier.config.js"]
+	"include": ["src", "vite.config.ts", "prettier.config.js", "drizzle.config.ts"]
 }

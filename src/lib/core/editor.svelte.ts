@@ -511,7 +511,8 @@ export class Editor {
 			};
 			if (this.syncController !== controller) return;
 			if (typeof data.revision !== 'string') throw new Error('Invalid save response');
-			const saved = Array.isArray(data.icons) && data.icons.length ? validateIcons(data.icons) : snapshot;
+			const saved =
+				Array.isArray(data.icons) && data.icons.length ? validateIcons(data.icons) : snapshot;
 			const changedDuringPush = JSON.stringify(this.icons) !== JSON.stringify(snapshot);
 			this.remoteRevision = data.revision;
 			this.baseSnapshot = JSON.parse(JSON.stringify(saved));
@@ -539,7 +540,14 @@ export class Editor {
 
 	private async pullRemote() {
 		if (this.pullInFlight) return;
-		if (this.propertyBefore !== null || !this.syncActive || this.syncStatus === 'error' || this.pushInFlight || this.applyingRemote) return;
+		if (
+			this.propertyBefore !== null ||
+			!this.syncActive ||
+			this.syncStatus === 'error' ||
+			this.pushInFlight ||
+			this.applyingRemote
+		)
+			return;
 		const controller = this.syncController;
 		if (!controller) return;
 		this.pullInFlight = true;
@@ -1072,7 +1080,6 @@ export class Editor {
 		if (this.propertyBefore === null) this.mutate(fn);
 		else fn();
 	}
-
 
 	setProp(k: string, v: unknown) {
 		if (!this.sel.size) {

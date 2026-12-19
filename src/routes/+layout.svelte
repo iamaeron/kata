@@ -1,10 +1,11 @@
 <script lang="ts">
-import "allo-font";
-import "./layout.css";
-import favicon from "@/assets/favicon.svg";
-import type { LayoutProps } from "./$types";
+	import DemoLinks from './demo/DemoLinks.svelte';
+	import 'allo-font';
+	import './layout.css';
+	import favicon from '@/assets/favicon.svg';
+	import type { LayoutProps } from './$types';
 
-let { children }: LayoutProps = $props();
+	let { children }: LayoutProps = $props();
 </script>
 
 <svelte:head>
@@ -12,3 +13,4 @@ let { children }: LayoutProps = $props();
 </svelte:head>
 
 {@render children()}
+<DemoLinks />
