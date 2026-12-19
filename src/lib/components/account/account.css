@@ -44,6 +44,18 @@
 	display: flex;
 	flex-direction: column;
 }
+.auth-story h1 {
+	margin: 0;
+	font-weight: 500;
+	font-size: clamp(32px, 3.6vw, 54px);
+	line-height: 1.12;
+	letter-spacing: -2px;
+	position: relative;
+	z-index: 1;
+}
+.auth-story h1 span {
+	color: #8c8983;
+}
 .eyebrow {
 	margin: 0 0 20px;
 	color: #aaa49e;
@@ -120,7 +132,7 @@
 	width: 100%;
 	max-width: 360px;
 }
-.auth-form-wrap h1 {
+.auth-form-wrap h2 {
 	font-size: 32px;
 	letter-spacing: -1px;
 	font-weight: 500;

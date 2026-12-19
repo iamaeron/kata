@@ -23,11 +23,11 @@
 	onDestroy(() => clearTimeout(timer));
 	const heading = $derived(
 		{
-			login: 'Log in',
-			signup: 'Sign up',
+			login: 'Welcome back.',
+			signup: 'Make room for your ideas.',
 			forgot: 'Forgot your password?',
-			reset: 'New password',
-			verify: 'Verify your email'
+			reset: 'A fresh start.',
+			verify: 'Check your inbox.'
 		}[mode]
 	);
 	const invalidReset = $derived(
@@ -131,7 +131,8 @@
 		<Brand /><a class="quiet-link" href="/">Continue in editor <span aria-hidden="true">↗</span></a>
 	</header>
 	<main class="auth-main">
-		<div class="auth-story" aria-hidden="true">
+		<section class="auth-story" aria-label="About Kata">
+			<h1>Small details.<br /><span>Endless possibilities.</span></h1>
 			<div class="story-art" aria-hidden="true">
 				<div class="art-grid"></div>
 				<svg class="art-shape art-star" viewBox="0 0 100 100" fill="none">
@@ -159,10 +160,10 @@
 					/>
 				</svg>
 			</div>
-		</div>
+		</section>
 		<section class="auth-form-section" aria-labelledby="auth-heading">
 			<div class="auth-form-wrap">
-				<h1 id="auth-heading">{heading}</h1>
+				<h2 id="auth-heading">{heading}</h2>
 				{#if !page.data.authAvailable}
 					<p class="feedback error" role="alert">Accounts are unavailable on this instance.</p>
 				{:else if invalidReset}
