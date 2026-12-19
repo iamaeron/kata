@@ -10,6 +10,7 @@
 	import { editor } from '@/core/editor.svelte.ts';
 	import Canvas from './Canvas.svelte';
 	import PreviewStrip from './PreviewStrip.svelte';
+	let { class: className = '' }: { class?: string } = $props();
 
 	const tools = [
 		{
@@ -114,7 +115,7 @@
 
 <main
 	bind:this={panel}
-	class="relative flex min-h-0 w-full min-w-0 flex-1 flex-col items-center overflow-auto p-3"
+	class="relative flex min-h-0 w-full min-w-0 flex-1 flex-col items-center overflow-auto p-3 {className}"
 >
 	<!-- Subtle grid lines matching canvas grid -->
 	<div

@@ -1,7 +1,7 @@
 import { redirect } from '@sveltejs/kit';
 import type { Actions } from './$types';
 import type { PageServerLoad } from './$types';
-import { auth } from '#lib/server/auth.ts';
+import { auth } from '@/server/auth';
 
 export const load: PageServerLoad = (event) => {
 	if (!event.locals.user) {
