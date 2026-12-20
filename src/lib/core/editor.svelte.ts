@@ -1,3 +1,4 @@
+import { formatSplitPath } from './split-segment';
 import { SvelteSet } from 'svelte/reactivity';
 import {
 	boundsOf,
@@ -1500,7 +1501,7 @@ export class Editor {
 				}
 				s.rad = nr;
 			}
-			s.d = fmtD(res.segs);
+			s.d = formatSplitPath(res.segs);
 			if (this.edit) {
 				this.edit.seg = null;
 				this.edit.pi = null;

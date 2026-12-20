@@ -1,4 +1,5 @@
 <script lang="ts">
+	import { splitSegment, formatSplitPath } from '@/core/split-segment';
 	import { editor } from '@/core/editor.svelte.ts';
 	import { fmtD, mk, moved, parseD, r2, rotated, scaled, shiftRad } from '@/core/geometry.ts';
 	import type { Box, Seg, Shape } from '@/core/types.ts';
@@ -208,7 +209,8 @@
 			}
 			if (!pv) return;
 			const p = g.p!;
-			if (g.c === 'L') mids.push(mid(i, pv, p));
+			const halves = splitSegment(pv, g);
+			if (halves) mids.push({ i, x: halves[0].p![0], y: halves[0].p![1] });
 			segs.push({
 				i,
 				d:
@@ -458,12 +460,20 @@
 					const s = editor.editShape!;
 					const a = parseD(s.d!);
 					const i = +d.ins;
-					a.splice(i, 0, { c: 'L', p: [+(d.x ?? 0), +(d.y ?? 0)] });
+					const segment = a[i];
+					const start = a[i - 1]?.p;
+					if (!start) return;
+					const halves =
+						segment.c === 'Z'
+							? [{ c: 'L' as const, p: [+(d.x ?? 0), +(d.y ?? 0)] }, segment]
+							: splitSegment(start, segment);
+					if (!halves) return;
+					a.splice(i, 1, ...halves);
 					editor.edit.pi = i;
 					editor.edit.pis = [i];
 					editor.edit.seg = null;
 					s.rad = shiftRad(s.rad, i, 1);
-					s.d = fmtD(a);
+					s.d = formatSplitPath(a);
 					drag = {
 						mode: 'pt',
 						before,
@@ -471,7 +481,8 @@
 						pts: [i],
 						grabbed: i,
 						origPts: [{ i, x: a[i].p![0], y: a[i].p![1] }],
-						moved: false
+						ra: rawPt(e),
+						moved: true
 					};
 					return;
 				}
@@ -570,6 +581,11 @@
 
 		if (drag.mode === 'pt') {
 			const d = drag;
+			if (d.ra) {
+				const raw = rawPt(e);
+				if (Math.hypot(raw[0] - d.ra[0], raw[1] - d.ra[1]) < 0.125 * ui) return;
+				d.ra = undefined;
+			}
 			const s = editor.editShape!;
 			const orig = d.origPts ?? [];
 			const grabbed = orig.find((q) => q.i === d.grabbed) ?? orig[0];
