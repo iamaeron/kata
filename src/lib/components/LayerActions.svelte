@@ -22,15 +22,14 @@
 	function selectTarget() {
 		if (!editor.sel.has(shape.id)) editor.selectLayer(shape.id, false);
 	}
-	const topLevel = $derived(
-		editor.selShapes.every((s) => editor.shapes.some((top) => top.id === s.id))
-	);
+	const targets = $derived(editor.sel.has(shape.id) ? editor.selShapes : [shape]);
+	const topLevel = $derived(targets.every((s) => editor.shapes.some((top) => top.id === s.id)));
 	const actions = $derived([
 		{
 			label: 'Edit points',
 			icon: IconSnap,
 			run: () => editor.editPts(shape.id),
-			disabled: editor.sel.size !== 1 || shape.type === 'subtract'
+			disabled: targets.length !== 1 || shape.type === 'subtract'
 		},
 		{
 			label: 'Duplicate',
@@ -57,7 +56,7 @@
 			label: 'Subtract',
 			icon: IconSubtract,
 			run: () => editor.subtract(),
-			disabled: !topLevel || editor.sel.size < 2
+			disabled: !topLevel || targets.length < 2
 		},
 		{ label: 'Delete', icon: IconTrash, run: () => editor.delShapes(), disabled: false }
 	]);
@@ -72,7 +71,6 @@
 	bind:open={contextOpen}
 	onOpenChange={(open) => {
 		if (open) {
-			selectTarget();
 			menuOpen = false;
 		}
 	}}
@@ -84,7 +82,6 @@
 			modal={false}
 			onOpenChange={(open) => {
 				if (open) {
-					selectTarget();
 					contextOpen = false;
 				}
 			}}
@@ -108,7 +105,14 @@
 					<Menu.Popup aria-label="Layer actions" class={popupClass}>
 						<MenuHighlight />
 						{#each actions as action}
-							<Menu.Item class={itemClass} disabled={action.disabled} onClick={action.run}>
+							<Menu.Item
+								class={itemClass}
+								disabled={action.disabled}
+								onClick={() => {
+									selectTarget();
+									action.run();
+								}}
+							>
 								<action.icon
 									size={20}
 									class={action.label === 'Delete' ? 'text-red-400' : 'text-mut'}
@@ -126,7 +130,14 @@
 			<ContextMenu.Popup aria-label="Layer actions" class={popupClass}>
 				<MenuHighlight />
 				{#each actions as action}
-					<ContextMenu.Item class={itemClass} disabled={action.disabled} onClick={action.run}>
+					<ContextMenu.Item
+						class={itemClass}
+						disabled={action.disabled}
+						onClick={() => {
+							selectTarget();
+							action.run();
+						}}
+					>
 						<action.icon
 							size={20}
 							class={action.label === 'Delete' ? 'text-red-400' : 'text-mut'}
