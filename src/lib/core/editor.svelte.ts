@@ -1187,7 +1187,7 @@ export class Editor {
 			const all = radTargets(s, null);
 			const t = picked ? picked.filter((i) => all?.includes(i)) : all;
 			if (!t?.length) return;
-			if (s.type === 'rect') vals.push(s.rx || 0);
+			if (s.type === 'rect' || s.type === 'subtract') vals.push(s.rx || 0);
 			else t.forEach((i) => vals.push(+(s.rad?.[i] ?? 0)));
 		});
 		return vals;
@@ -1208,7 +1208,8 @@ export class Editor {
 		}
 		this.changeProperty(() =>
 			jobs.forEach(({ s, idx }) => {
-				if (s.type === 'rect') s.rx = Math.min(v, s.w! / 2, s.h! / 2);
+				if (s.type === 'subtract') s.rx = v;
+				else if (s.type === 'rect') s.rx = Math.min(v, s.w! / 2, s.h! / 2);
 				else {
 					const r = { ...(s.rad || {}) };
 					idx!.forEach((i) => (r[i] = v));
@@ -1222,7 +1223,12 @@ export class Editor {
 		const picked = this.editPointIdx();
 		const vals: number[] = [];
 		(this.edit ? [this.editShape] : this.selShapes).forEach((s) => {
-			if (!s || s.type !== 'path') return;
+			if (!s) return;
+			if (s.type === 'subtract') {
+				vals.push(s.smooth ?? DEFAULT_CORNER_SMOOTH);
+				return;
+			}
+			if (s.type !== 'path') return;
 			const all = radTargets(s, null);
 			const t = picked ? picked.filter((i) => all?.includes(i)) : all;
 			if (!t?.some((i) => +(s.rad?.[i] ?? 0) > 0)) return;
@@ -1234,12 +1240,12 @@ export class Editor {
 	applySmooth(v: number) {
 		const picked = this.editPointIdx();
 		const jobs = (this.edit ? [this.editShape] : this.selShapes)
-			.filter((s): s is Shape => !!s && s.type === 'path')
+			.filter((s): s is Shape => !!s && (s.type === 'path' || s.type === 'subtract'))
 			.map((s) => {
 				const all = radTargets(s, null);
 				return { s, idx: picked ? picked.filter((i) => all?.includes(i)) : all };
 			})
-			.filter((j) => j.idx?.some((i) => +(j.s.rad?.[i] ?? 0) > 0));
+			.filter((j) => j.s.type === 'subtract' || j.idx?.some((i) => +(j.s.rad?.[i] ?? 0) > 0));
 		if (!jobs.length) {
 			this.msg('No rounded corners can be smoothed on this selection.');
 			return;

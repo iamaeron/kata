@@ -29,7 +29,7 @@ const SHAPE_KEYS: Record<ShapeType, string[]> = {
 	ellipse: [...COMMON_KEYS, 'x', 'y', 'w', 'h'],
 	line: [...COMMON_KEYS, 'x1', 'y1', 'x2', 'y2'],
 	path: [...COMMON_KEYS, 'd', 'rad', 'smooth'],
-	subtract: [...COMMON_KEYS, 'children']
+	subtract: [...COMMON_KEYS, 'children', 'rx', 'smooth']
 };
 
 const isRec = (v: unknown): v is Rec => typeof v === 'object' && v !== null && !Array.isArray(v);
@@ -225,6 +225,11 @@ function normalizeShape(raw: unknown, path: string, seen: Set<string>): Shape {
 	} else {
 		if (!Array.isArray(raw.children) || raw.children.length < 2)
 			fail(`${path}.children`, 'a subtract shape needs at least two child shapes');
+		const radius = optNum(raw.rx, `${path}.rx`);
+		if (radius !== undefined) {
+			if (radius < 0) fail(`${path}.rx`, 'must be >= 0');
+			shape.rx = r2(radius);
+		}
 		shape.children = raw.children.map((child, i) =>
 			normalizeShape(child, `${path}.children[${i}]`, seen)
 		);

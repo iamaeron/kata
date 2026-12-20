@@ -212,7 +212,11 @@ const SHAPE_DEFS = {
 			y: { type: 'number', description: 'Top edge (rect/ellipse).' },
 			w: { type: 'number', description: 'Width > 0 (rect/ellipse).' },
 			h: { type: 'number', description: 'Height > 0 (rect/ellipse).' },
-			rx: { type: 'number', minimum: 0, description: 'Corner radius (rect).' },
+			rx: {
+				type: 'number',
+				minimum: 0,
+				description: 'Corner radius (rect or final subtract boundary).'
+			},
 			smooth: {
 				type: 'number',
 				minimum: 0,

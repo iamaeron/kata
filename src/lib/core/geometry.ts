@@ -124,7 +124,7 @@ function subtractParts(s: Shape, mode: ElMode): ShapePart[] {
 	const parts: ShapePart[] = [];
 
 	const push = (region: Region, color: string, opacity = 1) => {
-		const d = ringsToD(subtractRegionRings(region, subRegions));
+		const d = roundedSubtractD(s, ringsToD(subtractRegionRings(region, subRegions)));
 		if (!d) return;
 		const attrs: Record<string, string | number> = {
 			d,
@@ -910,21 +910,28 @@ function shapeRegion(s: Shape): Region {
 	if (s.type === 'subtract') {
 		const kids = s.children ?? [];
 		if (kids.length < 2) return [];
-		return [
-			{
-				rings: subtractRegionRings(shapeRegion(kids[0]), kids.slice(1).map(shapeRegion))
-			}
-		];
+		return [{ rings: ringsOfD(pd(s)) }];
 	}
 	const { fill, stroke } = basePaintRegions(s);
 	return [...fill, ...stroke];
+}
+
+/** Round the final boolean boundary, including corners introduced by cutters. */
+function roundedSubtractD(s: Shape, d: string): string {
+	if (!d || !(s.rx && s.rx > 0)) return d;
+	const path: Shape = { ...s, type: 'path', d, rad: {} };
+	for (const corner of corners(path)) path.rad![corner.i] = s.rx;
+	return roundD(path);
 }
 
 export function pd(s: Shape): string {
 	if (s.type === 'subtract') {
 		const kids = s.children ?? [];
 		if (kids.length < 2) return '';
-		return ringsToD(subtractRegionRings(shapeRegion(kids[0]), kids.slice(1).map(shapeRegion)));
+		return roundedSubtractD(
+			s,
+			ringsToD(subtractRegionRings(shapeRegion(kids[0]), kids.slice(1).map(shapeRegion)))
+		);
 	}
 	return s.rad && Object.values(s.rad).some((v) => v > 0) && corners(s).length ? roundD(s) : s.d!;
 }
@@ -936,6 +943,7 @@ export function subtractShapes(base: Shape, subs: Shape[]): string {
 
 export function radTargets(s: Shape | undefined | null, pi: number | null): number[] | null {
 	if (!s) return null;
+	if (s.type === 'subtract') return pi == null && s.children && s.children.length >= 2 ? [0] : null;
 	if (s.type === 'rect') return pi == null && s.w! > 0 && s.h! > 0 ? [0] : null;
 	const l = corners(s)
 		.map((x) => x.i)
