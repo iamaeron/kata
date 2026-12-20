@@ -374,7 +374,7 @@
 	oncancel={(event) => {
 		if (busy) event.preventDefault();
 	}}
-	class="m-auto w-[420px] max-w-[calc(100vw-32px)] rounded-xl border border-[#090909] bg-[#191919] p-7 text-ink shadow-[inset_0_0_0_1px_#373737,0_30px_100px_#0008] outline outline-[#393939] backdrop:bg-black/65 backdrop:backdrop-blur-sm"
+	class="modal-surface m-auto w-[420px] max-w-[calc(100vw-32px)] p-7 text-ink backdrop:bg-black/65 backdrop:backdrop-blur-sm"
 >
 	<form onsubmit={removeProject}>
 		<h2 id="delete-project-heading" class="mb-3 text-2xl font-medium tracking-tight">
@@ -412,7 +412,7 @@
 
 <dialog
 	bind:this={newDialog}
-	class="account-dialog"
+	class="account-dialog modal-surface"
 	aria-labelledby="new-project-heading"
 	oncancel={(e) => {
 		if (busy) e.preventDefault();
@@ -448,7 +448,7 @@
 </dialog>
 <dialog
 	bind:this={importDialog}
-	class="account-dialog"
+	class="account-dialog modal-surface"
 	aria-labelledby="import-heading"
 	oncancel={(e) => {
 		if (busy) e.preventDefault();

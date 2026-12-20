@@ -71,7 +71,7 @@
 						class="z-50"
 					>
 						<Popover.Popup
-							class="popup-motion max-h-[min(80dvh,600px)] w-80 max-w-[calc(100vw-24px)] overflow-y-auto rounded-xl border border-[#090909] bg-panel p-4 text-ink shadow-[inset_0_0_0_1px_#373737,0_12px_32px_#0008] outline-none"
+							class="modal-surface popup-motion max-h-[min(80dvh,600px)] w-80 max-w-[calc(100vw-24px)] overflow-y-auto p-4 text-ink"
 						>
 							<div class="mb-4 flex items-center justify-between">
 								<Popover.Title class="font-semibold">Export</Popover.Title>

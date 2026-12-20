@@ -221,17 +221,22 @@
 	bottom: -2px;
 }
 
-/* Dark outer edge with a fine inner highlight, shared by all menus. */
+/* Shared popup surfaces: one border, with depth supplied only by the outer shadow. */
 .menu-surface {
 	position: relative;
 	isolation: isolate;
-	border: 1px solid #050505;
+}
+.menu-surface,
+.modal-surface {
+	border: 1px solid #3c3c3c;
 	border-radius: 9px;
-	background-color: #242424;
+	background-color: #191919;
 	box-shadow:
-		inset 0 0 0 1px rgb(255 255 255 / 14%),
 		0 8px 24px rgb(0 0 0 / 40%),
 		0 2px 6px rgb(0 0 0 / 25%);
+}
+.modal-surface {
+	outline: none;
 }
 
 /* A single shared highlight moves beneath mouse and keyboard focus. */

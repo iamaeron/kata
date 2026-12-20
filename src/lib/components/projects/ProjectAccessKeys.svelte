@@ -170,7 +170,7 @@
 		if (busy) event.preventDefault();
 	}}
 	aria-labelledby="mcp-heading"
-	class="m-auto max-h-[90dvh] w-[640px] max-w-[calc(100vw-28px)] overflow-auto rounded-xl border border-[#090909] bg-[#191919] p-6 text-ink shadow-[inset_0_0_0_1px_#373737,0_30px_100px_#0008] outline outline-[#393939] backdrop:bg-black/65 backdrop:backdrop-blur-sm sm:p-7"
+	class="modal-surface m-auto max-h-[90dvh] w-[640px] max-w-[calc(100vw-28px)] overflow-auto p-6 text-ink backdrop:bg-black/65 backdrop:backdrop-blur-sm sm:p-7"
 >
 	<div class="mb-6 flex items-start justify-between gap-4">
 		<div>
