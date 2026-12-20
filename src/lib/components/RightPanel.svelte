@@ -11,7 +11,7 @@
 
 	const snapOptions = [
 		{ value: '1', label: 'Grid lines' },
-		{ value: '.5', label: 'Half units' },
+		{ value: '0.5', label: 'Half units' },
 		{ value: '0', label: 'Off' }
 	];
 </script>

@@ -25,6 +25,7 @@
 		triggerClass?: string;
 		portalContainer?: HTMLElement;
 	} = $props();
+	const selectedLabel = $derived(options.find((option) => option.value === value)?.label ?? value);
 </script>
 
 <Select.Root
@@ -42,7 +43,7 @@
 		class="inline-flex w-full min-w-0 cursor-pointer items-center justify-between gap-1.5 rounded-md border border-line bg-[#2a2929] px-2 py-1 text-left text-ink [font:inherit] focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-acc data-[open]:border-acc {triggerClass}"
 		data-ui-trigger
 	>
-		<Select.Value class="min-w-0 flex-1 truncate" />
+		<Select.Value class="min-w-0 flex-1 truncate">{selectedLabel}</Select.Value>
 		<Select.Icon class="shrink-0 opacity-60">
 			<svg width="10" height="10" viewBox="0 0 10 10" aria-hidden="true">
 				<path
