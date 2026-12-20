@@ -10,13 +10,14 @@ export const handle: Handle = async ({ event, resolve }) => {
 	if (!authConfigured) {
 		if (
 			event.url.pathname.startsWith('/api/auth/') ||
-			event.url.pathname.startsWith('/api/projects')
+			event.url.pathname.startsWith('/api/projects') ||
+			event.url.pathname.startsWith('/api/mcp')
 		)
 			return Response.json({ error: 'Cloud authentication is not configured.' }, { status: 503 });
 		return resolve(event);
 	}
 	// Bearer keys are verified by the project service, not accepted as browser sessions.
-	if (event.request.headers.has('cookie')) {
+	if (!event.url.pathname.startsWith('/api/mcp/') && event.request.headers.has('cookie')) {
 		const session = await auth.api.getSession({ headers: event.request.headers });
 		if (session) {
 			event.locals.user = session.user;

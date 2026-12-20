@@ -3,12 +3,9 @@ import { validateIcons } from '../src/lib/core/authoring.ts';
 import type { Icon } from '../src/lib/core/types.ts';
 
 export type ProjectStoreConfig = { apiUrl: string; projectId: string; key: string };
-export type ProjectStoreData = {
-	project: { id: string; name: string };
-	icons: Icon[];
-	revision: string;
-	iconRevisions: Record<string, number>;
-};
+import type { ProjectStoreData } from '../src/lib/core/mcp-types';
+export type { ProjectStoreData } from '../src/lib/core/mcp-types';
+
 type Saved = ProjectStoreData & { conflicts: string[] };
 type Write = {
 	operationId: string;
@@ -198,18 +195,4 @@ export class ProjectIconStore {
 			return { result, data: saved };
 		});
 	}
-}
-
-let instance: ProjectIconStore | undefined;
-function store() {
-	return (instance ??= new ProjectIconStore(readProjectConfig(process.env)));
-}
-export function getStorePath() {
-	return store().endpoint;
-}
-export function loadStore() {
-	return store().load();
-}
-export function updateStore<T>(fn: (icons: Icon[]) => T, activity?: Activity) {
-	return store().update(fn, activity);
 }
