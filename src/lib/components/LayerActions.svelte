@@ -3,7 +3,6 @@
 	import { ContextMenu } from 'base-ui-svelte/context-menu';
 	import { Menu } from 'base-ui-svelte/menu';
 	import type { Snippet } from 'svelte';
-	import IconDuplicate from '@/assets/icons/icon-duplicate.svelte';
 	import IconDuplicateDuotone from '@/assets/icons/icon-duplicate-duotone.svelte';
 	import IconFlipH from '@/assets/icons/icon-flip-horizontal.svelte';
 	import IconFlipV from '@/assets/icons/icon-flip-vertical.svelte';
@@ -93,13 +92,14 @@
 			<Menu.Trigger
 				aria-label={'Actions for ' + (shape.name || shape.type)}
 				title="Layer actions"
+				data-menu-active={menuOpen || contextOpen}
 				data-ui-trigger
 				draggable="false"
 				ondragstart={(e) => {
 					e.preventDefault();
 					e.stopPropagation();
 				}}
-				class="layer-menu absolute top-1/2 right-0 flex size-7 -translate-y-1/2 cursor-pointer items-center justify-center rounded border-0 bg-transparent text-mut hover:bg-bg hover:text-ink"
+				class="layer-menu absolute top-1/2 right-0 flex size-7 -translate-y-1/2 cursor-pointer items-center justify-center rounded border-0 bg-transparent text-mut hover:bg-[#343333] hover:text-ink focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-acc data-[menu-active=true]:bg-[#2a2929] data-[menu-active=true]:text-ink"
 			>
 				<Dots size={16} />
 			</Menu.Trigger>
@@ -145,7 +145,7 @@
 	}
 	:global(.layer-row:hover .layer-menu),
 	:global(.layer-row:focus-within .layer-menu),
-	:global(.layer-menu[data-open]) {
+	:global(.layer-menu[data-menu-active='true']) {
 		opacity: 1;
 	}
 	@media (hover: none) {

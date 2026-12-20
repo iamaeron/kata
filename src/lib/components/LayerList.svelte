@@ -57,7 +57,7 @@
 					{#if kidsOf(c)}
 						<button
 							type="button"
-							class="flex h-4 w-4 shrink-0 cursor-pointer items-center justify-center border-0 bg-transparent p-0 text-[10px] text-mut hover:text-ink"
+							class="flex h-4 w-4 shrink-0 cursor-pointer items-center justify-center rounded border-0 bg-transparent p-0 text-[10px] text-mut hover:bg-[#343333] hover:text-ink"
 							aria-label="Toggle children"
 							aria-expanded={editor.expanded.has(c.id)}
 							onclick={() => editor.toggleExpand(c.id)}
@@ -69,6 +69,7 @@
 					{/if}
 					<LayerActions shape={c}>
 						<ItemButton
+							hoverClass="hover:bg-[#343333]"
 							on={editor.sel.has(c.id)}
 							title={idx === 0
 								? 'Base shape (click to select)'
@@ -123,7 +124,7 @@
 				{#if kidsOf(s)}
 					<button
 						type="button"
-						class="flex h-4 w-4 shrink-0 cursor-pointer items-center justify-center border-0 bg-transparent p-0 text-[10px] text-mut hover:text-ink"
+						class="flex h-4 w-4 shrink-0 cursor-pointer items-center justify-center rounded border-0 bg-transparent p-0 text-[10px] text-mut hover:bg-[#343333] hover:text-ink"
 						aria-label="Toggle children"
 						aria-expanded={editor.expanded.has(s.id)}
 						onclick={() => editor.toggleExpand(s.id)}
@@ -135,6 +136,7 @@
 				{/if}
 				<LayerActions shape={s}>
 					<ItemButton
+						hoverClass="hover:bg-[#343333]"
 						on={editor.sel.has(s.id)}
 						title="Drag to reorder"
 						onclick={(e) => editor.selectLayer(s.id, e.shiftKey)}
