@@ -1287,7 +1287,7 @@ export class Editor {
 			return;
 		}
 		const val = Math.max(0, Math.min(1, v));
-		this.mutate(() => jobs.forEach(({ s }) => (s.smooth = val)));
+		this.changeProperty(() => jobs.forEach(({ s }) => (s.smooth = val)));
 	}
 
 	/* ---------- rotation ---------- */

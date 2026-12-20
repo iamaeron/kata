@@ -43,18 +43,18 @@
 		id: number;
 		x: number;
 		value: number;
-		kind: 'radius' | 'stroke';
+		kind: 'radius' | 'stroke' | 'smoothing';
 		moved: boolean;
 	} | null = null;
 
-	function startDrag(e: PointerEvent, kind: 'radius' | 'stroke' = 'radius') {
+	function startDrag(e: PointerEvent, kind: 'radius' | 'stroke' | 'smoothing' = 'radius') {
 		if (drag || e.button !== 0 || !e.isPrimary) return;
 		scrubbed = false;
 		(e.currentTarget as HTMLElement).setPointerCapture(e.pointerId);
 		drag = {
 			id: e.pointerId,
 			x: e.clientX,
-			value: kind === 'stroke' ? s.sw : vals[0],
+			value: kind === 'smoothing' ? (smoothPct[0] ?? 0) : kind === 'stroke' ? s.sw : vals[0],
 			kind,
 			moved: false
 		};
@@ -69,9 +69,14 @@
 		scrubbed = true;
 		const value = Math.max(
 			0,
-			r2(drag.value + Math.round(dx / 4) * (drag.kind === 'stroke' ? 0.05 : 0.25))
+			r2(
+				drag.value +
+					Math.round(dx / 4) *
+						(drag.kind === 'smoothing' ? 1 : drag.kind === 'stroke' ? 0.05 : 0.25)
+			)
 		);
-		if (drag.kind === 'stroke') editor.setProp('sw', value);
+		if (drag.kind === 'smoothing') editor.applySmooth(Math.min(100, value) / 100);
+		else if (drag.kind === 'stroke') editor.setProp('sw', value);
 		else editor.applyRadius(value);
 	}
 
@@ -106,7 +111,10 @@
 		</span>
 		<input
 			onclick={(e) => {
-				if (!['corner-radius', 'stroke-width'].includes(e.currentTarget.id) || !scrubbed)
+				if (
+					!['corner-radius', 'stroke-width', 'corner-smoothing'].includes(e.currentTarget.id) ||
+					!scrubbed
+				)
 					e.currentTarget.select();
 			}}
 			id={k === 'sw' ? 'stroke-width' : undefined}
@@ -240,7 +248,12 @@
 					</span>
 					<input
 						onclick={(e) => {
-							if (!['corner-radius', 'stroke-width'].includes(e.currentTarget.id) || !scrubbed)
+							if (
+								!['corner-radius', 'stroke-width', 'corner-smoothing'].includes(
+									e.currentTarget.id
+								) ||
+								!scrubbed
+							)
 								e.currentTarget.select();
 						}}
 						aria-label="Angle in degrees"
@@ -290,7 +303,12 @@
 						</span>
 						<input
 							onclick={(e) => {
-								if (!['corner-radius', 'stroke-width'].includes(e.currentTarget.id) || !scrubbed)
+								if (
+									!['corner-radius', 'stroke-width', 'corner-smoothing'].includes(
+										e.currentTarget.id
+									) ||
+									!scrubbed
+								)
 									e.currentTarget.select();
 							}}
 							type="text"
@@ -325,13 +343,22 @@
 					</span>
 					<input
 						onclick={(e) => {
-							if (!['corner-radius', 'stroke-width'].includes(e.currentTarget.id) || !scrubbed)
+							if (
+								!['corner-radius', 'stroke-width', 'corner-smoothing'].includes(
+									e.currentTarget.id
+								) ||
+								!scrubbed
+							)
 								e.currentTarget.select();
 						}}
 						type="text"
 						onkeydown={expressionKeys}
 						aria-label="Smoothing"
-						class="h-7 w-full pr-6 pl-7 text-right tabular-nums disabled:opacity-40"
+						id="corner-smoothing"
+						onpointerdown={(e) => startDrag(e, 'smoothing')}
+						onpointermove={scrub}
+						onlostpointercapture={endDrag}
+						class="h-7 w-full cursor-ew-resize touch-none pr-6 pl-7 text-right tabular-nums disabled:cursor-default disabled:opacity-40"
 						disabled={!smoothVals.length}
 						placeholder="Mixed"
 						title={smoothVals.length
