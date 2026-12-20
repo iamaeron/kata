@@ -18,11 +18,11 @@
 
 <div class="flex min-h-full flex-col gap-3 py-1">
 	<section aria-label="Canvas guides" class="space-y-3 rounded-lg bg-white/[0.035] p-3">
-		<div class="flex items-center justify-between gap-3">
-			<label for="grid" class="w-8 shrink-0 text-mut">Canvas</label>
+		<div class="grid grid-cols-2 items-center gap-3">
+			<label for="grid" class="text-mut">Canvas</label>
 			<SelectField
 				id="grid"
-				class="min-w-0 flex-1"
+				class="w-full"
 				triggerClass="h-7 border-0"
 				ariaLabel="Canvas size"
 				value={String(editor.grid)}
@@ -30,11 +30,11 @@
 				onChange={(value) => editor.setGrid(+value)}
 			/>
 		</div>
-		<div class="flex items-center justify-between gap-3">
-			<label for="snap" class="w-8 shrink-0 text-mut">Snap</label>
+		<div class="grid grid-cols-2 items-center gap-3">
+			<label for="snap" class="text-mut">Snap</label>
 			<SelectField
 				id="snap"
-				class="min-w-0 flex-1"
+				class="w-full"
 				triggerClass="h-7 border-0"
 				ariaLabel="Snap to grid"
 				value={String(editor.step)}
