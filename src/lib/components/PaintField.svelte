@@ -1,4 +1,5 @@
 <script lang="ts">
+	import type { Snippet } from 'svelte';
 	import { commitExpression, expressionKeys } from '@/core/expressions';
 	import ColorPicker, { ChromeVariant } from 'svelte-awesome-color-picker';
 	import { Popover } from 'base-ui-svelte/popover';
@@ -9,12 +10,14 @@
 		kind,
 		label,
 		value,
-		opacity
+		opacity,
+		children
 	}: {
 		kind: string;
 		label: string;
 		value: string;
 		opacity: number;
+		children?: Snippet;
 	} = $props();
 	let open = $state(false);
 	let pickerHex = $state('#eeeeee');
@@ -51,103 +54,108 @@
 	}
 </script>
 
-<div bind:this={wrapper} class="flex items-center gap-2 py-2">
-	<span class="w-10 shrink-0 font-medium">{label}</span>
-	<div class="relative min-w-0 flex-1">
-		<SelectField
-			class="w-full"
-			triggerClass="!pl-9 min-h-8"
-			ariaLabel={label + ' paint'}
-			value={custom ? 'custom' : value}
-			{options}
-			onChange={(next) =>
-				editor.setProp(kind, next === 'custom' ? (custom ? value : '#fab283') : next)}
-		/>
-		<Popover.Root
-			bind:open
-			onOpenChange={(next) => {
-				if (next) preparePicker();
-				else editor.endPropertyDrag();
-			}}
-		>
-			<Popover.Trigger
-				aria-label={label + ' color picker'}
-				title={'Choose ' + label.toLowerCase() + ' color'}
-				data-ui-trigger
-				class="paint-swatch absolute top-1/2 left-2 size-5 -translate-y-1/2 overflow-hidden rounded border-0 p-0"
+<div bind:this={wrapper} class="space-y-2 py-3">
+	<div class="font-medium">{label}</div>
+	<div class="flex items-center gap-1.5">
+		<div class="relative min-w-0 flex-1">
+			<SelectField
+				class="w-full"
+				triggerClass="h-8 !pl-9"
+				ariaLabel={label + ' paint'}
+				value={custom ? 'custom' : value}
+				{options}
+				onChange={(next) =>
+					editor.setProp(kind, next === 'custom' ? (custom ? value : '#fab283') : next)}
+			/>
+			<Popover.Root
+				bind:open
+				onOpenChange={(next) => {
+					if (next) preparePicker();
+					else editor.endPropertyDrag();
+				}}
 			>
-				<span
-					class="absolute inset-0"
-					style:background={value === 'none' ? 'transparent' : color}
-					style:opacity
-				></span>
-				{#if value === 'none'}<span class="empty absolute inset-0"></span>{/if}
-			</Popover.Trigger>
-			<Popover.Portal>
-				<Popover.Positioner side="left" align="start" sideOffset={12} class="z-60">
-					<Popover.Popup
-						aria-label={label + ' color'}
-						class="picker rounded-xl border border-line bg-panel p-2 shadow-xl"
-						onpointerdown={() => editor.beginPropertyDrag()}
-						onpointerup={() => editor.endPropertyDrag()}
-						onpointercancel={() => editor.endPropertyDrag()}
-					>
-						<Popover.Title class="mb-2 flex items-center justify-between px-2 font-medium">
-							{label} color
-							<Popover.Close
-								aria-label="Close color picker"
-								class="cursor-pointer rounded px-2 text-mut hover:text-ink"
-							>
-								×
-							</Popover.Close>
-						</Popover.Title>
-						{#if open}
-							<ColorPicker
-								hex={pickerHex}
-								components={ChromeVariant}
-								sliderDirection="horizontal"
-								isDialog={false}
-								isAlpha
-								onInput={({ rgb }) => {
-									if (!rgb) return;
-									const hex =
-										'#' +
-										[rgb.r, rgb.g, rgb.b]
-											.map((n) => Math.round(n).toString(16).padStart(2, '0'))
-											.join('');
-									editor.setProp(kind, hex);
-									editor.setProp(kind + 'Opacity', rgb.a);
-								}}
-							/>
-						{/if}
-					</Popover.Popup>
-				</Popover.Positioner>
-			</Popover.Portal>
-		</Popover.Root>
+				<Popover.Trigger
+					aria-label={label + ' color picker'}
+					title={'Choose ' + label.toLowerCase() + ' color'}
+					data-ui-trigger
+					class="paint-swatch absolute top-1/2 left-2 size-5 -translate-y-1/2 overflow-hidden rounded border-0 p-0"
+				>
+					<span
+						class="absolute inset-0"
+						style:background={value === 'none' ? 'transparent' : color}
+						style:opacity
+					></span>
+					{#if value === 'none'}<span class="empty absolute inset-0"></span>{/if}
+				</Popover.Trigger>
+				<Popover.Portal>
+					<Popover.Positioner side="left" align="start" sideOffset={12} class="z-60">
+						<Popover.Popup
+							aria-label={label + ' color'}
+							class="picker rounded-xl border border-line bg-panel p-2 shadow-xl"
+							onpointerdown={() => editor.beginPropertyDrag()}
+							onpointerup={() => editor.endPropertyDrag()}
+							onpointercancel={() => editor.endPropertyDrag()}
+						>
+							<Popover.Title class="mb-2 flex items-center justify-between px-2 font-medium">
+								{label} color
+								<Popover.Close
+									aria-label="Close color picker"
+									class="cursor-pointer rounded px-2 text-mut hover:text-ink"
+								>
+									×
+								</Popover.Close>
+							</Popover.Title>
+							{#if open}
+								<ColorPicker
+									hex={pickerHex}
+									components={ChromeVariant}
+									sliderDirection="horizontal"
+									isDialog={false}
+									isAlpha
+									onInput={({ rgb }) => {
+										if (!rgb) return;
+										const hex =
+											'#' +
+											[rgb.r, rgb.g, rgb.b]
+												.map((n) => Math.round(n).toString(16).padStart(2, '0'))
+												.join('');
+										editor.setProp(kind, hex);
+										editor.setProp(kind + 'Opacity', rgb.a);
+									}}
+								/>
+							{/if}
+						</Popover.Popup>
+					</Popover.Positioner>
+				</Popover.Portal>
+			</Popover.Root>
+		</div>
+		<label class="relative shrink-0">
+			<input
+				onclick={(e) => e.currentTarget.select()}
+				type="text"
+				onkeydown={expressionKeys}
+				aria-label={label + ' opacity'}
+				class="no-spin h-8 w-14 pr-5 text-right tabular-nums"
+				value={Math.round(opacity * 100)}
+				onchange={(e) => {
+					commitExpression(e.currentTarget, Math.round(opacity * 100), (n) =>
+						editor.setProp(kind + 'Opacity', Math.max(0, Math.min(100, n)) / 100)
+					);
+					e.currentTarget.value = String(
+						Math.round(
+							(kind === 'fill'
+								? (editor.selShapes[0] ?? editor.style).fillOpacity
+								: (editor.selShapes[0] ?? editor.style).strokeOpacity)! * 100
+						)
+					);
+				}}
+			/>
+			<span class="pointer-events-none absolute top-1/2 right-1.5 -translate-y-1/2 text-mut">
+				%
+			</span>
+		</label>
+		{@render children?.()}
 	</div>
-	<label class="relative shrink-0">
-		<input
-			onclick={(e) => e.currentTarget.select()}
-			type="text"
-			onkeydown={expressionKeys}
-			aria-label={label + ' opacity'}
-			class="no-spin h-8 w-14 pr-5 text-right tabular-nums"
-			value={Math.round(opacity * 100)}
-			onchange={(e) => {
-				commitExpression(e.currentTarget, Math.round(opacity * 100), (n) =>
-					editor.setProp(kind + 'Opacity', Math.max(0, Math.min(100, n)) / 100)
-				);
-				e.currentTarget.value = String(
-					Math.round(
-						(kind === 'fill'
-							? (editor.selShapes[0] ?? editor.style).fillOpacity
-							: (editor.selShapes[0] ?? editor.style).strokeOpacity)! * 100
-					)
-				);
-			}}
-		/>
-		<span class="pointer-events-none absolute top-1/2 right-1.5 -translate-y-1/2 text-mut">%</span>
-	</label>
 </div>
 
 <style>

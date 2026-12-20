@@ -90,7 +90,7 @@
 			}}
 			type="text"
 			onkeydown={expressionKeys}
-			class="w-full pr-2 pl-7 text-right tabular-nums"
+			class="h-8 w-full pr-2 pl-7 text-right tabular-nums"
 			aria-label={label}
 			value={r2(value)}
 			{disabled}
@@ -106,6 +106,7 @@
 	<Row {label}>
 		<SelectField
 			class="w-0 flex-1"
+			triggerClass="h-8"
 			ariaLabel={label}
 			{value}
 			options={opts.map((o) => ({ value: o, label: o }))}
@@ -163,7 +164,7 @@
 						type="text"
 						readonly
 						aria-label={'Selection ' + k}
-						class="w-full pr-2 pl-7 text-right tabular-nums"
+						class="h-8 w-full pr-2 pl-7 text-right tabular-nums"
 						onclick={(e) => e.currentTarget.select()}
 						value={r2(combo[k as keyof typeof combo])}
 					/>
@@ -182,7 +183,7 @@
 				type="text"
 				aria-label="Scale selection percentage"
 				title="Scale the whole selection proportionally. 50 halves its size, 200 doubles it."
-				class="w-full pr-6 pl-7 text-right tabular-nums"
+				class="h-8 w-full pr-6 pl-7 text-right tabular-nums"
 				value="100"
 				onclick={(e) => e.currentTarget.select()}
 				onkeydown={expressionKeys}
@@ -210,7 +211,7 @@
 				title="Degrees clockwise — [ and ] rotate by 15°, with Shift by 90°"
 				type="text"
 				onkeydown={expressionKeys}
-				class="w-full pr-6 pl-7 text-right tabular-nums"
+				class="h-8 w-full pr-6 pl-7 text-right tabular-nums"
 				placeholder="Mixed"
 				value={sameRot ? rotFmt(rots[0]) : ''}
 				onchange={(e) => {
@@ -229,9 +230,12 @@
 
 <div class="divide-y divide-line">
 	<PaintField kind="fill" label="Fill" value={s.fill} opacity={s.fillOpacity ?? 1} />
-	<PaintField kind="stroke" label="Stroke" value={s.stroke} opacity={s.strokeOpacity ?? 1} />
+	<PaintField kind="stroke" label="Stroke" value={s.stroke} opacity={s.strokeOpacity ?? 1}>
+		<div class="w-16 shrink-0">
+			{@render num('sw', 'Stroke width', s.sw, 0.25)}
+		</div>
+	</PaintField>
 </div>
-{@render num('sw', 'Weight', s.sw, 0.25)}
 {@render selRow('cap', 'Ends', ['round', 'butt', 'square'], s.cap)}
 
 {#if ss.length}
@@ -252,7 +256,7 @@
 					onkeydown={expressionKeys}
 					id="corner-radius"
 					aria-label="Corner radius"
-					class="no-spin w-full cursor-ew-resize touch-none pr-2 pl-7 text-right tabular-nums focus:cursor-text"
+					class="no-spin h-8 w-full cursor-ew-resize touch-none pr-2 pl-7 text-right tabular-nums focus:cursor-text"
 					placeholder="Mixed"
 					value={same ? r2(vals[0]) : ''}
 					title="Drag horizontally or type a radius"
@@ -286,7 +290,7 @@
 				type="text"
 				onkeydown={expressionKeys}
 				aria-label="Smoothing"
-				class="w-full pr-2 pl-7 text-right tabular-nums"
+				class="h-8 w-full pr-2 pl-7 text-right tabular-nums"
 				placeholder="Mixed"
 				title="Continuous corner curve (%) — 0 = circular arcs, 100 = full squircle"
 				value={smoothSame ? smoothPct[0] : ''}
