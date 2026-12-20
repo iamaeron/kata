@@ -54,7 +54,7 @@
 	}
 </script>
 
-<div bind:this={wrapper} class="space-y-2.5 py-5">
+<div bind:this={wrapper} class="space-y-2.5">
 	<div class="font-medium">{label}</div>
 	<div class="flex items-center gap-1.5">
 		<div class="relative min-w-0 flex-1">
@@ -135,7 +135,7 @@
 				type="text"
 				onkeydown={expressionKeys}
 				aria-label={label + ' opacity'}
-				class="no-spin h-7 w-14 pr-5 text-right tabular-nums"
+				class="no-spin h-7 w-12 pr-5 text-right tabular-nums"
 				value={Math.round(opacity * 100)}
 				onchange={(e) => {
 					commitExpression(e.currentTarget, Math.round(opacity * 100), (n) =>

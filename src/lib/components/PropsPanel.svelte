@@ -115,210 +115,221 @@
 	</Row>
 {/snippet}
 
-{#if editor.edit}
-	<div class="mb-1.5 flex flex-wrap gap-1">
-		<Btn id="edone" small onclick={() => (editor.edit = null)}>Done</Btn>
-		{#if editor.edit.seg != null}
-			<Btn id="esdel" small onclick={() => editor.delSeg()}>Delete segment</Btn>
-		{:else}
-			<Btn id="epdel" small onclick={() => editor.delPt()}>
-				{editor.edit.pis && editor.edit.pis.length > 1
-					? `Delete ${editor.edit.pis.length} points`
-					: 'Delete point'}
-			</Btn>
-			{#if editor.edit.pis && editor.edit.pis.length > 1}
-				<Btn
-					id="epfuse"
-					small
-					title="Merge selected points into one at their center"
-					onclick={() => editor.fusePts()}
-				>
-					Fuse points
+<div class="space-y-3">
+	{#if editor.edit}
+		<div class="mb-1.5 flex flex-wrap gap-1">
+			<Btn id="edone" small onclick={() => (editor.edit = null)}>Done</Btn>
+			{#if editor.edit.seg != null}
+				<Btn id="esdel" small onclick={() => editor.delSeg()}>Delete segment</Btn>
+			{:else}
+				<Btn id="epdel" small onclick={() => editor.delPt()}>
+					{editor.edit.pis && editor.edit.pis.length > 1
+						? `Delete ${editor.edit.pis.length} points`
+						: 'Delete point'}
 				</Btn>
-			{/if}
-		{/if}
-		<Btn id="eclose" small onclick={() => editor.toggleClose()}>Close / open</Btn>
-	</div>
-{/if}
-
-<h3 class="mt-2 mb-3 font-semibold capitalize first:mt-0">
-	{ss.length ? (ss.length > 1 ? `${ss.length} shapes` : one!.name || one!.type) : 'Default style'}
-</h3>
-
-{#if ss.length}
-	<div class="mb-6 grid grid-cols-2 gap-2" aria-label="Dimensions and transform">
-		{#if one && G}
-			{#each G as k (k)}
-				{@render num(k, k, geoVal(k), 0.5)}
-			{/each}
-		{:else if combo}
-			{#each ['x', 'y', 'w', 'h'] as k}
-				<div class="relative min-w-0">
-					<span
-						aria-hidden="true"
-						class="pointer-events-none absolute inset-y-0 left-2 flex items-center text-xs text-mut"
+				{#if editor.edit.pis && editor.edit.pis.length > 1}
+					<Btn
+						id="epfuse"
+						small
+						title="Merge selected points into one at their center"
+						onclick={() => editor.fusePts()}
 					>
-						{k}
-					</span>
+						Fuse points
+					</Btn>
+				{/if}
+			{/if}
+			<Btn id="eclose" small onclick={() => editor.toggleClose()}>Close / open</Btn>
+		</div>
+	{/if}
+
+	<section class="rounded-lg bg-white/[0.035] p-3" aria-label="Element properties">
+		<h3 class="font-semibold capitalize">
+			{ss.length
+				? ss.length > 1
+					? `${ss.length} shapes`
+					: one!.name || one!.type
+				: 'Default style'}
+		</h3>
+
+		{#if ss.length}
+			<div class="mt-3 grid grid-cols-2 gap-2" aria-label="Dimensions and transform">
+				{#if one && G}
+					{#each G as k (k)}
+						{@render num(k, k, geoVal(k), 0.5)}
+					{/each}
+				{:else if combo}
+					{#each ['x', 'y', 'w', 'h'] as k}
+						<div class="relative min-w-0">
+							<span
+								aria-hidden="true"
+								class="pointer-events-none absolute inset-y-0 left-2 flex items-center text-xs text-mut"
+							>
+								{k}
+							</span>
+							<input
+								type="text"
+								readonly
+								aria-label={'Selection ' + k}
+								class="h-7 w-full pr-2 pl-7 text-right tabular-nums"
+								onclick={(e) => e.currentTarget.select()}
+								value={r2(combo[k as keyof typeof combo])}
+							/>
+						</div>
+					{/each}
+				{/if}
+				<div class="relative min-w-0">
+					<label
+						for="selection-scale"
+						class="absolute inset-y-0 left-2 flex items-center text-xs text-mut"
+					>
+						<IconScale size={16} />
+					</label>
 					<input
+						id="selection-scale"
 						type="text"
-						readonly
-						aria-label={'Selection ' + k}
-						class="h-7 w-full pr-2 pl-7 text-right tabular-nums"
+						aria-label="Scale selection percentage"
+						title="Scale the whole selection proportionally. 50 halves its size, 200 doubles it."
+						class="h-7 w-full pr-6 pl-7 text-right tabular-nums"
+						value="100"
 						onclick={(e) => e.currentTarget.select()}
-						value={r2(combo[k as keyof typeof combo])}
-					/>
-				</div>
-			{/each}
-		{/if}
-		<div class="relative min-w-0">
-			<label
-				for="selection-scale"
-				class="absolute inset-y-0 left-2 flex items-center text-xs text-mut"
-			>
-				<IconScale size={16} />
-			</label>
-			<input
-				id="selection-scale"
-				type="text"
-				aria-label="Scale selection percentage"
-				title="Scale the whole selection proportionally. 50 halves its size, 200 doubles it."
-				class="h-7 w-full pr-6 pl-7 text-right tabular-nums"
-				value="100"
-				onclick={(e) => e.currentTarget.select()}
-				onkeydown={expressionKeys}
-				onchange={(e) => {
-					commitExpression(e.currentTarget, 100, (n) => editor.scaleSelection(n));
-					e.currentTarget.value = '100';
-				}}
-			/>
-			<span class="pointer-events-none absolute inset-y-0 right-2 flex items-center text-mut">
-				%
-			</span>
-		</div>
-		<div class="relative min-w-0">
-			<span
-				aria-hidden="true"
-				class="pointer-events-none absolute inset-y-0 left-2 flex items-center text-xs text-mut"
-			>
-				<IconAngle size={16} />
-			</span>
-			<input
-				onclick={(e) => {
-					if (e.currentTarget.id !== 'corner-radius' || !scrubbed) e.currentTarget.select();
-				}}
-				aria-label="Angle in degrees"
-				title="Degrees clockwise — [ and ] rotate by 15°, with Shift by 90°"
-				type="text"
-				onkeydown={expressionKeys}
-				class="h-7 w-full pr-6 pl-7 text-right tabular-nums"
-				placeholder="Mixed"
-				value={sameRot ? rotFmt(rots[0]) : ''}
-				onchange={(e) => {
-					commitExpression(e.currentTarget, sameRot ? rots[0] : NaN, (n) => editor.setRot(n));
-				}}
-			/>
-			<span
-				aria-hidden="true"
-				class="pointer-events-none absolute inset-y-0 right-2 flex items-center text-mut"
-			>
-				°
-			</span>
-		</div>
-	</div>
-{/if}
-
-<div class="mb-4 divide-y divide-line border-y border-line">
-	<PaintField kind="fill" label="Fill" value={s.fill} opacity={s.fillOpacity ?? 1} />
-	<PaintField kind="stroke" label="Stroke" value={s.stroke} opacity={s.strokeOpacity ?? 1}>
-		<div class="w-16 shrink-0">
-			{@render num('sw', 'Stroke width', s.sw, 0.25)}
-		</div>
-	</PaintField>
-</div>
-{@render selRow('cap', 'Ends', ['round', 'butt', 'square'], s.cap)}
-
-{#if ss.length && (vals.length || smoothVals.length)}
-	<section class="mt-6 space-y-2.5 border-t border-line pt-5" aria-label="Corner">
-		<h3 class="font-medium">Corner</h3>
-		<div class="grid grid-cols-2 gap-2">
-			{#if vals.length}
-				<div class="relative min-w-0">
-					<span
-						aria-hidden="true"
-						class="pointer-events-none absolute inset-y-0 left-2 flex items-center text-mut"
-					>
-						<IconRadius size={16} />
-					</span>
-					<input
-						onclick={(e) => {
-							if (e.currentTarget.id !== 'corner-radius' || !scrubbed) e.currentTarget.select();
-						}}
-						type="text"
 						onkeydown={expressionKeys}
-						id="corner-radius"
-						aria-label="Corner radius"
-						class="no-spin h-7 w-full cursor-ew-resize touch-none pr-2 pl-7 text-right tabular-nums focus:cursor-text"
-						placeholder="Mixed"
-						value={same ? r2(vals[0]) : ''}
-						title="Drag horizontally or type a radius"
-						onpointerdown={(e) => startDrag(e, true)}
-						onpointermove={scrub}
-						onlostpointercapture={endDrag}
 						onchange={(e) => {
-							const field = e.currentTarget;
-							commitExpression(field, same ? vals[0] : NaN, (n) =>
-								editor.applyRadius(Math.max(0, n))
-							);
-							const radii = editor.radVals();
-							field.value = radii.every((v) => v === radii[0]) ? String(r2(radii[0])) : '';
+							commitExpression(e.currentTarget, 100, (n) => editor.scaleSelection(n));
+							e.currentTarget.value = '100';
 						}}
 					/>
+					<span class="pointer-events-none absolute inset-y-0 right-2 flex items-center text-mut">
+						%
+					</span>
 				</div>
-			{/if}
-			{#if smoothVals.length}
 				<div class="relative min-w-0">
 					<span
 						aria-hidden="true"
 						class="pointer-events-none absolute inset-y-0 left-2 flex items-center text-xs text-mut"
 					>
-						S
+						<IconAngle size={16} />
 					</span>
 					<input
 						onclick={(e) => {
 							if (e.currentTarget.id !== 'corner-radius' || !scrubbed) e.currentTarget.select();
 						}}
+						aria-label="Angle in degrees"
+						title="Degrees clockwise — [ and ] rotate by 15°, with Shift by 90°"
 						type="text"
 						onkeydown={expressionKeys}
-						aria-label="Smoothing"
 						class="h-7 w-full pr-6 pl-7 text-right tabular-nums"
 						placeholder="Mixed"
-						title="Continuous corner curve (%) — 0 = circular arcs, 100 = full squircle"
-						value={smoothSame ? smoothPct[0] : ''}
+						value={sameRot ? rotFmt(rots[0]) : ''}
 						onchange={(e) => {
-							commitExpression(e.currentTarget, smoothSame ? smoothPct[0] : NaN, (n) =>
-								editor.applySmooth(Math.max(0, Math.min(100, n)) / 100)
-							);
+							commitExpression(e.currentTarget, sameRot ? rots[0] : NaN, (n) => editor.setRot(n));
 						}}
 					/>
 					<span
 						aria-hidden="true"
 						class="pointer-events-none absolute inset-y-0 right-2 flex items-center text-mut"
 					>
-						%
+						°
 					</span>
 				</div>
-			{/if}
-		</div>
+			</div>
+		{/if}
 	</section>
-{/if}
+	<section class="rounded-lg bg-white/[0.035] p-3" aria-label="Fill">
+		<PaintField kind="fill" label="Fill" value={s.fill} opacity={s.fillOpacity ?? 1} />
+	</section>
+	<section class="space-y-3 rounded-lg bg-white/[0.035] p-3" aria-label="Stroke">
+		<PaintField kind="stroke" label="Stroke" value={s.stroke} opacity={s.strokeOpacity ?? 1}>
+			<div class="w-14 shrink-0">
+				{@render num('sw', 'Stroke width', s.sw, 0.25)}
+			</div>
+		</PaintField>
+		{@render selRow('cap', 'Ends', ['round', 'butt', 'square'], s.cap)}
+	</section>
 
-{#if one && one.type === 'path'}
-	{@render selRow('fr', 'Fill rule', ['nonzero', 'evenodd'], one.fr)}
-{/if}
+	{#if ss.length && (vals.length || smoothVals.length)}
+		<section class="space-y-2.5 rounded-lg bg-white/[0.035] p-3" aria-label="Corner">
+			<h3 class="font-medium">Corner</h3>
+			<div class="grid grid-cols-2 gap-2">
+				{#if vals.length}
+					<div class="relative min-w-0">
+						<span
+							aria-hidden="true"
+							class="pointer-events-none absolute inset-y-0 left-2 flex items-center text-mut"
+						>
+							<IconRadius size={16} />
+						</span>
+						<input
+							onclick={(e) => {
+								if (e.currentTarget.id !== 'corner-radius' || !scrubbed) e.currentTarget.select();
+							}}
+							type="text"
+							onkeydown={expressionKeys}
+							id="corner-radius"
+							aria-label="Corner radius"
+							class="no-spin h-7 w-full cursor-ew-resize touch-none pr-2 pl-7 text-right tabular-nums focus:cursor-text"
+							placeholder="Mixed"
+							value={same ? r2(vals[0]) : ''}
+							title="Drag horizontally or type a radius"
+							onpointerdown={(e) => startDrag(e, true)}
+							onpointermove={scrub}
+							onlostpointercapture={endDrag}
+							onchange={(e) => {
+								const field = e.currentTarget;
+								commitExpression(field, same ? vals[0] : NaN, (n) =>
+									editor.applyRadius(Math.max(0, n))
+								);
+								const radii = editor.radVals();
+								field.value = radii.every((v) => v === radii[0]) ? String(r2(radii[0])) : '';
+							}}
+						/>
+					</div>
+				{/if}
+				{#if smoothVals.length}
+					<div class="relative min-w-0">
+						<span
+							aria-hidden="true"
+							class="pointer-events-none absolute inset-y-0 left-2 flex items-center text-xs text-mut"
+						>
+							S
+						</span>
+						<input
+							onclick={(e) => {
+								if (e.currentTarget.id !== 'corner-radius' || !scrubbed) e.currentTarget.select();
+							}}
+							type="text"
+							onkeydown={expressionKeys}
+							aria-label="Smoothing"
+							class="h-7 w-full pr-6 pl-7 text-right tabular-nums"
+							placeholder="Mixed"
+							title="Continuous corner curve (%) — 0 = circular arcs, 100 = full squircle"
+							value={smoothSame ? smoothPct[0] : ''}
+							onchange={(e) => {
+								commitExpression(e.currentTarget, smoothSame ? smoothPct[0] : NaN, (n) =>
+									editor.applySmooth(Math.max(0, Math.min(100, n)) / 100)
+								);
+							}}
+						/>
+						<span
+							aria-hidden="true"
+							class="pointer-events-none absolute inset-y-0 right-2 flex items-center text-mut"
+						>
+							%
+						</span>
+					</div>
+				{/if}
+			</div>
+		</section>
+	{/if}
 
-{#if one && one.type === 'subtract'}
-	<p class="my-1 text-mut">
-		Subtract layer: expand it in the Layers list and select a child to edit its position or shape.
-	</p>
-{/if}
+	{#if one && one.type === 'path'}
+		<section class="rounded-lg bg-white/[0.035] p-3" aria-label="Path options">
+			{@render selRow('fr', 'Fill rule', ['nonzero', 'evenodd'], one.fr)}
+		</section>
+	{/if}
+
+	{#if one && one.type === 'subtract'}
+		<p class="my-1 text-mut">
+			Subtract layer: expand it in the Layers list and select a child to edit its position or shape.
+		</p>
+	{/if}
+</div>

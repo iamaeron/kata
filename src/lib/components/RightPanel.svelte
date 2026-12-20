@@ -14,13 +14,13 @@
 	];
 </script>
 
-<div class="flex min-h-full flex-col py-1">
-	<section aria-label="Canvas guides" class="space-y-4 border-b border-line pb-5">
+<div class="flex min-h-full flex-col gap-3 py-1">
+	<section aria-label="Canvas guides" class="space-y-3 rounded-lg bg-white/[0.035] p-3">
 		<div class="flex items-center justify-between gap-3">
 			<label for="snap" class="text-mut">Snap</label>
 			<SelectField
 				id="snap"
-				class="w-36"
+				class="min-w-0 flex-1"
 				triggerClass="h-7 border-0"
 				ariaLabel="Snap to grid"
 				value={String(editor.step)}
@@ -39,8 +39,8 @@
 		</label>
 	</section>
 	{#if editor.icons.length}
-		<div id="props" class="py-5"><PropsPanel /></div>
-		<section class="mt-auto border-t border-line pt-5">
+		<div id="props"><PropsPanel /></div>
+		<section class="mt-auto rounded-lg bg-white/[0.035] p-3">
 			<Popover.Root>
 				<Popover.Trigger
 					class="flex h-8 w-full cursor-pointer items-center justify-center rounded-md bg-[#2a2929] font-medium hover:bg-[#343333] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-acc"
