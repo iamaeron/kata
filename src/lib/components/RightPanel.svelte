@@ -14,8 +14,8 @@
 	];
 </script>
 
-<div class="flex min-h-full flex-col gap-2">
-	<section aria-label="Canvas guides" class="space-y-2 rounded-lg bg-white/[0.035] p-2">
+<div class="flex min-h-full flex-col gap-3 py-1">
+	<section aria-label="Canvas guides" class="space-y-3 rounded-lg bg-white/[0.035] p-3">
 		<div class="flex items-center justify-between gap-3">
 			<label for="snap" class="text-mut">Snap</label>
 			<SelectField
@@ -40,7 +40,7 @@
 	</section>
 	{#if editor.icons.length}
 		<div id="props"><PropsPanel /></div>
-		<section class="mt-auto rounded-lg bg-white/[0.035] p-2">
+		<section class="mt-auto rounded-lg bg-white/[0.035] p-3">
 			<Popover.Root>
 				<Popover.Trigger
 					class="flex h-8 w-full cursor-pointer items-center justify-center rounded-md bg-[#2a2929] font-medium hover:bg-[#343333] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-acc"
