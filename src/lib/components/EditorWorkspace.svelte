@@ -205,7 +205,7 @@
 		</div>
 		<aside
 			id="right"
-			class="overflow-auto border-l border-line bg-panel p-3 max-[900px]:border-t max-[900px]:border-l-0"
+			class="overflow-auto border-l border-line bg-panel p-2 max-[900px]:border-t max-[900px]:border-l-0"
 		>
 			<RightPanel />
 		</aside>

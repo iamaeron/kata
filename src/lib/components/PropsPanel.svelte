@@ -115,7 +115,7 @@
 	</Row>
 {/snippet}
 
-<div class="space-y-3">
+<div class="space-y-2">
 	{#if editor.edit}
 		<div class="mb-1.5 flex flex-wrap gap-1">
 			<Btn id="edone" small onclick={() => (editor.edit = null)}>Done</Btn>
@@ -142,7 +142,7 @@
 		</div>
 	{/if}
 
-	<section class="rounded-lg bg-white/[0.035] p-3" aria-label="Element properties">
+	<section class="rounded-lg bg-white/[0.035] p-2" aria-label="Element properties">
 		<h3 class="font-semibold capitalize">
 			{ss.length
 				? ss.length > 1
@@ -152,7 +152,7 @@
 		</h3>
 
 		{#if ss.length}
-			<div class="mt-3 grid grid-cols-2 gap-2" aria-label="Dimensions and transform">
+			<div class="mt-2 grid grid-cols-2 gap-1.5" aria-label="Dimensions and transform">
 				{#if one && G}
 					{#each G as k (k)}
 						{@render num(k, k, geoVal(k), 0.5)}
@@ -234,10 +234,10 @@
 			</div>
 		{/if}
 	</section>
-	<section class="rounded-lg bg-white/[0.035] p-3" aria-label="Fill">
+	<section class="rounded-lg bg-white/[0.035] p-2" aria-label="Fill">
 		<PaintField kind="fill" label="Fill" value={s.fill} opacity={s.fillOpacity ?? 1} />
 	</section>
-	<section class="space-y-3 rounded-lg bg-white/[0.035] p-3" aria-label="Stroke">
+	<section class="space-y-2 rounded-lg bg-white/[0.035] p-2" aria-label="Stroke">
 		<PaintField kind="stroke" label="Stroke" value={s.stroke} opacity={s.strokeOpacity ?? 1}>
 			<div class="w-14 shrink-0">
 				{@render num('sw', 'Stroke width', s.sw, 0.25)}
@@ -247,7 +247,7 @@
 	</section>
 
 	{#if ss.length && (vals.length || smoothVals.length)}
-		<section class="space-y-2.5 rounded-lg bg-white/[0.035] p-3" aria-label="Corner">
+		<section class="space-y-2 rounded-lg bg-white/[0.035] p-2" aria-label="Corner">
 			<h3 class="font-medium">Corner</h3>
 			<div class="grid grid-cols-2 gap-2">
 				{#if vals.length}
@@ -322,7 +322,7 @@
 	{/if}
 
 	{#if one && one.type === 'path'}
-		<section class="rounded-lg bg-white/[0.035] p-3" aria-label="Path options">
+		<section class="rounded-lg bg-white/[0.035] p-2" aria-label="Path options">
 			{@render selRow('fr', 'Fill rule', ['nonzero', 'evenodd'], one.fr)}
 		</section>
 	{/if}
