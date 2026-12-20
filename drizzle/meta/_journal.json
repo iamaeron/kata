@@ -15,6 +15,13 @@
       "when": 1797696918931,
       "tag": "0001_dear_black_widow",
       "breakpoints": true
+    },
+    {
+      "idx": 2,
+      "version": "7",
+      "when": 1797779888337,
+      "tag": "0002_glorious_proudstar",
+      "breakpoints": true
     }
   ]
 }

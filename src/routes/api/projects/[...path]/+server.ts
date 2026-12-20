@@ -45,8 +45,42 @@ const handler: RequestHandler = async (event) => {
 		const actor = await service.principal(event);
 		if (parts.length === 1 && method === 'GET')
 			return json(await service.readProject(projectId, actor));
-		if (parts.length === 1 && method === 'PUT')
-			return json(await service.saveChanges(projectId, actor, body));
+		if (parts.length === 1 && method === 'PUT') {
+			const first = Array.isArray(body.changes)
+				? (body.changes.find((change: unknown) => change && typeof change === 'object') as
+						| { iconId?: unknown; data?: { name?: unknown } | null; expectedRevision?: unknown }
+						| undefined)
+				: undefined;
+			const activityId =
+				actor.keyId && typeof first?.iconId === 'string'
+					? await service.startMcpActivity(projectId, actor, {
+							kind:
+								first.data === null
+									? 'delete'
+									: first.expectedRevision === null
+										? 'create'
+										: 'update',
+							name: typeof first.data?.name === 'string' ? first.data.name.slice(0, 160) : 'Icon',
+							iconId: first.iconId
+						})
+					: undefined;
+			try {
+				const result = await service.saveChanges(projectId, actor, body);
+				if (activityId)
+					await service
+						.finishMcpActivity(projectId, actor, activityId, {
+							failed: result.conflicts.length > 0
+						})
+						.catch(() => {});
+				return json(result);
+			} catch (e) {
+				if (activityId)
+					await service
+						.finishMcpActivity(projectId, actor, activityId, { failed: true })
+						.catch(() => {});
+				throw e;
+			}
+		}
 		if (parts.length === 2 && action === 'revision' && method === 'GET')
 			return json(await service.readProject(projectId, actor, true));
 		error(404, 'Endpoint not found.');

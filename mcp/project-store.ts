@@ -173,7 +173,9 @@ export class ProjectIconStore {
 			const working = structuredClone(before.icons);
 			const result = fn(working);
 			const after = working.length ? validateIcons(working) : [];
-			const old = new Map(before.icons.map((icon) => [icon.id, icon]));
+			const old = new Map(
+				(before.icons.length ? validateIcons(before.icons) : []).map((icon) => [icon.id, icon])
+			);
 			const next = new Map(after.map((icon) => [icon.id, icon]));
 			const changes: Write['changes'] = [];
 			for (const id of new Set([...old.keys(), ...next.keys()])) {

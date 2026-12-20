@@ -157,3 +157,13 @@ KATA_TEST_DATABASE_URL=postgres://YOUR_TEST_DATABASE KATA_TEST_BASE_URL=http://1
 `group_shapes` accepts an icon, optional variant, `shapeIds` for at least two top-level layers, and an optional group name. `ungroup_shape` restores a top-level group’s children. Both preserve child IDs.
 
 A `group` shape has a nonempty `children` array and preserves child paint order. Use groups as subtract bases or cutters in `set_shapes`; overlapping child geometry is combined as a union. Subtract shapes still need at least two children, with the first child as the base.
+
+### Icon activity
+
+MCP mutations record project-scoped activity in PostgreSQL. The editor receives it through its existing four-second revision poll, including when the icon revision has not changed yet. Completed activity stays available for twelve seconds so fast operations still appear. Creating/updating skeletons reveal the saved icon with a dither animation; reduced-motion preferences skip the animation. Failed operations clear their loaders, and abandoned activity expires after two minutes. Activity never inserts placeholder icons into the saved collection.
+
+Apply migrations with `pnpm db:migrate` before using this feature. Activity integration checks create and clean up disposable projects in the configured test database:
+
+```sh
+KATA_TEST_DATABASE_URL=postgres://YOUR_TEST_DATABASE KATA_TEST_BASE_URL=http://127.0.0.1:5186 pnpm exec tsx tests/mcp-activity.integration.ts
+```

@@ -4,6 +4,7 @@ import { error } from '@sveltejs/kit';
 import type { RequestEvent } from '@sveltejs/kit';
 import { db, repositories } from './db';
 import {
+	mcpActivities,
 	projects,
 	icons,
 	projectKeys,
@@ -14,7 +15,7 @@ import {
 	user
 } from './db/schema';
 import { validateIcons } from '../core/authoring';
-import type { Icon, Shape } from '../core/types';
+import type { ActivityKind, Icon, Shape } from '../core/types';
 
 type Tx = Parameters<Parameters<typeof db.transaction>[0]>[0];
 type Principal = { userId: string; keyId?: never } | { keyId: string; userId?: never };
@@ -122,6 +123,7 @@ export async function deleteProject(projectId: string, ownerUserId: string) {
 		await tx.delete(iconSnapshots).where(eq(iconSnapshots.projectId, projectId));
 		await tx.delete(projectEvents).where(eq(projectEvents.projectId, projectId));
 		await tx.delete(projectOperations).where(eq(projectOperations.projectId, projectId));
+		await tx.delete(mcpActivities).where(eq(mcpActivities.projectId, projectId));
 		// Import retry markers must survive so an acknowledged import cannot create
 		// a new project again after the user deletes its destination.
 	});
@@ -133,12 +135,74 @@ export async function createProject(ownerUserId: string, name: unknown) {
 		.returning();
 	return project;
 }
+async function recentActivities(tx: Tx, projectId: string) {
+	const rows = await tx
+		.select()
+		.from(mcpActivities)
+		.where(
+			and(
+				eq(mcpActivities.projectId, projectId),
+				sql`(${mcpActivities.status} = 'running' and ${mcpActivities.startedAt} > now() - interval '2 minutes') or (${mcpActivities.finishedAt} > now() - interval '12 seconds' and ${mcpActivities.projectId} = ${projectId})`
+			)
+		)
+		.orderBy(desc(mcpActivities.startedAt))
+		.limit(50);
+	return rows.map((row) => ({
+		id: row.id,
+		kind: row.kind,
+		name: row.name,
+		iconId: row.iconId ?? undefined,
+		startedAt: row.startedAt.getTime(),
+		finishedAt: row.finishedAt?.getTime(),
+		failed: row.status === 'failed'
+	}));
+}
+export async function startMcpActivity(
+	projectId: string,
+	actor: Principal,
+	activity: { kind: ActivityKind; name: string; iconId?: string }
+) {
+	return db.transaction(async (tx) => {
+		await authorize(tx, projectId, actor);
+		await tx
+			.delete(mcpActivities)
+			.where(
+				and(
+					eq(mcpActivities.projectId, projectId),
+					sql`${mcpActivities.startedAt} < now() - interval '10 minutes'`
+				)
+			);
+		const id = randomUUID();
+		await tx.insert(mcpActivities).values({ id, projectId, ...activity });
+		return id;
+	});
+}
+export async function finishMcpActivity(
+	projectId: string,
+	actor: Principal,
+	id: string,
+	details: { iconId?: string; name?: string; failed?: boolean }
+) {
+	return db.transaction(async (tx) => {
+		await authorize(tx, projectId, actor);
+		await tx
+			.update(mcpActivities)
+			.set({
+				status: details.failed ? 'failed' : 'done',
+				finishedAt: new Date(),
+				...(details.iconId ? { iconId: details.iconId } : {}),
+				...(details.name ? { name: details.name } : {})
+			})
+			.where(and(eq(mcpActivities.projectId, projectId), eq(mcpActivities.id, id)));
+	});
+}
 export async function readProject(projectId: string, actor: Principal, revisionOnly = false) {
 	return db.transaction(
 		async (tx) => {
 			const p = await authorize(tx, projectId, actor);
-			if (revisionOnly) return { revision: String(p.revision) };
-			return snapshot(tx, projectId);
+			const activity = await recentActivities(tx, projectId);
+			if (revisionOnly) return { revision: String(p.revision), activity };
+			return { ...(await snapshot(tx, projectId)), activity };
 		},
 		{ isolationLevel: 'repeatable read', accessMode: 'read only' }
 	);
