@@ -43,18 +43,28 @@
 		id: number;
 		x: number;
 		value: number;
-		kind: 'radius' | 'stroke' | 'smoothing';
+		kind: 'radius' | 'stroke' | 'smoothing' | 'x' | 'y' | 'w' | 'h';
 		moved: boolean;
 	} | null = null;
 
-	function startDrag(e: PointerEvent, kind: 'radius' | 'stroke' | 'smoothing' = 'radius') {
+	function startDrag(
+		e: PointerEvent,
+		kind: 'radius' | 'stroke' | 'smoothing' | 'x' | 'y' | 'w' | 'h' = 'radius'
+	) {
 		if (drag || e.button !== 0 || !e.isPrimary) return;
 		scrubbed = false;
 		(e.currentTarget as HTMLElement).setPointerCapture(e.pointerId);
 		drag = {
 			id: e.pointerId,
 			x: e.clientX,
-			value: kind === 'smoothing' ? (smoothPct[0] ?? 0) : kind === 'stroke' ? s.sw : vals[0],
+			value:
+				kind === 'smoothing'
+					? (smoothPct[0] ?? 0)
+					: kind === 'stroke'
+						? s.sw
+						: kind === 'radius'
+							? vals[0]
+							: geoVal(kind),
 			kind,
 			moved: false
 		};
@@ -67,17 +77,18 @@
 		if (!drag.moved && Math.abs(dx) < 3) return;
 		drag.moved = true;
 		scrubbed = true;
-		const value = Math.max(
-			0,
-			r2(
-				drag.value +
-					Math.round(dx / 4) *
-						(drag.kind === 'smoothing' ? 1 : drag.kind === 'stroke' ? 0.05 : 0.25)
-			)
+		const next = r2(
+			drag.value +
+				Math.round(dx / 4) * (drag.kind === 'smoothing' ? 1 : drag.kind === 'stroke' ? 0.05 : 0.25)
 		);
+		const value =
+			drag.kind === 'x' || drag.kind === 'y'
+				? next
+				: Math.max(drag.kind === 'w' || drag.kind === 'h' ? 0.01 : 0, next);
 		if (drag.kind === 'smoothing') editor.applySmooth(Math.min(100, value) / 100);
 		else if (drag.kind === 'stroke') editor.setProp('sw', value);
-		else editor.applyRadius(value);
+		else if (drag.kind === 'radius') editor.applyRadius(value);
+		else editor.setProp(drag.kind, value);
 	}
 
 	function endDrag(e?: PointerEvent) {
@@ -111,21 +122,18 @@
 		</span>
 		<input
 			onclick={(e) => {
-				if (
-					!['corner-radius', 'stroke-width', 'corner-smoothing'].includes(e.currentTarget.id) ||
-					!scrubbed
-				)
-					e.currentTarget.select();
+				if (!scrubbed) e.currentTarget.select();
 			}}
-			id={k === 'sw' ? 'stroke-width' : undefined}
+			id={k === 'sw' ? 'stroke-width' : `prop-${k}`}
 			type="text"
 			onpointerdown={(e) => {
 				if (k === 'sw') startDrag(e, 'stroke');
+				else if (k === 'x' || k === 'y' || k === 'w' || k === 'h') startDrag(e, k);
 			}}
 			onpointermove={scrub}
 			onlostpointercapture={endDrag}
 			onkeydown={expressionKeys}
-			class="h-7 w-full pr-2 pl-7 text-right tabular-nums {k === 'sw'
+			class="h-7 w-full pr-2 pl-7 text-right tabular-nums {['sw', 'x', 'y', 'w', 'h'].includes(k)
 				? 'cursor-ew-resize touch-none'
 				: ''}"
 			aria-label={label}
