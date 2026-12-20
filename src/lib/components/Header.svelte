@@ -33,12 +33,13 @@
 		{#if editor.projectName}
 			<nav aria-label="Project breadcrumb" class="flex min-w-0 items-center gap-2 text-xs">
 				<a
-					class="inline-flex aspect-square size-7 shrink-0 items-center justify-center rounded-md border-0 bg-[#2a2929] p-0 text-mut hover:bg-[#343333] focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-acc active:bg-accbg"
+					class="inline-flex shrink-0 items-center gap-1.5 rounded-md border-0 bg-[#2a2929] px-2 py-0.5 text-mut [font:inherit] hover:bg-[#343333] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-acc"
 					href="/dashboard"
 					aria-label="Projects"
 					title="Projects"
 				>
 					<IconFolder size={22} aria-hidden="true" />
+					Projects
 				</a>
 				<span class="text-mut" aria-hidden="true">/</span>
 				<span class="max-w-36 truncate text-ink" aria-current="page" title={editor.projectName}>
