@@ -3,6 +3,7 @@
 	let { onConnectMcp }: { onConnectMcp?: () => void } = $props();
 	import IconFlatten from '@/assets/icons/icon-flatten.svelte';
 	import IconFolder from '@/assets/icons/icon-folder.svelte';
+	import IconPlug from '@/assets/icons/icon-plug.svelte';
 	import IconRedo from '@/assets/icons/icon-redo.svelte';
 	import IconUndo from '@/assets/icons/icon-undo.svelte';
 	import { editor } from '@/core/editor.svelte.ts';
@@ -32,11 +33,12 @@
 		{#if editor.projectName}
 			<nav aria-label="Project breadcrumb" class="flex min-w-0 items-center gap-2 text-xs">
 				<a
-					class="inline-flex shrink-0 items-center gap-1.5 text-mut hover:text-ink"
+					class="inline-flex aspect-square size-7 shrink-0 items-center justify-center rounded-md border-0 bg-[#2a2929] p-0 text-mut hover:bg-[#343333] focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-acc active:bg-accbg"
 					href="/dashboard"
+					aria-label="Projects"
+					title="Projects"
 				>
-					<IconFolder size={16} aria-hidden="true" />
-					Projects
+					<IconFolder size={22} aria-hidden="true" />
 				</a>
 				<span class="text-mut" aria-hidden="true">/</span>
 				<span class="max-w-36 truncate text-ink" aria-current="page" title={editor.projectName}>
@@ -63,7 +65,10 @@
 	</div>
 	<div class="flex flex-wrap items-center justify-end gap-2 max-[900px]:justify-start">
 		{#if editor.projectName}
-			<Btn small onclick={onConnectMcp}>Connect MCP</Btn>
+			<Btn small class="inline-flex items-center gap-1.5" onclick={onConnectMcp}>
+				<IconPlug size={22} aria-hidden="true" />
+				Connect MCP
+			</Btn>
 		{:else if page.data.user}
 			<a class="rounded-md bg-[#2a2929] px-2 py-1 text-xs hover:bg-[#343333]" href="/dashboard">
 				Your projects
