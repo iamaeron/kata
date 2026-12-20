@@ -30,12 +30,12 @@
 		stroke-linejoin="round"
 	/>
 	<rect
-		x="-1.5"
+		x="-3.5"
 		y="9.5"
 		width="18"
 		height="5"
 		rx="2.5"
-		transform="rotate(270 7.5 12)"
+		transform="rotate(270 5.5 12)"
 		fill="none"
 		stroke="currentColor"
 		stroke-width="2"
@@ -43,11 +43,11 @@
 		stroke-linejoin="round"
 	/>
 	<ellipse
-		cx="18.5"
+		cx="20.5"
 		cy="20.5"
 		rx="0.5"
 		ry="0.5"
-		transform="rotate(270 18.5 20.5)"
+		transform="rotate(270 20.5 20.5)"
 		fill="currentColor"
 		stroke="currentColor"
 		stroke-width="2"
@@ -55,11 +55,11 @@
 		stroke-linejoin="round"
 	/>
 	<ellipse
-		cx="18.5"
+		cx="20.5"
 		cy="3.5"
 		rx="0.5"
 		ry="0.5"
-		transform="rotate(270 18.5 3.5)"
+		transform="rotate(270 20.5 3.5)"
 		fill="currentColor"
 		stroke="currentColor"
 		stroke-width="2"
@@ -67,11 +67,11 @@
 		stroke-linejoin="round"
 	/>
 	<ellipse
-		cx="18.5"
-		cy="12"
+		cx="20.5"
+		cy="11.92"
 		rx="0.5"
 		ry="0.5"
-		transform="rotate(270 18.5 12)"
+		transform="rotate(270 20.5 11.92)"
 		fill="currentColor"
 		stroke="currentColor"
 		stroke-width="2"
