@@ -175,7 +175,7 @@
 				aria-label="Search icons"
 				title="Search icons"
 				aria-expanded={searchOpen}
-				class="inline-flex aspect-square size-7 shrink-0 cursor-pointer items-center justify-center rounded-md border-0 bg-transparent p-0 text-inherit [font:inherit] hover:bg-bg focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-acc active:bg-accbg"
+				class="inline-flex aspect-square size-7 shrink-0 cursor-pointer items-center justify-center rounded-md border-0 bg-transparent p-0 text-inherit [font:inherit] hover:bg-[#343333] focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-acc active:bg-[#2a2929]"
 				onclick={toggleSearch}
 			>
 				<IconSearch size={16} />
@@ -187,7 +187,7 @@
 							id="newi"
 							aria-label="New icon"
 							data-ui-trigger
-							class="inline-flex aspect-square size-7 shrink-0 cursor-pointer items-center justify-center rounded-md border-0 bg-transparent p-0 text-inherit [font:inherit] hover:bg-bg focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-acc active:bg-accbg"
+							class="inline-flex aspect-square size-7 shrink-0 cursor-pointer items-center justify-center rounded-md border-0 bg-transparent p-0 text-inherit [font:inherit] hover:bg-[#343333] focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-acc active:bg-[#2a2929]"
 							onfocus={() => (newIconTooltipOpen = true)}
 							onblur={() => (newIconTooltipOpen = false)}
 						>
@@ -263,7 +263,8 @@
 						ondragend={resetDrag}
 					>
 						<ItemButton
-							on={i.id === editor.iconId || i.id === menuIconId}
+							on={i.id === editor.iconId}
+							hoverClass="hover:bg-[#343333]"
 							title="Drag to reorder"
 							onclick={() => editor.selectIcon(i.id)}
 						>
@@ -294,7 +295,7 @@
 								title="Icon actions"
 								data-ui-trigger
 								draggable="false"
-								class="pointer-events-none absolute top-1/2 right-1 bottom-0 inline-flex size-7 -translate-y-1/2 cursor-pointer items-center justify-center rounded-md border-0 bg-transparent p-0 text-inherit opacity-0 group-focus-within:pointer-events-auto group-focus-within:opacity-100 group-hover:pointer-events-auto group-hover:opacity-100 hover:bg-bg focus-visible:opacity-100 focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-acc data-[open]:pointer-events-auto data-[open]:opacity-100"
+								class="pointer-events-none absolute top-1/2 right-1 bottom-0 inline-flex size-7 -translate-y-1/2 cursor-pointer items-center justify-center rounded-md border-0 bg-transparent p-0 text-inherit opacity-0 group-focus-within:pointer-events-auto group-focus-within:opacity-100 group-hover:pointer-events-auto group-hover:opacity-100 hover:bg-[#343333] focus-visible:opacity-100 focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-acc data-[open]:pointer-events-auto data-[open]:bg-[#2a2929] data-[open]:text-ink data-[open]:opacity-100"
 								ondragstart={(e) => {
 									e.preventDefault();
 									e.stopPropagation();
