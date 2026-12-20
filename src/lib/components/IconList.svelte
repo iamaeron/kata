@@ -14,6 +14,7 @@
 	import SelectField from './ui/SelectField.svelte';
 
 	let dragId = $state<string | null>(null);
+	let menuIconId = $state<string | null>(null);
 	let overId = $state<string | null>(null);
 	let after = $state(false);
 	let listEl: HTMLDivElement;
@@ -259,7 +260,7 @@
 						ondragend={resetDrag}
 					>
 						<ItemButton
-							on={i.id === editor.iconId}
+							on={i.id === editor.iconId || i.id === menuIconId}
 							title="Drag to reorder"
 							onclick={() => editor.selectIcon(i.id)}
 						>
@@ -269,17 +270,28 @@
 								{@html svgOf(i.variants[0], 22, gridOf(i))}
 							</span>
 							<span class="flex-1 truncate">{i.name}</span>
-							<em class="text-mut not-italic group-focus-within:invisible group-hover:invisible">
+							<em
+								class="text-mut not-italic group-focus-within:invisible group-hover:invisible {menuIconId ===
+								i.id
+									? 'invisible'
+									: ''}"
+							>
 								{i.variants.length}
 							</em>
 						</ItemButton>
-						<Menu.Root modal={false}>
+						<Menu.Root
+							modal={false}
+							onOpenChange={(open) => {
+								if (open) menuIconId = i.id;
+								else if (menuIconId === i.id) menuIconId = null;
+							}}
+						>
 							<Menu.Trigger
 								aria-label="Icon actions"
 								title="Icon actions"
 								data-ui-trigger
 								draggable="false"
-								class="pointer-events-none absolute top-1/2 right-1 bottom-0 inline-flex size-7 -translate-y-1/2 cursor-pointer items-center justify-center rounded-md border-0 bg-transparent p-0 text-inherit opacity-0 group-focus-within:pointer-events-auto group-focus-within:opacity-100 group-hover:pointer-events-auto group-hover:opacity-100 hover:bg-bg focus-visible:opacity-100 focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-acc"
+								class="pointer-events-none absolute top-1/2 right-1 bottom-0 inline-flex size-7 -translate-y-1/2 cursor-pointer items-center justify-center rounded-md border-0 bg-transparent p-0 text-inherit opacity-0 group-focus-within:pointer-events-auto group-focus-within:opacity-100 group-hover:pointer-events-auto group-hover:opacity-100 hover:bg-bg focus-visible:opacity-100 focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-acc data-[open]:pointer-events-auto data-[open]:opacity-100"
 								ondragstart={(e) => {
 									e.preventDefault();
 									e.stopPropagation();
