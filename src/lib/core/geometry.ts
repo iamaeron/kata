@@ -1,3 +1,4 @@
+import { roundBoundary } from './round-boundary';
 import {
 	polylinesOfD,
 	ringsOfD,
@@ -919,9 +920,7 @@ function shapeRegion(s: Shape): Region {
 /** Round the final boolean boundary, including corners introduced by cutters. */
 function roundedSubtractD(s: Shape, d: string): string {
 	if (!d || !(s.rx && s.rx > 0)) return d;
-	const path: Shape = { ...s, type: 'path', d, rad: {} };
-	for (const corner of corners(path)) path.rad![corner.i] = s.rx;
-	return roundD(path);
+	return roundBoundary(ringsOfD(d), s.rx, s.smooth ?? DEFAULT_CORNER_SMOOTH);
 }
 
 export function pd(s: Shape): string {

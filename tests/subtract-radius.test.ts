@@ -65,3 +65,34 @@ test('holes, nested subtracts and smoothing retain rounded boundaries', () => {
 	assert.ok(pd(outer));
 	assert.ok(shapeParts(outer).length);
 });
+
+test('ellipse cut ends round across tessellation samples instead of stopping at tiny radii', () => {
+	const s: Shape = {
+		...mk('subtract', {}, ST()),
+		fill: 'none',
+		stroke: 'currentColor',
+		smooth: 0,
+		rx: 0.25,
+		children: [
+			mk('ellipse', { x: 3, y: 3, w: 18, h: 18 }, ST()),
+			mk('rect', { x: 12, y: 2.1, w: 9, h: 9.92 }, { ...ST(), fill: 'currentColor', cap: 'butt' })
+		]
+	};
+	const radii = (d: string) => [...d.matchAll(/A ([\d.e+-]+) /g)].map((m) => +m[1]);
+	const small = shapeParts(s)
+		.map((p) => String(p.attrs.d))
+		.join(' ');
+	s.rx = 1;
+	const large = shapeParts(s)
+		.map((p) => String(p.attrs.d))
+		.join(' ');
+	assert.ok(Math.max(...radii(large)) > 0.7, large);
+	assert.ok(Math.max(...radii(large)) > Math.max(...radii(small)) * 2);
+	assert.notEqual(large, small);
+	s.rx = 35;
+	const capped = shapeParts(s)
+		.map((p) => String(p.attrs.d))
+		.join(' ');
+	assert.ok(Math.max(...radii(capped)) > 0.7, capped);
+	assert.ok(!/NaN|Infinity/.test(capped));
+});
