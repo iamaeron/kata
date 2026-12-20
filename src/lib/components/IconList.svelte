@@ -1,8 +1,9 @@
 <script lang="ts">
-	import MenuHighlight from './ui/MenuHighlight.svelte';
 	import { Menu } from 'base-ui-svelte/menu';
 	import { Tooltip } from 'base-ui-svelte/tooltip';
 	import { onMount, tick, untrack } from 'svelte';
+	import IconCloud from '@/assets/icons/icon-cloud.svelte';
+	import IconCloudCheck from '@/assets/icons/icon-cloud-check.svelte';
 	import IconDuplicate from '@/assets/icons/icon-duplicate.svelte';
 	import IconPlus from '@/assets/icons/icon-plus.svelte';
 	import IconSearch from '@/assets/icons/icon-search.svelte';
@@ -10,10 +11,10 @@
 	import IconTrash from '@/assets/icons/icon-trash.svelte';
 	import { editor } from '@/core/editor.svelte.ts';
 	import { GRID_SIZES, gridOf, svgOf } from '@/core/geometry.ts';
-	import ItemButton from './ui/ItemButton.svelte';
-	import IconCloud from '@/assets/icons/icon-cloud.svelte';
-	import IconCloudCheck from '@/assets/icons/icon-cloud-check.svelte';
 	import Btn from './ui/Btn.svelte';
+	import ItemButton from './ui/ItemButton.svelte';
+	import MenuHighlight from './ui/MenuHighlight.svelte';
+
 	let { onRetry }: { onRetry?: () => void } = $props();
 
 	let dragId = $state<string | null>(null);
@@ -362,32 +363,34 @@
 			<div aria-hidden="true" class="scroll-edge-fade scroll-edge-fade-bottom"></div>
 		{/if}
 	</div>
-	<div
-		class="mt-auto mr-3 flex min-h-16 shrink-0 items-center gap-2 border-t border-line px-2 py-4 text-xs text-mut"
-		role="status"
-		aria-live="polite"
-	>
-		<span
-			aria-hidden="true"
-			class:animate-pulse={editor.projectName && editor.syncStatus === 'connecting'}
+	<div class="flex pr-3 pb-3">
+		<div
+			class="flex min-h-10 w-full items-center gap-2 rounded-lg bg-white/[0.035] px-2 py-4 text-xs text-mut"
+			role="status"
+			aria-live="polite"
 		>
-			{#if editor.projectName && editor.syncStatus === 'synced'}<IconCloudCheck
-					size={20}
-				/>{:else}<IconCloud size={20} />{/if}
-		</span>
-		{#if editor.projectName && editor.syncStatus === 'error'}
-			<span class="min-w-0 flex-1" title={editor.syncError}>Save failed</span>
-			<Btn small title={editor.syncError} onclick={onRetry}>Retry</Btn>
-		{:else}
-			<span>
-				{editor.projectName
-					? editor.syncStatus === 'connecting'
-						? 'Saving…'
-						: editor.syncStatus === 'synced'
-							? 'All changes saved'
-							: 'Waiting to sync'
-					: 'Saved in this browser'}
+			<span
+				aria-hidden="true"
+				class:animate-pulse={editor.projectName && editor.syncStatus === 'connecting'}
+			>
+				{#if editor.projectName && editor.syncStatus === 'synced'}<IconCloudCheck
+						size={20}
+					/>{:else}<IconCloud size={20} />{/if}
 			</span>
-		{/if}
+			{#if editor.projectName && editor.syncStatus === 'error'}
+				<span class="min-w-0 flex-1" title={editor.syncError}>Save failed</span>
+				<Btn small title={editor.syncError} onclick={onRetry}>Retry</Btn>
+			{:else}
+				<span>
+					{editor.projectName
+						? editor.syncStatus === 'connecting'
+							? 'Saving…'
+							: editor.syncStatus === 'synced'
+								? 'All changes saved'
+								: 'Waiting to sync'
+						: 'Saved in this browser'}
+				</span>
+			{/if}
+		</div>
 	</div>
 </div>

@@ -54,7 +54,8 @@
 	</section>
 	{#if editor.icons.length}
 		<div id="props"><PropsPanel /></div>
-		<section class="mt-auto rounded-lg bg-white/[0.035] p-3">
+		<section class="mt-auto">
+			<!-- <section class="mt-auto rounded-lg bg-white/[0.035] p-3"> -->
 			<Popover.Root>
 				<Popover.Trigger
 					class="flex h-8 w-full cursor-pointer items-center justify-center rounded-md bg-[#2a2929] font-medium hover:bg-[#343333] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-acc"
