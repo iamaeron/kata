@@ -2,6 +2,7 @@
 	import { page } from '$app/state';
 	let { onConnectMcp }: { onConnectMcp?: () => void } = $props();
 	import IconFlatten from '@/assets/icons/icon-flatten.svelte';
+	import IconFolder from '@/assets/icons/icon-folder.svelte';
 	import IconRedo from '@/assets/icons/icon-redo.svelte';
 	import IconUndo from '@/assets/icons/icon-undo.svelte';
 	import { editor } from '@/core/editor.svelte.ts';
@@ -28,13 +29,21 @@
 >
 	<div class="flex min-w-0 flex-wrap items-center gap-2">
 		<a href={editor.projectName ? '/dashboard' : '/'} class="mr-2.5 text-[15px] font-bold">Kata</a>
-		{#if editor.projectName}<a
-				class="max-w-36 truncate text-xs text-mut"
-				href="/dashboard"
-				title="Back to your projects"
-			>
-				{editor.projectName}
-			</a>{/if}
+		{#if editor.projectName}
+			<nav aria-label="Project breadcrumb" class="flex min-w-0 items-center gap-2 text-xs">
+				<a
+					class="inline-flex shrink-0 items-center gap-1.5 text-mut hover:text-ink"
+					href="/dashboard"
+				>
+					<IconFolder size={16} aria-hidden="true" />
+					Projects
+				</a>
+				<span class="text-mut" aria-hidden="true">/</span>
+				<span class="max-w-36 truncate text-ink" aria-current="page" title={editor.projectName}>
+					{editor.projectName}
+				</span>
+			</nav>
+		{/if}
 	</div>
 	<div class="flex items-center justify-center gap-2">
 		<ActionIcon id="undo" disabled={editor.undoStack.length === 0} onclick={() => editor.undo()}>
@@ -55,7 +64,6 @@
 	<div class="flex flex-wrap items-center justify-end gap-2 max-[900px]:justify-start">
 		{#if editor.projectName}
 			<Btn small onclick={onConnectMcp}>Connect MCP</Btn>
-			<a class="text-xs text-mut hover:text-ink" href="/dashboard">Projects</a>
 		{:else if page.data.user}
 			<a class="rounded-md bg-[#2a2929] px-2 py-1 text-xs hover:bg-[#343333]" href="/dashboard">
 				Your projects
