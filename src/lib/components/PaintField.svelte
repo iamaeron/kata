@@ -29,6 +29,32 @@
 		{ value: 'currentColor', label: 'Icon color' },
 		{ value: 'custom', label: 'Custom' }
 	];
+	let scrubbed = false;
+	let drag: { id: number; x: number; value: number; moved: boolean } | null = null;
+	function startOpacityDrag(e: PointerEvent) {
+		if (drag || e.button !== 0 || !e.isPrimary) return;
+		scrubbed = false;
+		(e.currentTarget as HTMLElement).setPointerCapture(e.pointerId);
+		drag = { id: e.pointerId, x: e.clientX, value: Math.round(opacity * 100), moved: false };
+		editor.beginPropertyDrag();
+	}
+	function scrubOpacity(e: PointerEvent) {
+		if (!drag || drag.id !== e.pointerId) return;
+		const dx = e.clientX - drag.x;
+		if (!drag.moved && Math.abs(dx) < 3) return;
+		drag.moved = scrubbed = true;
+		editor.setProp(
+			kind + 'Opacity',
+			Math.max(0, Math.min(100, drag.value + Math.round(dx / 4))) / 100
+		);
+	}
+	function endOpacityDrag(e?: PointerEvent) {
+		if (!drag || (e && drag.id !== e.pointerId)) return;
+		drag = null;
+		editor.endPropertyDrag();
+	}
+	$effect(() => () => endOpacityDrag());
+
 	function preparePicker() {
 		const base = custom ? value : getComputedStyle(wrapper).color;
 		// Resolve CSS colors into the hexadecimal value accepted by the picker.
@@ -53,6 +79,12 @@
 				.padStart(2, '0');
 	}
 </script>
+
+<svelte:window
+	onpointerup={endOpacityDrag}
+	onpointercancel={endOpacityDrag}
+	onblur={() => endOpacityDrag()}
+/>
 
 <div bind:this={wrapper} class="space-y-2.5">
 	<div class="font-medium">{label}</div>
@@ -131,23 +163,25 @@
 		</div>
 		<label class="relative shrink-0">
 			<input
-				onclick={(e) => e.currentTarget.select()}
+				onclick={(e) => {
+					if (!scrubbed) e.currentTarget.select();
+				}}
+				onpointerdown={startOpacityDrag}
+				onpointermove={scrubOpacity}
+				onlostpointercapture={endOpacityDrag}
 				type="text"
 				onkeydown={expressionKeys}
 				aria-label={label + ' opacity'}
-				class="no-spin h-7 w-12 pr-5 text-right tabular-nums"
+				class="no-spin h-7 w-12 cursor-ew-resize touch-none pr-5 text-right tabular-nums"
 				value={Math.round(opacity * 100)}
 				onchange={(e) => {
-					commitExpression(e.currentTarget, Math.round(opacity * 100), (n) =>
-						editor.setProp(kind + 'Opacity', Math.max(0, Math.min(100, n)) / 100)
-					);
-					e.currentTarget.value = String(
-						Math.round(
-							(kind === 'fill'
-								? (editor.selShapes[0] ?? editor.style).fillOpacity
-								: (editor.selShapes[0] ?? editor.style).strokeOpacity)! * 100
-						)
-					);
+					const current = Math.round(opacity * 100);
+					let percentage = current;
+					commitExpression(e.currentTarget, current, (n) => {
+						percentage = Math.max(0, Math.min(100, n));
+						editor.setProp(kind + 'Opacity', percentage / 100);
+					});
+					e.currentTarget.value = String(Math.round(percentage));
 				}}
 			/>
 			<span class="pointer-events-none absolute top-1/2 right-1.5 -translate-y-1/2 text-mut">
