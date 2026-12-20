@@ -2,10 +2,11 @@
 	import { commitExpression, expressionKeys } from '@/core/expressions';
 	import IconScale from '@/assets/icons/icon-scale.svelte';
 	import IconAngle from '@/assets/icons/icon-angle.svelte';
+	import IconStrokeWidth from '@/assets/icons/icon-stroke-width.svelte';
 	import IconRadius from '@/assets/icons/icon-radius.svelte';
 	import { editor } from '@/core/editor.svelte.ts';
 	import { boundsOf, boundsOfMany, r2 } from '@/core/geometry.ts';
-	import type { ShapeType } from '@/core/types.ts';
+	import type { Shape, ShapeType } from '@/core/types.ts';
 	import PaintField from './PaintField.svelte';
 	import Btn from './ui/Btn.svelte';
 	import Row from './ui/Row.svelte';
@@ -14,7 +15,9 @@
 	const ss = $derived(editor.selShapes);
 	const one = $derived(ss.length === 1 ? ss[0] : null);
 	const multi = $derived(ss.length > 1);
-	const s = $derived(ss[0] ?? editor.style);
+	const paintSource = (shape: Shape): Shape =>
+		shape.type === 'group' && shape.children?.length ? paintSource(shape.children[0]) : shape;
+	const s = $derived(ss[0] ? paintSource(ss[0]) : editor.style);
 	const GEO: Partial<Record<ShapeType, string[]>> = {
 		rect: ['x', 'y', 'w', 'h'],
 		ellipse: ['x', 'y', 'w', 'h'],
@@ -36,13 +39,25 @@
 	const smoothPct = $derived(smoothVals.map((v) => Math.round(v * 100)));
 	const smoothSame = $derived(smoothPct.length > 0 && smoothPct.every((v) => v === smoothPct[0]));
 	let scrubbed = false;
-	let drag: { id: number; x: number; radius: number; moved: boolean } | null = null;
+	let drag: {
+		id: number;
+		x: number;
+		value: number;
+		kind: 'radius' | 'stroke';
+		moved: boolean;
+	} | null = null;
 
-	function startDrag(e: PointerEvent, radius = false) {
+	function startDrag(e: PointerEvent, kind: 'radius' | 'stroke' = 'radius') {
 		if (drag || e.button !== 0 || !e.isPrimary) return;
 		scrubbed = false;
-		if (radius) (e.currentTarget as HTMLElement).setPointerCapture(e.pointerId);
-		drag = { id: e.pointerId, x: e.clientX, radius: radius ? vals[0] : 0, moved: false };
+		(e.currentTarget as HTMLElement).setPointerCapture(e.pointerId);
+		drag = {
+			id: e.pointerId,
+			x: e.clientX,
+			value: kind === 'stroke' ? s.sw : vals[0],
+			kind,
+			moved: false
+		};
 		editor.beginPropertyDrag();
 	}
 
@@ -52,7 +67,12 @@
 		if (!drag.moved && Math.abs(dx) < 3) return;
 		drag.moved = true;
 		scrubbed = true;
-		editor.applyRadius(Math.max(0, r2(drag.radius + Math.round(dx / 4) / 4)));
+		const value = Math.max(
+			0,
+			r2(drag.value + Math.round(dx / 4) * (drag.kind === 'stroke' ? 0.05 : 0.25))
+		);
+		if (drag.kind === 'stroke') editor.setProp('sw', value);
+		else editor.applyRadius(value);
 	}
 
 	function endDrag(e?: PointerEvent) {
@@ -82,15 +102,24 @@
 			aria-hidden="true"
 			class="pointer-events-none absolute inset-y-0 left-2 flex items-center text-xs text-mut"
 		>
-			{shortFieldLabel(k, label)}
+			{#if k === 'sw'}<IconStrokeWidth size={16} />{:else}{shortFieldLabel(k, label)}{/if}
 		</span>
 		<input
 			onclick={(e) => {
-				if (e.currentTarget.id !== 'corner-radius' || !scrubbed) e.currentTarget.select();
+				if (!['corner-radius', 'stroke-width'].includes(e.currentTarget.id) || !scrubbed)
+					e.currentTarget.select();
 			}}
+			id={k === 'sw' ? 'stroke-width' : undefined}
 			type="text"
+			onpointerdown={(e) => {
+				if (k === 'sw') startDrag(e, 'stroke');
+			}}
+			onpointermove={scrub}
+			onlostpointercapture={endDrag}
 			onkeydown={expressionKeys}
-			class="h-7 w-full pr-2 pl-7 text-right tabular-nums"
+			class="h-7 w-full pr-2 pl-7 text-right tabular-nums {k === 'sw'
+				? 'cursor-ew-resize touch-none'
+				: ''}"
 			aria-label={label}
 			value={r2(value)}
 			{disabled}
@@ -211,7 +240,8 @@
 					</span>
 					<input
 						onclick={(e) => {
-							if (e.currentTarget.id !== 'corner-radius' || !scrubbed) e.currentTarget.select();
+							if (!['corner-radius', 'stroke-width'].includes(e.currentTarget.id) || !scrubbed)
+								e.currentTarget.select();
 						}}
 						aria-label="Angle in degrees"
 						title="Degrees clockwise — [ and ] rotate by 15°, with Shift by 90°"
@@ -260,7 +290,8 @@
 						</span>
 						<input
 							onclick={(e) => {
-								if (e.currentTarget.id !== 'corner-radius' || !scrubbed) e.currentTarget.select();
+								if (!['corner-radius', 'stroke-width'].includes(e.currentTarget.id) || !scrubbed)
+									e.currentTarget.select();
 							}}
 							type="text"
 							onkeydown={expressionKeys}
@@ -270,7 +301,7 @@
 							placeholder="Mixed"
 							value={same ? r2(vals[0]) : ''}
 							title="Drag horizontally or type a radius"
-							onpointerdown={(e) => startDrag(e, true)}
+							onpointerdown={(e) => startDrag(e, 'radius')}
 							onpointermove={scrub}
 							onlostpointercapture={endDrag}
 							onchange={(e) => {
@@ -294,7 +325,8 @@
 					</span>
 					<input
 						onclick={(e) => {
-							if (e.currentTarget.id !== 'corner-radius' || !scrubbed) e.currentTarget.select();
+							if (!['corner-radius', 'stroke-width'].includes(e.currentTarget.id) || !scrubbed)
+								e.currentTarget.select();
 						}}
 						type="text"
 						onkeydown={expressionKeys}

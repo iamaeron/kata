@@ -37,7 +37,9 @@
 	}
 
 	const kidsOf = (s: Shape) =>
-		s.type === 'subtract' && s.children && s.children.length ? s.children : null;
+		(s.type === 'subtract' || s.type === 'group') && s.children && s.children.length
+			? s.children
+			: null;
 	const label = (s: Shape) => (s.type === 'subtract' ? 'subtract' : s.name || s.type);
 </script>
 
@@ -49,7 +51,7 @@
 	</span>
 {/snippet}
 
-{#snippet nested(list: Shape[], depth: number)}
+{#snippet nested(list: Shape[], depth: number, parentType: string)}
 	<div class="flex flex-col gap-0.5 {depth > 1 ? 'ml-4 border-l border-line pl-1.5' : ''}">
 		{#each list as c, idx (c.id)}
 			<div class="relative">
@@ -71,20 +73,22 @@
 						<ItemButton
 							hoverClass="hover:bg-[#343333]"
 							on={editor.sel.has(c.id)}
-							title={idx === 0
-								? 'Base shape (click to select)'
-								: 'Subtracted shape (click to select)'}
+							title={parentType !== 'subtract'
+								? 'Click to select layer'
+								: idx === 0
+									? 'Base shape (click to select)'
+									: 'Subtracted shape (click to select)'}
 							onclick={(e) => editor.selectLayer(c.id, e.shiftKey)}
 						>
 							{@render thumb(c)}
 							<span class="flex-1 truncate text-left">
-								{idx === 0 ? 'base' : 'cut'} · {label(c)}
+								{parentType === 'subtract' ? `${idx === 0 ? 'base' : 'cut'} · ` : ''}{label(c)}
 							</span>
 						</ItemButton>
 					</LayerActions>
 				</div>
 				{#if kidsOf(c) && editor.expanded.has(c.id)}
-					{@render nested(kidsOf(c)!, depth + 1)}
+					{@render nested(kidsOf(c)!, depth + 1, c.type)}
 				{/if}
 			</div>
 		{/each}
@@ -152,7 +156,7 @@
 		</div>
 		{#if kidsOf(s) && editor.expanded.has(s.id)}
 			<div class="ml-4 border-l border-line pl-1.5">
-				{@render nested(kidsOf(s)!, 1)}
+				{@render nested(kidsOf(s)!, 1, s.type)}
 			</div>
 		{/if}
 	{/each}

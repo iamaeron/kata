@@ -183,7 +183,7 @@ function subtractParts(s: Shape, mode: ElMode): ShapePart[] {
 		parts.push({ tag: 'path', attrs });
 	};
 
-	if (base.type === 'subtract') {
+	if (base.type === 'subtract' || base.type === 'group') {
 		const color = s.fill && s.fill !== 'none' ? s.fill : s.stroke;
 		const opacity = s.fill && s.fill !== 'none' ? (s.fillOpacity ?? 1) : (s.strokeOpacity ?? 1);
 		if (color && color !== 'none') push(shapeRegion(base), color, opacity);
@@ -196,6 +196,20 @@ function subtractParts(s: Shape, mode: ElMode): ShapePart[] {
 }
 
 export function shapeParts(s: Shape, mode: ElMode = 'plain'): ShapePart[] {
+	if (s.type === 'group') {
+		return (s.children ?? []).flatMap((child) =>
+			shapeParts(child, mode).map((part) => {
+				const attrs = { ...part.attrs };
+				if (mode !== 'plain') attrs['data-id'] = s.id;
+				if (rotOf(s)) {
+					const c = centerOf(s);
+					attrs.transform = `rotate(${rotOf(s)} ${c[0]} ${c[1]}) ${attrs.transform ?? ''}`;
+				}
+				return { ...part, attrs };
+			})
+		);
+	}
+
 	if (s.type !== 'subtract') {
 		const tag =
 			s.type === 'rect'
@@ -317,7 +331,7 @@ export function sprite(list: Icon[]) {
 }
 
 function localD(s: Shape): string {
-	if (s.type === 'path' || s.type === 'subtract') return pd(s);
+	if (s.type === 'path' || s.type === 'subtract' || s.type === 'group') return pd(s);
 	if (s.type === 'line') return `M ${r2(s.x1!)} ${r2(s.y1!)} L ${r2(s.x2!)} ${r2(s.y2!)}`;
 	if (s.type === 'ellipse') {
 		const rx = s.w! / 2,
@@ -366,7 +380,7 @@ export function shift(d: string, dx: number, dy: number) {
 }
 
 export function moved(o: Shape, dx: number, dy: number): Shape {
-	if (o.type === 'subtract' && o.children)
+	if ((o.type === 'subtract' || o.type === 'group') && o.children)
 		return { ...o, children: o.children.map((c) => moved(c, dx, dy)) };
 	const s = { ...o };
 	if (s.type === 'path') s.d = shift(o.d!, dx, dy);
@@ -391,7 +405,7 @@ export function scaled(
 	nx: number,
 	ny: number
 ): Shape {
-	if (o.type === 'subtract' && o.children)
+	if ((o.type === 'subtract' || o.type === 'group') && o.children)
 		return {
 			...o,
 			children: o.children.map((c) => scaled(c, bx, by, sx, sy, nx, ny))
@@ -480,7 +494,7 @@ export const rotOf = (s: Shape) => normDeg(s.rot || 0);
 /** Center of the shape's unrotated geometry; also the rotation pivot. */
 export function centerOf(s: Shape): number[] {
 	if (s.type === 'line') return [r2((s.x1! + s.x2!) / 2), r2((s.y1! + s.y2!) / 2)];
-	if (s.type === 'path' || s.type === 'subtract') {
+	if (s.type === 'path' || s.type === 'subtract' || s.type === 'group') {
 		const b = boundsOf(s);
 		return [r2(b.x + b.w / 2), r2(b.y + b.h / 2)];
 	}
@@ -495,7 +509,7 @@ export function boundsOf(s: Shape): Box {
 			w: Math.abs(s.x2! - s.x1!),
 			h: Math.abs(s.y2! - s.y1!)
 		};
-	if (s.type === 'path' || s.type === 'subtract') {
+	if (s.type === 'path' || s.type === 'subtract' || s.type === 'group') {
 		const d = pd(s);
 		const pts = polylinesOfD(d).flatMap((p) => p.pts);
 		if (!pts.length) return { x: 0, y: 0, w: 0, h: 0 };
@@ -949,6 +963,7 @@ function basePaintRegions(s: Shape): { fill: Region; stroke: Region } {
 }
 
 function shapeRegion(s: Shape): Region {
+	if (s.type === 'group') return [{ rings: ringsOfD(toD(s)) }];
 	if (s.type === 'subtract') {
 		const capped = cappedEllipsePath(s);
 		if (capped !== null)
@@ -970,6 +985,8 @@ function roundedSubtractD(s: Shape, d: string): string {
 }
 
 export function pd(s: Shape): string {
+	if (s.type === 'group')
+		return ringsToD(subtractRegionRings((s.children ?? []).flatMap(shapeRegion), []));
 	if (s.type === 'subtract') {
 		if (cappedEllipsePath(s) !== null)
 			return ringsToD(subtractRegionRings(shapeRegion({ ...s, rot: 0 }), []));

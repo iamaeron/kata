@@ -1,3 +1,4 @@
+import { groupLayers, ungroupLayer } from './grouping';
 import { formatSplitPath } from './split-segment';
 import { SvelteSet } from 'svelte/reactivity';
 import {
@@ -183,6 +184,7 @@ export class Editor {
 			if (this.sel.has(s.id)) continue;
 			if (s.children) {
 				const kids = this.removeSelected(s.children);
+				if (s.type === 'group' && !kids.length) continue;
 				if (s.type === 'subtract' && kids.length < 2) {
 					if (kids.length === 1) out.push(kids[0]);
 					continue;
@@ -1037,6 +1039,33 @@ export class Editor {
 		this.msg(`Flattened ${t.length} shapes into one path.`);
 	}
 
+	group() {
+		try {
+			const result = groupLayers(this.shapes, [...this.sel]);
+			this.mutate(() => {
+				this.variant.shapes = result.shapes;
+				this.setSel([result.group.id]);
+				this.expanded.add(result.group.id);
+				this.edit = null;
+			});
+		} catch (e) {
+			this.msg((e as Error).message);
+		}
+	}
+	ungroup() {
+		if (this.sel.size !== 1) return;
+		try {
+			const result = ungroupLayer(this.shapes, [...this.sel][0]);
+			this.mutate(() => {
+				this.variant.shapes = result.shapes;
+				this.setSel(result.children.map((s) => s.id));
+				this.edit = null;
+			});
+		} catch (e) {
+			this.msg((e as Error).message);
+		}
+	}
+
 	subtract() {
 		// Stack order decides the roles: shapes are painted bottom-to-top, so the
 		// lowest array index among the selection is the back/bottom layer.
@@ -1089,7 +1118,7 @@ export class Editor {
 		const t = this.selShapes.length ? this.selShapes : this.shapes;
 		if (!t.length) return;
 		const snap = (s: Shape) => {
-			if (s.type === 'subtract') {
+			if (s.type === 'subtract' || s.type === 'group') {
 				s.children?.forEach(snap);
 				return;
 			}
@@ -1146,29 +1175,36 @@ export class Editor {
 			return;
 		}
 		this.changeProperty(() =>
-			this.selShapes.forEach((s) => {
-				if (s.type === 'path' && (k === 'x' || k === 'y' || k === 'w' || k === 'h')) {
-					const b = boundsOf(s);
-					const val = Number(v) || 0;
-					if (k === 'x') {
-						const q = moved(s, val - b.x, 0);
-						s.d = q.d;
-					} else if (k === 'y') {
-						const q = moved(s, 0, val - b.y);
-						s.d = q.d;
-					} else if (k === 'w' && b.w > 1e-6) {
-						const q = scaled(s, b.x, b.y, val / b.w, 1, b.x, b.y);
-						s.d = q.d;
-					} else if (k === 'h' && b.h > 1e-6) {
-						const q = scaled(s, b.x, b.y, 1, val / b.h, b.x, b.y);
-						s.d = q.d;
+			this.selShapes
+				.flatMap(function leaves(s): Shape[] {
+					return s.type === 'group' ? (s.children ?? []).flatMap(leaves) : [s];
+				})
+				.forEach((s) => {
+					if (s.type === 'path' && (k === 'x' || k === 'y' || k === 'w' || k === 'h')) {
+						const b = boundsOf(s);
+						const val = Number(v) || 0;
+						if (k === 'x') {
+							const q = moved(s, val - b.x, 0);
+							s.d = q.d;
+						} else if (k === 'y') {
+							const q = moved(s, 0, val - b.y);
+							s.d = q.d;
+						} else if (k === 'w' && b.w > 1e-6) {
+							const q = scaled(s, b.x, b.y, val / b.w, 1, b.x, b.y);
+							s.d = q.d;
+						} else if (k === 'h' && b.h > 1e-6) {
+							const q = scaled(s, b.x, b.y, 1, val / b.h, b.x, b.y);
+							s.d = q.d;
+						}
+						return;
 					}
-					return;
-				}
-				if (s.type === 'subtract' && ['x', 'y', 'w', 'h', 'x1', 'y1', 'x2', 'y2', 'rx'].includes(k))
-					return;
-				(s as unknown as Record<string, unknown>)[k] = v;
-			})
+					if (
+						s.type === 'subtract' &&
+						['x', 'y', 'w', 'h', 'x1', 'y1', 'x2', 'y2', 'rx'].includes(k)
+					)
+						return;
+					(s as unknown as Record<string, unknown>)[k] = v;
+				})
 		);
 	}
 
@@ -1313,6 +1349,7 @@ export class Editor {
 			if (s.id === id) continue;
 			if (s.children) {
 				const kids = this.deleteShapeById(id, s.children);
+				if (s.type === 'group' && !kids.length) continue;
 				if (kids.length !== s.children.length) {
 					if (s.type === 'subtract' && kids.length < 2) {
 						if (kids.length === 1) out.push(kids[0]);
@@ -1376,8 +1413,8 @@ export class Editor {
 	editPts(id: string) {
 		const s = this.findShape(id);
 		if (!s) return;
-		if (s.type === 'subtract') {
-			this.msg('Expand the subtract layer and pick a child shape to edit its points.');
+		if (s.type === 'subtract' || s.type === 'group') {
+			this.msg('Expand the container layer and pick a child shape to edit its points.');
 			return;
 		}
 		this.mutate(() => {

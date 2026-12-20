@@ -1,3 +1,4 @@
+import { groupLayers, ungroupLayer } from '../../core/grouping';
 import { Server } from '@modelcontextprotocol/sdk/server/index.js';
 import { CallToolRequestSchema, ListToolsRequestSchema } from '@modelcontextprotocol/sdk/types.js';
 import {
@@ -92,6 +93,7 @@ function removeShapeFrom(shapes: Shape[], id: string): { shapes: Shape[]; remove
 			const res = removeShapeFrom(s.children, id);
 			if (res.removed) {
 				removed = true;
+				if (s.type === 'group' && !res.shapes.length) continue;
 				if (s.type === 'subtract' && res.shapes.length < 2) {
 					if (res.shapes.length === 1) out.push(res.shapes[0]);
 					continue;
@@ -203,10 +205,10 @@ const SHAPE_DEFS = {
 	shape: {
 		type: 'object',
 		description:
-			'A vector shape. rect/ellipse use x,y,w,h; line uses x1,y1,x2,y2; path uses uppercase absolute SVG path data d (M/L/A/C/Z); subtract combines children (children[0] is the base, the rest are cut out).',
+			'A vector shape. rect/ellipse use x,y,w,h; line uses x1,y1,x2,y2; path uses uppercase absolute SVG path data d (M/L/A/C/Z); group preserves editable children; subtract combines children (children[0] is the base, the rest are cut out).',
 		required: ['type'],
 		properties: {
-			type: { type: 'string', enum: ['rect', 'ellipse', 'line', 'path', 'subtract'] },
+			type: { type: 'string', enum: ['rect', 'ellipse', 'line', 'path', 'subtract', 'group'] },
 			...COMMON_SCHEMA_PROPS,
 			x: { type: 'number', description: 'Left edge (rect/ellipse).' },
 			y: { type: 'number', description: 'Top edge (rect/ellipse).' },
@@ -239,8 +241,9 @@ const SHAPE_DEFS = {
 			},
 			children: {
 				type: 'array',
-				minItems: 2,
-				description: 'Subtract children: first is the base shape, the rest are cut out of it.',
+				minItems: 1,
+				description:
+					'Group children or subtract children: first is the base shape, the rest are cut out of it.',
 				items: { $ref: '#/$defs/shape' }
 			}
 		}
@@ -419,6 +422,33 @@ const TOOLS = [
 		},
 		annotations: { title: 'Set shapes' }
 	},
+	{
+		name: 'group_shapes',
+		description:
+			'Group at least two top-level shapes, preserving child ids and stack order. Groups can be used as bases or cutters in subtract shapes.',
+		inputSchema: {
+			type: 'object',
+			properties: {
+				...ICON_REF_PROP,
+				...VARIANT_REF_PROP,
+				shapeIds: { type: 'array', items: { type: 'string' }, minItems: 2 },
+				name: { type: 'string' }
+			},
+			required: ['icon', 'shapeIds'],
+			additionalProperties: false
+		}
+	},
+	{
+		name: 'ungroup_shape',
+		description: 'Ungroup a top-level group without losing its children.',
+		inputSchema: {
+			type: 'object',
+			properties: { ...ICON_REF_PROP, ...VARIANT_REF_PROP, shapeId: { type: 'string' } },
+			required: ['icon', 'shapeId'],
+			additionalProperties: false
+		}
+	},
+
 	{
 		name: 'update_shape',
 		description:
@@ -683,6 +713,33 @@ async function handleTool(name: string, args: Args, store: McpIconStore): Promis
 			);
 			return result;
 		}
+		case 'group_shapes':
+		case 'ungroup_shape': {
+			const ref = reqStr(args, 'icon');
+			const { result } = await updateStore(
+				(icons) => {
+					const icon = findIconRef(icons, ref),
+						variant = findVariantRef(icon, optStr(args, 'variant'));
+					if (name === 'group_shapes') {
+						if (
+							!Array.isArray(args.shapeIds) ||
+							!args.shapeIds.every((id) => typeof id === 'string')
+						)
+							throw new Error('shapeIds: expected layer ids');
+						const grouped = groupLayers(variant.shapes, args.shapeIds as string[]);
+						if (args.name !== undefined) grouped.group.name = reqStr(args, 'name');
+						variant.shapes = grouped.shapes;
+						return { ...iconPayload(icon, variant), groupId: grouped.group.id };
+					}
+					const ungrouped = ungroupLayer(variant.shapes, reqStr(args, 'shapeId'));
+					variant.shapes = ungrouped.shapes;
+					return iconPayload(icon, variant);
+				},
+				{ kind: 'update', name: ref }
+			);
+			return result;
+		}
+
 		case 'update_shape': {
 			const ref = reqStr(args, 'icon');
 			const variantRef = optStr(args, 'variant');
@@ -862,7 +919,7 @@ export function createMcpServer(store: McpIconStore) {
 Workflow:
 1. Call list_icons / get_icon to inspect existing icons.
 2. Create an icon with create_icon (one call can include all shapes and variants), or edit an existing icon with set_shapes / update_shape.
-3. Shapes have type rect, ellipse, line, path or subtract. Rect/ellipse use x,y,w,h (circle: x=cx-r, y=cy-r, w=h=2r); line uses x1,y1,x2,y2; path uses absolute uppercase SVG path data d with only M, L, A, C, Z; subtract has children (first child is the base, rest cut out).
+3. Shapes have type rect, ellipse, line, path, group or subtract. Rect/ellipse use x,y,w,h (circle: x=cx-r, y=cy-r, w=h=2r); line uses x1,y1,x2,y2; path uses absolute uppercase SVG path data d with only M, L, A, C, Z; group preserves editable children; subtract has children (first child is the base, rest cut out).
 4. Defaults: fill="none", stroke="currentColor", sw=2, cap="round". Use fill for solid shapes; use stroke="none" when only filling.
 5. Path data must be absolute uppercase commands (AI models often write relative lowercase SVG paths — convert them or use primitives).
 6. Prefer coordinates inside 0..size; tool results report warnings for shapes outside the canvas. Call export_icon to get SVG/Svelte/TSX.

@@ -26,10 +26,22 @@
 	const topLevel = $derived(targets.every((s) => editor.shapes.some((top) => top.id === s.id)));
 	const actions = $derived([
 		{
+			label: 'Group layers',
+			icon: IconDuplicateDuotone,
+			run: () => editor.group(),
+			disabled: !topLevel || targets.length < 2
+		},
+		{
+			label: 'Ungroup',
+			icon: IconDuplicateDuotone,
+			run: () => editor.ungroup(),
+			disabled: !topLevel || targets.length !== 1 || shape.type !== 'group'
+		},
+		{
 			label: 'Edit points',
 			icon: IconSnap,
 			run: () => editor.editPts(shape.id),
-			disabled: targets.length !== 1 || shape.type === 'subtract'
+			disabled: targets.length !== 1 || shape.type === 'subtract' || shape.type === 'group'
 		},
 		{
 			label: 'Duplicate',

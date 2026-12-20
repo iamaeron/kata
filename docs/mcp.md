@@ -151,3 +151,9 @@ Run the saved HTTP checks against an isolated app/database with:
 ```sh
 KATA_TEST_DATABASE_URL=postgres://YOUR_TEST_DATABASE KATA_TEST_BASE_URL=http://127.0.0.1:5186 pnpm exec tsx tests/mcp-http.integration.ts
 ```
+
+### Editable groups
+
+`group_shapes` accepts an icon, optional variant, `shapeIds` for at least two top-level layers, and an optional group name. `ungroup_shape` restores a top-level group’s children. Both preserve child IDs.
+
+A `group` shape has a nonempty `children` array and preserves child paint order. Use groups as subtract bases or cutters in `set_shapes`; overlapping child geometry is combined as a union. Subtract shapes still need at least two children, with the first child as the base.

@@ -1,4 +1,4 @@
-export type ShapeType = 'rect' | 'ellipse' | 'line' | 'path' | 'subtract';
+export type ShapeType = 'rect' | 'ellipse' | 'line' | 'path' | 'subtract' | 'group';
 export type Cap = 'round' | 'butt' | 'square';
 export type FillRule = 'nonzero' | 'evenodd';
 export type Tool = 'select' | 'rect' | 'ellipse' | 'line' | 'pen';

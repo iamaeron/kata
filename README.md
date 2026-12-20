@@ -91,3 +91,11 @@ Available tools:
 
 Shapes support `rect`, `ellipse`, `line`, `path`, and `subtract`. Canvas sizes
 are 16, 24, and 32. Path commands use absolute uppercase `M`, `L`, `A`, `C`, `Z`.
+
+### Layer groups
+
+Select two or more top-level layers and choose **Group layers** from a layer’s actions, or press **Ctrl/Cmd+G**. Expand the group to edit individual children. **Ctrl/Cmd+Shift+G** ungroups a selected top-level group.
+
+Select a group with another layer and choose **Subtract**. Stack order still determines the base: the bottom selected layer stays, and the upper layers or groups cut into it. Groups retain their editable children and overlapping cutters form a union.
+
+Stroke width and corner radius can be adjusted by dragging their inputs horizontally or by typing a value or expression.

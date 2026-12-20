@@ -5,7 +5,7 @@ export type ShapeInput = Record<string, unknown>;
 
 type Rec = Record<string, unknown>;
 
-const SHAPE_TYPES: ShapeType[] = ['rect', 'ellipse', 'line', 'path', 'subtract'];
+const SHAPE_TYPES: ShapeType[] = ['rect', 'ellipse', 'line', 'path', 'subtract', 'group'];
 const CAPS: Cap[] = ['round', 'butt', 'square'];
 const FILL_RULES: FillRule[] = ['nonzero', 'evenodd'];
 const ICON_GRID_SIZES = [16, 24, 32];
@@ -29,7 +29,8 @@ const SHAPE_KEYS: Record<ShapeType, string[]> = {
 	ellipse: [...COMMON_KEYS, 'x', 'y', 'w', 'h'],
 	line: [...COMMON_KEYS, 'x1', 'y1', 'x2', 'y2'],
 	path: [...COMMON_KEYS, 'd', 'rad', 'smooth'],
-	subtract: [...COMMON_KEYS, 'children', 'rx', 'smooth']
+	subtract: [...COMMON_KEYS, 'children', 'rx', 'smooth'],
+	group: [...COMMON_KEYS, 'children']
 };
 
 const isRec = (v: unknown): v is Rec => typeof v === 'object' && v !== null && !Array.isArray(v);
@@ -223,8 +224,13 @@ function normalizeShape(raw: unknown, path: string, seen: Set<string>): Shape {
 		const rad = checkRad(raw.rad, `${path}.rad`);
 		if (rad && Object.keys(rad).length) shape.rad = rad;
 	} else {
-		if (!Array.isArray(raw.children) || raw.children.length < 2)
-			fail(`${path}.children`, 'a subtract shape needs at least two child shapes');
+		if (!Array.isArray(raw.children) || raw.children.length < (t === 'group' ? 1 : 2))
+			fail(
+				`${path}.children`,
+				t === 'group'
+					? 'a group needs at least one child shape'
+					: 'a subtract shape needs at least two child shapes'
+			);
 		const radius = optNum(raw.rx, `${path}.rx`);
 		if (radius !== undefined) {
 			if (radius < 0) fail(`${path}.rx`, 'must be >= 0');
@@ -327,7 +333,7 @@ export function variantFromKind(
 	const duotone = (s: Shape): Shape => {
 		const o: Shape = { ...s };
 		if (s.children) o.children = s.children.map(duotone);
-		if (o.type === 'subtract') {
+		if (o.type === 'subtract' || o.type === 'group') {
 			const base = o.children?.[0];
 			if (base) {
 				o.fill = base.fill;
@@ -409,7 +415,7 @@ export function boundsWarnings(icon: Icon, variant: Variant): BoundsWarning[] {
 	const out: BoundsWarning[] = [];
 	const walk = (shapes: Shape[], prefix: string) => {
 		shapes.forEach((s) => {
-			if (s.type === 'subtract') {
+			if (s.type === 'subtract' || s.type === 'group') {
 				walk(s.children ?? [], `${prefix}${s.id}/`);
 				return;
 			}
@@ -432,7 +438,7 @@ export function boundsWarnings(icon: Icon, variant: Variant): BoundsWarning[] {
 /** Return the shapes whose bounding boxes lie outside the grid too (helper for tools). */
 export function outsideBounds(icon: Icon, shape: Shape): boolean {
 	const grid = icon.size ?? 24;
-	if (shape.type === 'subtract') return false;
+	if (shape.type === 'subtract' || shape.type === 'group') return false;
 	const b = boundsOf(shape);
 	return b.x < 0 || b.y < 0 || b.x + b.w > grid || b.y + b.h > grid;
 }

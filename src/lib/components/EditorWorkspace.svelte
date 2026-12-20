@@ -59,6 +59,17 @@
 		if (!editor.icons.length) return;
 		const t = e.target as HTMLElement;
 		if (
+			(e.ctrlKey || e.metaKey) &&
+			e.key.toLowerCase() === 'g' &&
+			t.closest('.layer-row') &&
+			!t.closest('input,textarea,[role=menu],[role=listbox]')
+		) {
+			e.preventDefault();
+			if (e.shiftKey) editor.ungroup();
+			else editor.group();
+			return;
+		}
+		if (
 			t instanceof Element &&
 			(t.matches('input,select,textarea') ||
 				t.closest('[data-ui-trigger],[role=menu],[role=listbox]'))
@@ -73,6 +84,13 @@
 			else editor.undo();
 			return;
 		}
+		if (m && k === 'g') {
+			e.preventDefault();
+			if (e.shiftKey) editor.ungroup();
+			else editor.group();
+			return;
+		}
+
 		if (m && k === 'd') {
 			e.preventDefault();
 			editor.dupShapes();

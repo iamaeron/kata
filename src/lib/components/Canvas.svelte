@@ -849,7 +849,7 @@
 		<ShapeEl {s} mode="ed" />
 	{/each}
 	{#each editor.shapes as s (s.id)}
-		{#if s.type === 'subtract' && s.children && (editor.expanded.has(s.id) || s.children.some( (c) => editor.sel.has(c.id) ))}
+		{#if (s.type === 'subtract' || s.type === 'group') && s.children && (editor.expanded.has(s.id) || s.children.some( (c) => editor.sel.has(c.id) ))}
 			{#each s.children as c (c.id)}
 				<g class="sh" data-id={c.id} opacity="0" pointer-events="none">
 					<ShapeEl s={c} mode="plain" />
@@ -859,7 +859,7 @@
 	{/each}
 	{#each editor.shapes as s (s.id)}
 		<ShapeEl {s} mode="hit" />
-		{#if s.type === 'subtract' && s.children && s.children.some((c) => editor.sel.has(c.id))}
+		{#if (s.type === 'subtract' || s.type === 'group') && s.children && s.children.some( (c) => editor.sel.has(c.id) )}
 			{#each s.children as c (c.id)}
 				<ShapeEl s={c} mode="hit" />
 			{/each}
