@@ -2,7 +2,7 @@
 	import MenuHighlight from './ui/MenuHighlight.svelte';
 	import { Menu } from 'base-ui-svelte/menu';
 	import { Tooltip } from 'base-ui-svelte/tooltip';
-	import { onMount } from 'svelte';
+	import { onMount, tick, untrack } from 'svelte';
 	import IconDuplicate from '@/assets/icons/icon-duplicate.svelte';
 	import IconPlus from '@/assets/icons/icon-plus.svelte';
 	import IconSearch from '@/assets/icons/icon-search.svelte';
@@ -43,6 +43,51 @@
 
 	$effect(() => {
 		if (searchOpen) searchInput?.focus();
+	});
+
+	let knownIds: Set<string> | null = null;
+	let revealId = $state<string | null>(null);
+	$effect(() => {
+		const ids = editor.icons.map((icon) => icon.id);
+		const previous = knownIds;
+		knownIds = new Set(ids);
+		if (!previous || (previous.size && !ids.some((id) => previous.has(id)))) return;
+		const added = ids.filter((id) => !previous.has(id));
+		if (!added.length) return;
+		untrack(() => {
+			revealId = added.includes(editor.iconId) ? editor.iconId : added[added.length - 1];
+			if (revealId === editor.iconId) searchQuery = '';
+		});
+	});
+
+	$effect(() => {
+		const id = revealId;
+		if (!id || !visibleIcons.some((icon) => icon.id === id)) return;
+		let cancelled = false;
+		void tick().then(() => {
+			if (cancelled || !listEl) return;
+			const item = Array.from(listContentEl.querySelectorAll<HTMLElement>('[data-id]')).find(
+				(row) => row.dataset.id === id
+			);
+			if (!item) return;
+			const box = item.getBoundingClientRect();
+			const viewport = listEl.getBoundingClientRect();
+			const delta =
+				box.bottom > viewport.bottom
+					? box.bottom - viewport.bottom
+					: box.top < viewport.top
+						? box.top - viewport.top
+						: 0;
+			if (delta)
+				listEl.scrollTo({
+					top: listEl.scrollTop + delta,
+					behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'instant' : 'smooth'
+				});
+			revealId = null;
+		});
+		return () => {
+			cancelled = true;
+		};
 	});
 
 	function toggleSearch() {
