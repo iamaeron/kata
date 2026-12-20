@@ -31,18 +31,26 @@
 	<div class="flex min-w-0 flex-wrap items-center gap-2">
 		<a href={editor.projectName ? '/dashboard' : '/'} class="mr-2.5 text-[15px] font-bold">Kata</a>
 		{#if editor.projectName}
-			<nav aria-label="Project breadcrumb" class="flex min-w-0 items-center gap-2 text-xs">
-				<a
-					class="inline-flex shrink-0 items-center gap-1.5 rounded-md border-0 bg-[#2a2929] px-2 py-0.5 text-mut [font:inherit] hover:bg-[#343333] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-acc"
-					href="/dashboard"
-					aria-label="Projects"
-					title="Projects"
-				>
+			<nav aria-label="Project breadcrumb" class="flex min-w-0 items-center gap-2">
+				<Btn small class="inline-flex shrink-0 items-center gap-1.5" title="Projects">
 					<IconFolder size={22} aria-hidden="true" />
 					Projects
-				</a>
-				<span class="text-mut" aria-hidden="true">/</span>
-				<span class="max-w-36 truncate text-ink" aria-current="page" title={editor.projectName}>
+					<svg width="14" height="14" viewBox="0 0 24 24" fill="none" aria-hidden="true">
+						<path
+							d="M 6 9 L 12 15 L 18 9"
+							stroke="currentColor"
+							stroke-width="2"
+							stroke-linecap="round"
+							stroke-linejoin="round"
+						/>
+					</svg>
+				</Btn>
+				<span class="text-xs text-mut" aria-hidden="true">/</span>
+				<span
+					class="max-w-36 truncate text-xs text-ink"
+					aria-current="page"
+					title={editor.projectName}
+				>
 					{editor.projectName}
 				</span>
 			</nav>
