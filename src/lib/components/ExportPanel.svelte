@@ -24,6 +24,7 @@
 	<SelectField
 		id="size"
 		class="w-0 flex-1"
+		triggerClass="h-7 border-0"
 		ariaLabel="Export size"
 		value={String(editor.size)}
 		options={sizeOptions}
@@ -38,11 +39,11 @@
 		onchange={(e) => (editor.pngColor = e.currentTarget.value)}
 	/>
 </Row>
-<div class="my-1.5 flex flex-wrap gap-1.5">
+<div class="my-3 flex flex-wrap gap-2">
 	<Menu.Root modal={false}>
 		<Menu.Trigger
 			id="save-as"
-			class="inline-flex cursor-pointer items-center gap-1.5 rounded-md border border-line bg-panel px-2.5 py-1 text-inherit [font:inherit] hover:border-acc focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-acc"
+			class="inline-flex cursor-pointer items-center gap-1.5 rounded-md bg-[#2a2929] px-2.5 py-1 text-inherit [font:inherit] hover:bg-bg focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-acc"
 		>
 			Save as ...
 			<svg width="10" height="10" viewBox="0 0 10 10" aria-hidden="true" class="opacity-60">
@@ -77,7 +78,7 @@
 	<Menu.Root modal={false}>
 		<Menu.Trigger
 			id="copy-as"
-			class="inline-flex cursor-pointer items-center gap-1.5 rounded-md border border-line bg-panel px-2.5 py-1 text-inherit [font:inherit] hover:border-acc focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-acc"
+			class="inline-flex cursor-pointer items-center gap-1.5 rounded-md bg-[#2a2929] px-2.5 py-1 text-inherit [font:inherit] hover:bg-bg focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-acc"
 		>
 			Copy as ...
 			<svg width="10" height="10" viewBox="0 0 10 10" aria-hidden="true" class="opacity-60">
@@ -110,9 +111,13 @@
 		</Menu.Portal>
 	</Menu.Root>
 </div>
-<div class="my-1.5 flex flex-wrap gap-1.5">
-	<Btn id="xs1" onclick={() => editor.exportSprite(false)}>Sprite: this icon</Btn>
-	<Btn id="xs2" onclick={() => editor.exportSprite(true)}>Sprite: all icons</Btn>
+<div class="my-3 flex flex-wrap gap-2">
+	<Btn class="border-0 hover:bg-bg" id="xs1" onclick={() => editor.exportSprite(false)}>
+		Sprite: this icon
+	</Btn>
+	<Btn class="border-0 hover:bg-bg" id="xs2" onclick={() => editor.exportSprite(true)}>
+		Sprite: all icons
+	</Btn>
 </div>
 <textarea
 	id="code"

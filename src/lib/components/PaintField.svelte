@@ -54,13 +54,13 @@
 	}
 </script>
 
-<div bind:this={wrapper} class="space-y-2 py-3">
+<div bind:this={wrapper} class="space-y-2.5">
 	<div class="font-medium">{label}</div>
 	<div class="flex items-center gap-1.5">
 		<div class="relative min-w-0 flex-1">
 			<SelectField
 				class="w-full"
-				triggerClass="h-7 !pl-9"
+				triggerClass="h-7 border-0 !pl-9"
 				ariaLabel={label + ' paint'}
 				value={custom ? 'custom' : value}
 				{options}

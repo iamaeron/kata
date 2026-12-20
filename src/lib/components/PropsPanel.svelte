@@ -106,7 +106,7 @@
 	<Row {label}>
 		<SelectField
 			class="w-0 flex-1"
-			triggerClass="h-7"
+			triggerClass="h-7 border-0"
 			ariaLabel={label}
 			{value}
 			options={opts.map((o) => ({ value: o, label: o }))}
@@ -141,12 +141,12 @@
 	</div>
 {/if}
 
-<h3 class="mt-2 mb-1 font-semibold capitalize first:mt-0">
+<h3 class="mt-2 mb-3 font-semibold capitalize first:mt-0">
 	{ss.length ? (ss.length > 1 ? `${ss.length} shapes` : one!.name || one!.type) : 'Default style'}
 </h3>
 
 {#if ss.length}
-	<div class="mb-3 grid grid-cols-2 gap-1.5" aria-label="Dimensions and transform">
+	<div class="mb-6 grid grid-cols-2 gap-2" aria-label="Dimensions and transform">
 		{#if one && G}
 			{#each G as k (k)}
 				{@render num(k, k, geoVal(k), 0.5)}
@@ -228,7 +228,7 @@
 	</div>
 {/if}
 
-<div class="divide-y divide-line">
+<div class="mb-4 space-y-6">
 	<PaintField kind="fill" label="Fill" value={s.fill} opacity={s.fillOpacity ?? 1} />
 	<PaintField kind="stroke" label="Stroke" value={s.stroke} opacity={s.strokeOpacity ?? 1}>
 		<div class="w-16 shrink-0">
@@ -240,7 +240,7 @@
 
 {#if ss.length}
 	{#if vals.length}
-		<div class="mt-3 border-t border-line pt-3">
+		<div class="mt-6">
 			<div class="relative">
 				<span
 					aria-hidden="true"
@@ -276,7 +276,7 @@
 		</div>
 	{/if}
 	{#if smoothVals.length}
-		<div class="relative min-w-0">
+		<div class="relative mt-3 min-w-0">
 			<span
 				aria-hidden="true"
 				class="pointer-events-none absolute inset-y-0 left-2 flex items-center text-xs text-mut"
