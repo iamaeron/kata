@@ -12,7 +12,8 @@
 		ariaLabel,
 		class: cls = '',
 		title,
-		triggerClass = ''
+		triggerClass = '',
+		portalContainer
 	}: {
 		id?: string;
 		value: string;
@@ -22,6 +23,7 @@
 		class?: string;
 		title?: string;
 		triggerClass?: string;
+		portalContainer?: HTMLElement;
 	} = $props();
 </script>
 
@@ -54,7 +56,7 @@
 			</svg>
 		</Select.Icon>
 	</Select.Trigger>
-	<Select.Portal>
+	<Select.Portal container={portalContainer}>
 		<Select.Positioner sideOffset={4} align="start" class="z-50">
 			<Select.Popup
 				class="menu-surface popup-motion z-60 max-h-60 min-w-[8rem] overflow-auto rounded-md border border-line bg-panel p-1 text-ink shadow-lg outline-none"

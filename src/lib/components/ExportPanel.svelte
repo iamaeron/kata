@@ -6,6 +6,8 @@
 	import Row from './ui/Row.svelte';
 	import SelectField from './ui/SelectField.svelte';
 
+	let { portalContainer }: { portalContainer?: HTMLElement } = $props();
+
 	const sizes = [16, 24, 32, 48, 64, 128, 256, 512];
 	const sizeOptions = sizes.map((n) => ({ value: String(n), label: String(n) }));
 	const saveOptions = [
@@ -24,6 +26,7 @@
 <Row label="Size">
 	<SelectField
 		id="size"
+		{portalContainer}
 		class="w-0 flex-1"
 		triggerClass="h-7 border-0"
 		ariaLabel="Export size"
@@ -58,7 +61,7 @@
 				/>
 			</svg>
 		</Menu.Trigger>
-		<Menu.Portal>
+		<Menu.Portal container={portalContainer}>
 			<Menu.Positioner sideOffset={4} align="start" class="z-50">
 				<Menu.Popup
 					aria-label="Save as format"
@@ -94,7 +97,7 @@
 				/>
 			</svg>
 		</Menu.Trigger>
-		<Menu.Portal>
+		<Menu.Portal container={portalContainer}>
 			<Menu.Positioner sideOffset={4} align="start" class="z-50">
 				<Menu.Popup
 					aria-label="Copy as format"
