@@ -43,7 +43,7 @@
 			/>
 		</div>
 		<div class="flex items-center justify-between gap-3">
-			<label for="keys" class="cursor-pointer">Keylines</label>
+			<label for="keys" class="cursor-pointer text-mut">Keylines</label>
 			<Switch
 				id="keys"
 				label="Keylines"
