@@ -64,7 +64,8 @@ attempts to flush pending edits; the browser warns before unloading unsaved work
 
 The old shared SQLite `/api/icons` connection is not used by these screens.
 Use **Connect MCP** to generate and revoke project-scoped access keys and copy
-your AI client’s connection config. See [MCP setup](mcp.md).
+your project’s MCP URL or a remote client config. Connect using the URL and
+access key; no local folder is needed. See [MCP setup](mcp.md).
 
 ## Verification
 

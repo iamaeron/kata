@@ -213,35 +213,38 @@ test('MCP tools may delete the last icon without seeding a replacement', async (
 	assert.deepEqual((await store.update((icons) => icons.splice(0, 1))).data.icons, []);
 });
 
-test('client configs preserve project identity and use argv rather than a shell command', () => {
-	const folder = '/home/user/Icons with spaces';
+test('remote client configs use a project URL and bearer header without local commands', () => {
 	for (const client of ['opencode-v1', 'opencode-v2', 'standard'] satisfies McpClient[]) {
 		const raw = JSON.parse(
 			buildMcpConfig({
 				client,
 				origin: config.apiUrl,
 				projectId: config.projectId,
-				key: 'YOUR_PROJECT_ACCESS_KEY',
-				folder
+				key: 'YOUR_PROJECT_ACCESS_KEY'
 			})
 		);
 		const server = Object.values(
 			client === 'standard' ? raw.mcpServers : client === 'opencode-v2' ? raw.mcp.servers : raw.mcp
 		)[0] as any;
-		const env = server.environment ?? server.env;
-		assert.equal(env.KATA_PROJECT_ID, config.projectId);
-		assert.equal(env.KATA_PROJECT_KEY, 'YOUR_PROJECT_ACCESS_KEY');
-		if (client === 'standard') assert.deepEqual(server.args, ['--silent', '--dir', folder, 'mcp']);
-		else assert.deepEqual(server.command, ['pnpm', '--silent', '--dir', folder, 'mcp']);
+		assert.equal(server.url, 'https://kata.example.test/api/mcp/project-a');
+		assert.equal(server.headers.Authorization, 'Bearer YOUR_PROJECT_ACCESS_KEY');
+		assert.equal('command' in server, false);
+		assert.equal('env' in server, false);
+		assert.equal('environment' in server, false);
+		assert.ok(!server.url.includes('YOUR_PROJECT_ACCESS_KEY'));
+		if (client !== 'standard') {
+			assert.equal(server.type, 'remote');
+			assert.equal(server.oauth, false);
+		}
 	}
 	const toml = buildMcpConfig({
 		client: 'codex',
 		origin: config.apiUrl,
 		projectId: config.projectId,
-		key: 'YOUR_PROJECT_ACCESS_KEY',
-		folder
+		key: 'YOUR_PROJECT_ACCESS_KEY'
 	});
-	assert.ok(toml.includes('[mcp_servers."kata-project-a".env]'));
-	assert.ok(toml.includes(`KATA_PROJECT_ID = "project-a"`));
-	assert.ok(toml.includes(JSON.stringify(folder)));
+	assert.ok(toml.includes('[mcp_servers."kata-project-a"]'));
+	assert.ok(toml.includes('url = "https://kata.example.test/api/mcp/project-a"'));
+	assert.ok(toml.includes('http_headers = { Authorization = "Bearer YOUR_PROJECT_ACCESS_KEY" }'));
+	assert.ok(!toml.includes('command ='));
 });

@@ -1,7 +1,7 @@
 <script lang="ts">
 	import { onDestroy } from 'svelte';
 	import { apiRequest, ApiError } from '@/api-client';
-	import { buildMcpConfig, type McpClient } from '@/core/mcp-config';
+	import { buildMcpConfig, projectMcpUrl, type McpClient } from '@/core/mcp-config';
 	import IconCopy from '@/assets/icons/icon-copy.svelte';
 	import IconPlus from '@/assets/icons/icon-plus.svelte';
 	let {
@@ -27,7 +27,6 @@
 	let copied = $state('');
 	let confirmRevoke = $state<KeyInfo | null>(null);
 	let client = $state<McpClient>('opencode-v2');
-	let folder = $state('');
 	let origin = $state('');
 	let controller: AbortController | undefined;
 	let clipboardTimer: ReturnType<typeof setTimeout> | undefined;
@@ -44,13 +43,13 @@
 			year: 'numeric',
 			timeZone: 'UTC'
 		}).format(new Date(date));
+	const mcpUrl = $derived(projectMcpUrl(origin, project.id));
 	const preview = $derived(
 		buildMcpConfig({
 			client,
 			origin,
 			projectId: project.id,
-			key: reveal && secret ? secret : 'YOUR_PROJECT_ACCESS_KEY',
-			folder
+			key: reveal && secret ? secret : 'YOUR_PROJECT_ACCESS_KEY'
 		})
 	);
 	$effect(() => {
@@ -203,6 +202,22 @@
 				Retry
 			</button>
 		</div>{/if}
+	<div class="mb-6">
+		<label class="text-xs text-[#c4c1be]" for="mcp-url">MCP URL</label>
+		<div class="mt-2 flex gap-2">
+			<input
+				id="mcp-url"
+				aria-label="MCP URL"
+				readonly
+				value={mcpUrl}
+				class="{inputClass} min-w-0 flex-1 font-mono text-xs"
+			/><button type="button" class={buttonClass} onclick={() => copy(mcpUrl, 'URL copied')}>
+				<IconCopy size={15} />Copy URL
+			</button>
+		</div>
+		<p class="mt-2 text-xs text-mut">Use your access key as an Authorization Bearer token.</p>
+	</div>
+
 	<form onsubmit={generate} class="mb-6 flex flex-wrap items-end gap-3">
 		<label class="min-w-0 flex-1 text-xs text-[#c4c1be]">
 			Key name<input
@@ -252,23 +267,15 @@
 					<IconCopy size={15} />Copy key
 				</button>
 			</div>
-			<div class="mt-5 grid gap-3 sm:grid-cols-2">
+			<div class="mt-5">
 				<label class="text-xs text-[#c4c1be]">
 					AI client<select bind:value={client} class="{inputClass} mt-2">
 						<option value="opencode-v1">OpenCode v1</option><option value="opencode-v2">
 							OpenCode v2
-						</option><option value="standard">Cursor / Claude Desktop</option><option value="codex">
+						</option><option value="standard">Cursor / HTTP clients</option><option value="codex">
 							Codex
 						</option>
 					</select>
-				</label><label class="text-xs text-[#c4c1be]">
-					Kata folder path<input
-						aria-label="Kata folder path"
-						bind:value={folder}
-						placeholder="/absolute/path/to/kata"
-						class="{inputClass} mt-2"
-						spellcheck="false"
-					/>
 				</label>
 			</div>
 			<details class="mt-4">
@@ -279,18 +286,16 @@
 			<button
 				type="button"
 				class="{buttonClass} mt-4"
-				disabled={!folder.trim()}
 				onclick={() =>
 					copy(
-						buildMcpConfig({ client, origin, projectId: project.id, key: secret, folder }),
+						buildMcpConfig({ client, origin, projectId: project.id, key: secret }),
 						'Config copied'
 					)}
 			>
 				<IconCopy size={15} />Copy config with key
 			</button>
 			<p class="mt-3 text-xs leading-relaxed text-[#9e8d80]">
-				Use the Kata folder on your AI client’s machine. Keep the copied config private, then
-				restart its Kata connection.
+				Add this URL and key to your client, or paste the copied config. Keep the key private.
 			</p>
 		</section>
 	{/if}

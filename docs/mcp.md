@@ -1,24 +1,29 @@
 # Project MCP connections
 
-Each Kata MCP process is bound to one private project and one access key.
-The server runs locally over stdio and calls the Kata app's authenticated HTTP
-API. The app can run locally or on Vercel; no separate realtime service is needed.
+Connect to Kata using a project URL and an access key. The client needs no local
+Kata folder, Node process, or checkout when using the hosted endpoint.
 
 ## Connect an AI client
 
 Open the desired project and select **Connect MCP**. The dashboard project menu
-also has this action. Generate a key with a recognizable name, such as
-“OpenCode laptop”. The full key is shown once. Copy it before closing the dialog.
+also has this action. Copy the MCP URL and generate a named key. The full key
+is shown once, so copy it before closing the dialog.
 
-Select the client format and enter the absolute path to your Kata checkout on
-the machine running the AI client. That checkout needs `pnpm install` first.
-Copy the generated configuration into the client's local settings and restart
-its Kata connection. The configuration includes the key, so keep it private.
-You can leave View configuration masked while copying the complete config.
+Configure your client for Streamable HTTP with:
 
-The dialog supports OpenCode v1 and v2, Cursor/Claude Desktop JSON, and Codex
-TOML. OpenCode v2 uses `mcp.servers`; v1 uses `mcp` directly. Select the version
-installed on your machine. See the [OpenCode MCP documentation](https://opencode.ai/docs/mcp-servers/).
+```text
+URL: https://YOUR_KATA_APP/api/mcp/YOUR_PROJECT_ID
+Authorization: Bearer YOUR_PROJECT_ACCESS_KEY
+```
+
+Keep the key in the Authorization header, not in the URL. Select a client in
+the dialog to copy its complete remote configuration. The copied configuration
+includes the key and must stay private. View configuration remains masked until
+you choose to show the key.
+
+Existing keys continue to work with the hosted URL. If you have lost the raw
+key, revoke it and generate a replacement. Copying the URL does not require
+generating another key.
 
 Example OpenCode v2 configuration:
 
@@ -28,12 +33,11 @@ Example OpenCode v2 configuration:
 	"mcp": {
 		"servers": {
 			"kata-YOUR_PROJECT_ID": {
-				"type": "local",
-				"command": ["pnpm", "--silent", "--dir", "/absolute/path/to/kata", "mcp"],
-				"environment": {
-					"KATA_API_URL": "https://YOUR_KATA_APP",
-					"KATA_PROJECT_ID": "YOUR_PROJECT_ID",
-					"KATA_PROJECT_KEY": "YOUR_PROJECT_ACCESS_KEY"
+				"type": "remote",
+				"url": "https://YOUR_KATA_APP/api/mcp/YOUR_PROJECT_ID",
+				"oauth": false,
+				"headers": {
+					"Authorization": "Bearer YOUR_PROJECT_ACCESS_KEY"
 				}
 			}
 		}
@@ -41,86 +45,109 @@ Example OpenCode v2 configuration:
 }
 ```
 
-Use `list_icons` first. It returns the connected project name and ID, plus its
-icons. Configure a separate named MCP connection for each project; tool
-arguments cannot switch the server's project.
+OpenCode v1 uses the server entry directly under `mcp`; v2 uses `mcp.servers`.
+The dialog supports both, Cursor/HTTP-client JSON, and Codex TOML. Key-based
+OpenCode connections use `oauth: false`. See the
+[OpenCode MCP documentation](https://opencode.ai/docs/mcp-servers/).
 
-## Environment variables
+Example Codex configuration:
 
-| Variable           | Purpose                                                           |
-| ------------------ | ----------------------------------------------------------------- |
-| `KATA_API_URL`     | Kata app origin, without a path, query, credentials, or fragment. |
-| `KATA_PROJECT_ID`  | Project selected in Connect MCP.                                  |
-| `KATA_PROJECT_KEY` | Access key generated for that same project.                       |
-| `KATA_WORKSPACE`   | Optional base directory for local file exports.                   |
+```toml
+[mcp_servers."kata-YOUR_PROJECT_ID"]
+url = "https://YOUR_KATA_APP/api/mcp/YOUR_PROJECT_ID"
+http_headers = { Authorization = "Bearer YOUR_PROJECT_ACCESS_KEY" }
+```
 
-Use HTTPS for hosted apps. HTTP is accepted only for localhost/loopback. For
-local development, keep `pnpm dev` running and use its actual origin and port.
-The local and hosted databases are separate; generate a key on the instance
-you intend to connect to. No PostgreSQL credentials belong in MCP settings.
-
-The server has no SQLite fallback and does not read `KATA_ICONS_DB` or
-`KATA_ICONS_FILE`. Existing local SQLite files remain backups only. An old MCP
-configuration without project credentials now reports how to configure them.
+Use `list_icons` first to confirm the connected project name and ID. Use a
+separate named connection for each project. Tool arguments cannot switch the
+connection's project.
 
 ## Permissions and keys
 
-Only the signed-in, verified project owner can create, list, or revoke keys.
-A project key grants icon read/write access to its project, including deleting
-icons. It cannot list other projects, manage keys, or delete the project.
-Cross-project requests are rejected even when the configured project ID changes.
+Every hosted MCP request requires a valid project key, including initialization
+and tool discovery. A browser login cookie alone does not grant MCP access.
+Only the signed-in, verified owner can create, list, or revoke project keys.
+A key grants icon read/write access to its project, including deleting icons;
+it cannot manage keys, list other projects, or delete the project itself.
 
-The database stores a key hash and display prefix, not the raw key. The UI keeps
-a newly generated key only in memory, and masks it by default. Keys and copied
-configs are not saved to browser storage or printed in MCP responses. Project
-keys expire after 90 days; generate a replacement and revoke the old one when
-rotating a connection. Revocation and project deletion block future requests,
-including requests from existing MCP processes.
+The database stores a key hash and display prefix, not the raw key. Newly
+issued keys are kept only in UI memory and are masked by default. They are not
+saved in browser storage or printed in MCP responses. Keys expire after 90
+days. Revoking a key blocks future HTTP requests from existing clients.
+Project deletion also blocks access. Revocation does not log out the owner.
 
-Use **Revoke** beside a key and confirm. Lost keys cannot be retrieved: revoke
-them and generate a replacement. Local `.mcp.json`, `.codex/`, OpenCode config,
-Cursor MCP config, and VS Code MCP config are ignored by Git.
+Project URLs never include the access key. Untrusted hosts and Origin headers
+are rejected. Accepted hosts come from `ORIGIN` / `BETTER_AUTH_URL` and Vercel's
+public deployment host variables; loopback aliases on the configured local
+port are supported. Keep these environment settings accurate for the instance.
+Local MCP config files are ignored by Git.
 
-## Editing and conflicts
+## Hosting and exports
 
-Each mutation reads the current project, then submits only changed icons with
-their expected revisions. Independent edits to different icons are preserved.
-If the same icon changes concurrently, the API preserves both versions in a
-labeled conflict copy. MCP reports the conflict IDs and asks the AI to inspect
-both versions instead of automatically repeating its edit.
+The `/api/mcp/[projectId]` endpoint uses the SDK's stateless Streamable HTTP
+transport with JSON responses. Each request is authenticated and bound to its
+project independently, so separate users and project connections share no
+in-memory session. GET/SSE streams and session deletion are not needed and
+return HTTP 405 after authentication. POST bodies are limited to 2 MB.
 
-Transient save failures retry with the same operation ID and payload. If a
-response remains uncertain, the running bridge retains that operation and
-settles it before its next read or write. This avoids duplicating an edit when
-a response is lost. If the MCP process is restarted after an uncertain save,
-inspect the project before asking the AI to repeat the operation.
+Hosted exports return SVG, Svelte, TSX, or sprite content in the tool response.
+They neither expose nor accept `outputPath` and cannot write to the server's
+filesystem. Save the returned content using your AI client's own local tools.
 
-The editor's existing four-second revision polling picks up MCP changes while
-the tab is visible. It pauses when hidden and stops on logout, revocation of
-project access, navigation, or project deletion. Revoking an MCP key does not
-revoke the owner's browser session. Browser-local guest icons stay separate.
+The existing four-second editor revision polling still picks up icon changes
+while visible. The remote MCP endpoint adds no persistent SSE connection or
+paid realtime service.
+
+## Concurrent edits and failures
+
+Each mutation reads the current project and submits only changed icons with
+their expected revisions. Conflicting edits preserve both versions in a
+labeled conflict copy. Inspect the reported conflict IDs before repeating a
+mutation. If a remote response is lost, inspect the current icon before
+repeating a non-idempotent edit such as a nudge.
+
+## Optional existing stdio connections
+
+Existing stdio configs remain supported. This advanced mode needs a local
+checkout, `pnpm install`, and these client environment variables:
+
+| Variable           | Purpose                                                      |
+| ------------------ | ------------------------------------------------------------ |
+| `KATA_API_URL`     | App origin, without a path, query, credentials, or fragment. |
+| `KATA_PROJECT_ID`  | Project selected in Connect MCP.                             |
+| `KATA_PROJECT_KEY` | Access key for that project.                                 |
+| `KATA_WORKSPACE`   | Optional base directory for local file exports.              |
+
+Launch with `pnpm --silent --dir /absolute/path/to/kata mcp`. This bridge uses
+the same authoring tools and authenticated project API. It retains a pending
+operation ID for safe retries during transient save failures. Optional local
+file exports still work in stdio mode. No mode falls back to SQLite.
 
 ## Troubleshooting
 
-- Missing configuration: set all three `KATA_*` connection variables in the MCP
-  client, using the config generated by the selected project.
-- Wrong project: use a key and project ID from the same Connect MCP dialog.
-- Expired/revoked key: generate a new key and update the client's configuration.
-- Cannot reach Kata: check the origin, local dev server, or Vercel deployment
-  access restrictions. HTTP redirects are not followed with the key.
-- Cannot copy: allow clipboard access, or show the key/config and copy manually.
-- Tools still use SQLite: restart the client's old Kata MCP process with the new
-  configuration and current checkout.
+- Use the URL from the same Kata instance where you generated the key. Local
+  and hosted databases are separate. Keep `pnpm dev` running for localhost URLs.
+- Use HTTPS for hosted connections. Keep keys out of query strings and source
+  control. No PostgreSQL credentials belong in MCP settings.
+- For an expired or revoked key, generate a replacement and update the client.
+- For a wrong-project error, pair the URL and key from the same project.
+- If a preview requires Vercel sign-in, use the public production deployment
+  or configure deployment access separately.
+- If tools still use SQLite, restart the old MCP process or replace its entry
+  with the generated remote configuration.
 
 ## Verification
 
-`pnpm check` includes the MCP source. `pnpm test` covers connection validation,
-project identity, per-icon writes, retry idempotency, conflicts, revocation
-errors, last-icon deletion, and client config formats. Database integration
-checks use `tests/projects.integration.ts` with an isolated migrated database.
+`pnpm check` includes the MCP sources. `pnpm test` covers project binding,
+client configs, per-icon writes, conflicts, hosted file-export denial, and
+stdio compatibility. HTTP integration checks use a disposable database and a
+real Streamable HTTP SDK client, paired with the browser key-generation UI.
+They verify icon creation/update in the editor, wrong-project denial, key-only
+authentication, revocation, request limits, and isolated concurrent connections.
+No real user project is mutated by these tests.
 
-Implementation testing also launches a real MCP SDK client over stdio with a
-key generated in the browser. It creates/updates an icon, observes the change
-in the project editor, checks cross-project denial, preserves a concurrent
-browser edit, and verifies live revocation. No real user project is mutated by
-these tests.
+Run the saved HTTP checks against an isolated app/database with:
+
+```sh
+KATA_TEST_DATABASE_URL=postgres://YOUR_TEST_DATABASE KATA_TEST_BASE_URL=http://127.0.0.1:5186 pnpm exec tsx tests/mcp-http.integration.ts
+```
