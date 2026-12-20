@@ -1,9 +1,10 @@
 <script lang="ts">
 	import { onDestroy } from 'svelte';
-	import { apiRequest, ApiError } from '@/api-client';
-	import { buildMcpConfig, projectMcpUrl, type McpClient } from '@/core/mcp-config';
+	import { ApiError, apiRequest } from '@/api-client';
 	import IconCopy from '@/assets/icons/icon-copy.svelte';
 	import IconPlus from '@/assets/icons/icon-plus.svelte';
+	import { buildMcpConfig, type McpClient, projectMcpUrl } from '@/core/mcp-config';
+
 	let {
 		open = $bindable(false),
 		project
