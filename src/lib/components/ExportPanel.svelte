@@ -1,4 +1,5 @@
 <script lang="ts">
+	import MenuHighlight from './ui/MenuHighlight.svelte';
 	import { Menu } from 'base-ui-svelte/menu';
 	import { editor } from '@/core/editor.svelte.ts';
 	import Btn from './ui/Btn.svelte';
@@ -63,6 +64,7 @@
 					aria-label="Save as format"
 					class="menu-surface popup-motion z-50 min-w-[8rem] rounded-md border border-line bg-panel p-1 text-ink shadow-lg outline-none"
 				>
+					<MenuHighlight />
 					{#each saveOptions as option (option.label)}
 						<Menu.Item
 							class="flex w-full cursor-pointer items-center rounded px-2 py-1.5 text-left text-[13px] text-inherit outline-none data-[highlighted]:bg-bg"
@@ -98,6 +100,7 @@
 					aria-label="Copy as format"
 					class="menu-surface popup-motion z-50 min-w-[8rem] rounded-md border border-line bg-panel p-1 text-ink shadow-lg outline-none"
 				>
+					<MenuHighlight />
 					{#each copyOptions as option (option.label)}
 						<Menu.Item
 							class="flex w-full cursor-pointer items-center rounded px-2 py-1.5 text-left text-[13px] text-inherit outline-none data-[highlighted]:bg-bg"

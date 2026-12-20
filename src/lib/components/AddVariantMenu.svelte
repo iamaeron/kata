@@ -1,4 +1,5 @@
 <script lang="ts">
+	import MenuHighlight from './ui/MenuHighlight.svelte';
 	import { Menu } from 'base-ui-svelte/menu';
 	import { editor } from '@/core/editor.svelte.ts';
 	import type { VariantKind } from '@/core/types.ts';
@@ -40,6 +41,7 @@
 				aria-label="Variant type"
 				class="menu-surface popup-motion z-50 min-w-[10.5rem] rounded-md border border-line bg-panel p-1 text-ink shadow-lg outline-none"
 			>
+				<MenuHighlight />
 				{#each presets as p (p.kind)}
 					<Menu.Item
 						title={p.hint}

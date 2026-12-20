@@ -1,4 +1,5 @@
 <script lang="ts">
+	import MenuHighlight from './ui/MenuHighlight.svelte';
 	import { Menu } from 'base-ui-svelte/menu';
 	import { Tooltip } from 'base-ui-svelte/tooltip';
 	import { onMount } from 'svelte';
@@ -159,6 +160,7 @@
 							aria-label="New icon size"
 							class="menu-surface popup-motion z-50 min-w-[7.5rem] rounded-md border border-line bg-panel p-1 text-ink shadow-lg outline-none"
 						>
+							<MenuHighlight />
 							{#each GRID_SIZES as n (n)}
 								<Menu.Item
 									class="flex w-full cursor-pointer items-center rounded px-2 py-1.5 text-left text-[13px] text-inherit outline-none data-[highlighted]:bg-bg"
@@ -245,6 +247,7 @@
 										aria-label="Icon actions"
 										class="menu-surface popup-motion z-50 min-w-[7.5rem] rounded-lg border border-line bg-panel p-1 text-ink shadow-lg outline-none"
 									>
+										<MenuHighlight />
 										<Menu.Item
 											draggable="false"
 											class="flex w-full cursor-pointer items-center rounded-md px-2 py-1.5 text-left text-[13px] text-inherit outline-none data-[highlighted]:bg-bg"

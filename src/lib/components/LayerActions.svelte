@@ -1,4 +1,5 @@
 <script lang="ts">
+	import MenuHighlight from './ui/MenuHighlight.svelte';
 	import { ContextMenu } from 'base-ui-svelte/context-menu';
 	import { Menu } from 'base-ui-svelte/menu';
 	import type { Snippet } from 'svelte';
@@ -99,6 +100,7 @@
 			<Menu.Portal>
 				<Menu.Positioner sideOffset={4} align="end" class="z-60">
 					<Menu.Popup aria-label="Layer actions" class={popupClass}>
+						<MenuHighlight />
 						{#each actions as action}
 							<Menu.Item class={itemClass} disabled={action.disabled} onClick={action.run}>
 								<action.icon
@@ -116,6 +118,7 @@
 	<ContextMenu.Portal>
 		<ContextMenu.Positioner class="z-60">
 			<ContextMenu.Popup aria-label="Layer actions" class={popupClass}>
+				<MenuHighlight />
 				{#each actions as action}
 					<ContextMenu.Item class={itemClass} disabled={action.disabled} onClick={action.run}>
 						<action.icon

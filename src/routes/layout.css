@@ -223,6 +223,8 @@
 
 /* Dark outer edge with a fine inner highlight, shared by all menus. */
 .menu-surface {
+	position: relative;
+	isolation: isolate;
 	border: 1px solid #050505;
 	border-radius: 9px;
 	background-color: #242424;
@@ -232,9 +234,8 @@
 		0 2px 6px rgb(0 0 0 / 25%);
 }
 
-.menu-surface [role='menuitem']:not([data-disabled]):hover,
-.menu-surface [role='menuitem'][data-highlighted]:not([data-disabled]),
-.menu-surface [role='option']:not([data-disabled]):hover,
-.menu-surface [role='option'][data-highlighted]:not([data-disabled]) {
-	background-color: #3d3d3d;
+/* A single shared highlight moves beneath mouse and keyboard focus. */
+.menu-surface [role='menuitem'],
+.menu-surface [role='option'] {
+	background-color: transparent;
 }

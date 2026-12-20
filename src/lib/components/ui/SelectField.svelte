@@ -1,4 +1,5 @@
 <script lang="ts">
+	import MenuHighlight from './MenuHighlight.svelte';
 	import { Select } from 'base-ui-svelte/select';
 
 	export type SelectOption = { value: string; label: string };
@@ -58,6 +59,7 @@
 			<Select.Popup
 				class="menu-surface popup-motion z-60 max-h-60 min-w-[8rem] overflow-auto rounded-md border border-line bg-panel p-1 text-ink shadow-lg outline-none"
 			>
+				<MenuHighlight />
 				<Select.List>
 					{#each options as option (option.value)}
 						<Select.Item

@@ -1,4 +1,5 @@
 <script lang="ts">
+	import MenuHighlight from './ui/MenuHighlight.svelte';
 	import { Menu } from 'base-ui-svelte/menu';
 	import IconEye from '@/assets/icons/icon-eye.svelte';
 	import { editor } from '@/core/editor.svelte.ts';
@@ -22,6 +23,7 @@
 				aria-label="Preview size"
 				class="menu-surface popup-motion z-50 flex min-w-[150px] flex-col gap-1 rounded-md border border-line bg-panel p-1 shadow-xl outline-none"
 			>
+				<MenuHighlight />
 				{#each sizes as n (n)}
 					<Menu.Item
 						id={`pv${n}`}
