@@ -1,3 +1,4 @@
+import { historyRebaser } from './sync-history';
 import { groupLayers, ungroupLayer } from './grouping';
 import { formatSplitPath } from './split-segment';
 import { SvelteSet } from 'svelte/reactivity';
@@ -254,7 +255,15 @@ export class Editor {
 		this.loadCollection(icons);
 	}
 
+	private rebaseHistory(icons: Icon[]) {
+		const rebase = historyRebaser(this.icons, icons);
+		this.undoStack = this.undoStack.map(rebase);
+		this.redoStack = this.redoStack.map(rebase);
+		if (this.propertyBefore !== null) this.propertyBefore = rebase(this.propertyBefore);
+	}
+
 	applyProjectIcons(icons: Icon[]) {
+		this.rebaseHistory(icons);
 		this.icons = JSON.parse(JSON.stringify(icons));
 		this.reconcileAfterIconsChange();
 	}
@@ -264,8 +273,7 @@ export class Editor {
 			this.canvasInteraction ||
 			this.propertyBefore !== null ||
 			this.pen !== null ||
-			this.draft !== null ||
-			this.box !== null
+			this.draft !== null
 		);
 	}
 
@@ -481,6 +489,7 @@ export class Editor {
 	}
 
 	private applyRemoteIcons(icons: Icon[]) {
+		this.rebaseHistory(icons);
 		this.applyingRemote = true;
 		try {
 			this.icons = icons;

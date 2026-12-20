@@ -159,6 +159,10 @@ export class ProjectWorkspace {
 					order: operation.sent.map((icon) => icon.id)
 				})
 			});
+			// Do not replace the collection while a gesture still holds its own before/original geometry.
+			while (!this.stopped && this.editor.interactionActive) {
+				await new Promise<void>((resolve) => setTimeout(resolve, 25));
+			}
 			if (this.stopped) return false;
 			// A property drag may still be in progress; its live changes must survive the response.
 			const icons = rebasePendingEdits(operation.sent, clone(this.editor.icons), saved.icons);
