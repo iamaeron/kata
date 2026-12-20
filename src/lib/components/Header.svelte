@@ -1,14 +1,16 @@
 <script lang="ts">
 	import { page } from '$app/state';
+
 	let { onConnectMcp }: { onConnectMcp?: () => void } = $props();
+
 	import IconFlatten from '@/assets/icons/icon-flatten.svelte';
-	import IconFolder from '@/assets/icons/icon-folder.svelte';
 	import IconPlug from '@/assets/icons/icon-plug.svelte';
 	import IconRedo from '@/assets/icons/icon-redo.svelte';
 	import IconUndo from '@/assets/icons/icon-undo.svelte';
 	import { editor } from '@/core/editor.svelte.ts';
 	import ActionIcon from './ui/ActionIcon.svelte';
 	import Btn from './ui/Btn.svelte';
+	import ProjectSwitcher from './projects/ProjectSwitcher.svelte';
 
 	let importInput: HTMLInputElement;
 
@@ -32,19 +34,7 @@
 		<a href={editor.projectName ? '/dashboard' : '/'} class="mr-2.5 text-[15px] font-bold">Kata</a>
 		{#if editor.projectName}
 			<nav aria-label="Project breadcrumb" class="flex min-w-0 items-center gap-2">
-				<Btn small class="inline-flex shrink-0 items-center gap-1.5" title="Projects">
-					<IconFolder size={22} aria-hidden="true" />
-					Projects
-					<svg width="14" height="14" viewBox="0 0 24 24" fill="none" aria-hidden="true">
-						<path
-							d="M 6 9 L 12 15 L 18 9"
-							stroke="currentColor"
-							stroke-width="2"
-							stroke-linecap="round"
-							stroke-linejoin="round"
-						/>
-					</svg>
-				</Btn>
+				<ProjectSwitcher currentProjectId={page.params.projectId} />
 				<span class="text-xs text-mut" aria-hidden="true">/</span>
 				<span
 					class="max-w-36 truncate text-xs text-ink"
@@ -74,8 +64,8 @@
 	</div>
 	<div class="flex flex-wrap items-center justify-end gap-2 max-[900px]:justify-start">
 		{#if editor.projectName}
-			<Btn small class="inline-flex items-center gap-1.5" onclick={onConnectMcp}>
-				<IconPlug size={22} aria-hidden="true" />
+			<Btn small class="inline-flex items-center gap-1.5 pl-1.5" onclick={onConnectMcp}>
+				<IconPlug size={18} aria-hidden="true" />
 				Connect MCP
 			</Btn>
 		{:else if page.data.user}
