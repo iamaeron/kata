@@ -1,4 +1,5 @@
 <script lang="ts">
+	import AiIconActivity from './AiIconActivity.svelte';
 	import { Menu } from 'base-ui-svelte/menu';
 	import { Tooltip } from 'base-ui-svelte/tooltip';
 	import { onMount, tick, untrack } from 'svelte';
@@ -35,16 +36,23 @@
 			? editor.icons.filter((icon) => icon.name.toLowerCase().includes(query))
 			: editor.icons;
 	});
-	let aiActivities = $derived(editor.pendingActivities);
-	let pendingCreateIds = $derived(
-		new Set(
-			aiActivities.filter((a) => a.kind === 'create' && a.iconId).map((a) => a.iconId as string)
-		)
-	);
-	let visibleIcons = $derived(filteredIcons.filter((icon) => !pendingCreateIds.has(icon.id)));
+	let aiActivities = $derived(editor.activities.filter((a) => !a.failed && a.kind !== 'delete'));
+	let activityByIcon = $derived.by(() => {
+		const result = new Map<string, (typeof aiActivities)[number]>();
+		for (const activity of aiActivities)
+			if (activity.iconId && !result.has(activity.iconId)) result.set(activity.iconId, activity);
+		return result;
+	});
+	let visibleIcons = $derived(filteredIcons);
+
 	let visibleActivities = $derived.by(() => {
 		const query = searchQuery.trim().toLowerCase();
-		return query ? aiActivities.filter((a) => a.name.toLowerCase().includes(query)) : aiActivities;
+		return aiActivities.filter(
+			(a) =>
+				a.kind === 'create' &&
+				!editor.icons.some((icon) => icon.id === a.iconId) &&
+				(!query || a.name.toLowerCase().includes(query))
+		);
 	});
 
 	$effect(() => {
@@ -272,9 +280,20 @@
 							<span
 								class="flex shrink-0 text-mut group-data-[active=true]:fill-acc group-data-[active=true]:text-acc"
 							>
-								{@html svgOf(i.variants[0], 22, gridOf(i))}
+								{#if activityByIcon.get(i.id)}<AiIconActivity
+										activity={activityByIcon.get(i.id)!}
+										icon={i}
+									/>{:else}{@html svgOf(i.variants[0], 22, gridOf(i))}{/if}
 							</span>
-							<span class="flex-1 truncate">{i.name}</span>
+							<span class="min-w-0 flex-1">
+								<span class="block truncate">
+									{i.name}
+								</span>{#if activityByIcon.get(i.id) && !activityByIcon.get(i.id)!.finishedAt}<span
+										class="block text-[10px] text-mut"
+									>
+										AI updating…
+									</span>{/if}
+							</span>
 							<em
 								class="text-mut not-italic group-focus-within:invisible group-hover:invisible {menuIconId ===
 								i.id

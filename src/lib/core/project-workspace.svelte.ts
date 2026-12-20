@@ -1,9 +1,10 @@
 import { ApiError, apiRequest } from '@/api-client';
 import { validateIcons } from './authoring';
 import type { Editor } from './editor.svelte';
-import type { Icon } from './types';
+import type { ActivityEntry, Icon } from './types';
 
 export type ProjectSnapshot = {
+	activity?: ActivityEntry[];
 	project: { id: string; name: string };
 	revision: string;
 	icons: Icon[];
@@ -85,6 +86,7 @@ export class ProjectWorkspace {
 		editor.loadCollection(icons, `${this.cacheKey}:icons`, snapshot.project.name);
 		editor.onPersist = () => this.queueSave();
 		editor.syncStatus = 'synced';
+		editor.setActivities(snapshot.activity);
 		this.cache();
 		if (this.dirty) this.queueSave();
 		this.poll = setInterval(() => void this.refresh(), 4000);
@@ -200,9 +202,13 @@ export class ProjectWorkspace {
 		}
 		this.polling = true;
 		try {
-			const revision = await apiRequest<{ revision: string }>(`${this.endpoint}/revision`, {
-				signal: this.controller.signal
-			});
+			const revision = await apiRequest<{ revision: string; activity?: ActivityEntry[] }>(
+				`${this.endpoint}/revision`,
+				{
+					signal: this.controller.signal
+				}
+			);
+			if (!this.stopped) this.editor.setActivities(revision.activity);
 			if (
 				this.stopped ||
 				this.dirty ||

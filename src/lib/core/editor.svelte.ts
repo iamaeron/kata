@@ -73,6 +73,7 @@ export class Editor {
 	syncStatus = $state<'local' | 'connecting' | 'synced' | 'error'>('local');
 	syncError = $state('');
 	activities = $state<ActivityEntry[]>([]);
+	private activityTimer: ReturnType<typeof setTimeout> | undefined;
 	projectName = $state<string | null>(null);
 	canvasInteraction = false;
 	onPersist: (() => void) | null = null;
@@ -328,7 +329,8 @@ export class Editor {
 		}
 	}
 
-	private setActivities(raw: unknown) {
+	setActivities(raw: unknown) {
+		clearTimeout(this.activityTimer);
 		const next: ActivityEntry[] = [];
 		if (Array.isArray(raw)) {
 			for (const item of raw) {
@@ -341,17 +343,32 @@ export class Editor {
 					typeof r.startedAt !== 'number'
 				)
 					continue;
+				const expiry =
+					typeof r.finishedAt === 'number' ? r.finishedAt + 12000 : r.startedAt + 120000;
+				if (expiry <= Date.now()) continue;
 				next.push({
 					id: r.id,
 					kind: r.kind,
 					name: r.name,
 					iconId: typeof r.iconId === 'string' ? r.iconId : undefined,
 					startedAt: r.startedAt,
-					finishedAt: typeof r.finishedAt === 'number' ? r.finishedAt : undefined
+					finishedAt: typeof r.finishedAt === 'number' ? r.finishedAt : undefined,
+					failed: r.failed === true
 				});
 			}
 		}
 		if (JSON.stringify(next) !== JSON.stringify(this.activities)) this.activities = next;
+		if (next.length) {
+			const expiry = Math.min(
+				...next.map((a) =>
+					a.finishedAt === undefined ? a.startedAt + 120000 : a.finishedAt + 12000
+				)
+			);
+			this.activityTimer = setTimeout(
+				() => this.setActivities(this.activities),
+				Math.max(1, expiry - Date.now() + 1)
+			);
+		}
 	}
 
 	/** Connect to the local icon store shared with the Kata MCP server.
@@ -469,7 +486,7 @@ export class Editor {
 		this.pushQueued = false;
 		this.syncActive = false;
 		this.syncError = '';
-		this.activities = [];
+		this.setActivities([]);
 		this.syncStatus = 'local';
 	}
 

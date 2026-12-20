@@ -68,6 +68,7 @@ export interface ActivityEntry {
 	iconId?: string;
 	startedAt: number;
 	finishedAt?: number;
+	failed?: boolean;
 }
 
 export interface Box {
