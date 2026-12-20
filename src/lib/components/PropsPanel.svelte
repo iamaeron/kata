@@ -238,70 +238,79 @@
 </div>
 {@render selRow('cap', 'Ends', ['round', 'butt', 'square'], s.cap)}
 
-{#if ss.length}
-	{#if vals.length}
-		<div class="mt-6">
-			<div class="relative">
-				<span
-					aria-hidden="true"
-					class="pointer-events-none absolute inset-y-0 left-2 flex items-center text-mut"
-				>
-					<IconRadius size={16} />
-				</span>
-				<input
-					onclick={(e) => {
-						if (e.currentTarget.id !== 'corner-radius' || !scrubbed) e.currentTarget.select();
-					}}
-					type="text"
-					onkeydown={expressionKeys}
-					id="corner-radius"
-					aria-label="Corner radius"
-					class="no-spin h-7 w-full cursor-ew-resize touch-none pr-2 pl-7 text-right tabular-nums focus:cursor-text"
-					placeholder="Mixed"
-					value={same ? r2(vals[0]) : ''}
-					title="Drag horizontally or type a radius"
-					onpointerdown={(e) => startDrag(e, true)}
-					onpointermove={scrub}
-					onlostpointercapture={endDrag}
-					onchange={(e) => {
-						const field = e.currentTarget;
-						commitExpression(field, same ? vals[0] : NaN, (n) =>
-							editor.applyRadius(Math.max(0, n))
-						);
-						const radii = editor.radVals();
-						field.value = radii.every((v) => v === radii[0]) ? String(r2(radii[0])) : '';
-					}}
-				/>
-			</div>
+{#if ss.length && (vals.length || smoothVals.length)}
+	<section class="mt-6 space-y-2.5" aria-label="Corner">
+		<h3 class="font-medium">Corner</h3>
+		<div class="grid grid-cols-2 gap-2">
+			{#if vals.length}
+				<div class="relative min-w-0">
+					<span
+						aria-hidden="true"
+						class="pointer-events-none absolute inset-y-0 left-2 flex items-center text-mut"
+					>
+						<IconRadius size={16} />
+					</span>
+					<input
+						onclick={(e) => {
+							if (e.currentTarget.id !== 'corner-radius' || !scrubbed) e.currentTarget.select();
+						}}
+						type="text"
+						onkeydown={expressionKeys}
+						id="corner-radius"
+						aria-label="Corner radius"
+						class="no-spin h-7 w-full cursor-ew-resize touch-none pr-2 pl-7 text-right tabular-nums focus:cursor-text"
+						placeholder="Mixed"
+						value={same ? r2(vals[0]) : ''}
+						title="Drag horizontally or type a radius"
+						onpointerdown={(e) => startDrag(e, true)}
+						onpointermove={scrub}
+						onlostpointercapture={endDrag}
+						onchange={(e) => {
+							const field = e.currentTarget;
+							commitExpression(field, same ? vals[0] : NaN, (n) =>
+								editor.applyRadius(Math.max(0, n))
+							);
+							const radii = editor.radVals();
+							field.value = radii.every((v) => v === radii[0]) ? String(r2(radii[0])) : '';
+						}}
+					/>
+				</div>
+			{/if}
+			{#if smoothVals.length}
+				<div class="relative min-w-0">
+					<span
+						aria-hidden="true"
+						class="pointer-events-none absolute inset-y-0 left-2 flex items-center text-xs text-mut"
+					>
+						S
+					</span>
+					<input
+						onclick={(e) => {
+							if (e.currentTarget.id !== 'corner-radius' || !scrubbed) e.currentTarget.select();
+						}}
+						type="text"
+						onkeydown={expressionKeys}
+						aria-label="Smoothing"
+						class="h-7 w-full pr-6 pl-7 text-right tabular-nums"
+						placeholder="Mixed"
+						title="Continuous corner curve (%) — 0 = circular arcs, 100 = full squircle"
+						value={smoothSame ? smoothPct[0] : ''}
+						onchange={(e) => {
+							commitExpression(e.currentTarget, smoothSame ? smoothPct[0] : NaN, (n) =>
+								editor.applySmooth(Math.max(0, Math.min(100, n)) / 100)
+							);
+						}}
+					/>
+					<span
+						aria-hidden="true"
+						class="pointer-events-none absolute inset-y-0 right-2 flex items-center text-mut"
+					>
+						%
+					</span>
+				</div>
+			{/if}
 		</div>
-	{/if}
-	{#if smoothVals.length}
-		<div class="relative mt-3 min-w-0">
-			<span
-				aria-hidden="true"
-				class="pointer-events-none absolute inset-y-0 left-2 flex items-center text-xs text-mut"
-			>
-				S
-			</span>
-			<input
-				onclick={(e) => {
-					if (e.currentTarget.id !== 'corner-radius' || !scrubbed) e.currentTarget.select();
-				}}
-				type="text"
-				onkeydown={expressionKeys}
-				aria-label="Smoothing"
-				class="h-7 w-full pr-2 pl-7 text-right tabular-nums"
-				placeholder="Mixed"
-				title="Continuous corner curve (%) — 0 = circular arcs, 100 = full squircle"
-				value={smoothSame ? smoothPct[0] : ''}
-				onchange={(e) => {
-					commitExpression(e.currentTarget, smoothSame ? smoothPct[0] : NaN, (n) =>
-						editor.applySmooth(Math.max(0, Math.min(100, n)) / 100)
-					);
-				}}
-			/>
-		</div>
-	{/if}
+	</section>
 {/if}
 
 {#if one && one.type === 'path'}
