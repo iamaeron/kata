@@ -60,7 +60,7 @@
 		<div class="relative min-w-0 flex-1">
 			<SelectField
 				class="w-full"
-				triggerClass="h-8 !pl-9"
+				triggerClass="h-7 !pl-9"
 				ariaLabel={label + ' paint'}
 				value={custom ? 'custom' : value}
 				{options}
@@ -135,7 +135,7 @@
 				type="text"
 				onkeydown={expressionKeys}
 				aria-label={label + ' opacity'}
-				class="no-spin h-8 w-14 pr-5 text-right tabular-nums"
+				class="no-spin h-7 w-14 pr-5 text-right tabular-nums"
 				value={Math.round(opacity * 100)}
 				onchange={(e) => {
 					commitExpression(e.currentTarget, Math.round(opacity * 100), (n) =>
