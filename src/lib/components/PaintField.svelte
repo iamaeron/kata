@@ -54,7 +54,7 @@
 	}
 </script>
 
-<div bind:this={wrapper} class="space-y-2.5">
+<div bind:this={wrapper} class="space-y-2.5 py-5">
 	<div class="font-medium">{label}</div>
 	<div class="flex items-center gap-1.5">
 		<div class="relative min-w-0 flex-1">

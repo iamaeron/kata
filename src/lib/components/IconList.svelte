@@ -11,6 +11,7 @@
 	import { editor } from '@/core/editor.svelte.ts';
 	import { GRID_SIZES, gridOf, svgOf } from '@/core/geometry.ts';
 	import ItemButton from './ui/ItemButton.svelte';
+	import SelectField from './ui/SelectField.svelte';
 
 	let dragId = $state<string | null>(null);
 	let overId = $state<string | null>(null);
@@ -344,5 +345,20 @@
 		{#if showBottomFade}
 			<div aria-hidden="true" class="scroll-edge-fade scroll-edge-fade-bottom"></div>
 		{/if}
+	</div>
+	<div
+		class="mt-auto mr-3 flex shrink-0 items-center justify-between gap-3 border-t border-line py-4"
+		aria-label="Canvas settings"
+	>
+		<label for="grid" class="pl-2 text-mut">Canvas</label>
+		<SelectField
+			id="grid"
+			class="w-28"
+			triggerClass="h-7 border-0"
+			ariaLabel="Canvas size"
+			value={String(editor.grid)}
+			options={GRID_SIZES.map((n) => ({ value: String(n), label: `${n} × ${n}` }))}
+			onChange={(value) => editor.setGrid(+value)}
+		/>
 	</div>
 </div>

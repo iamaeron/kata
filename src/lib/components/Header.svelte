@@ -5,10 +5,8 @@
 	import IconRedo from '@/assets/icons/icon-redo.svelte';
 	import IconUndo from '@/assets/icons/icon-undo.svelte';
 	import { editor } from '@/core/editor.svelte.ts';
-	import { GRID_SIZES } from '@/core/geometry.ts';
 	import ActionIcon from './ui/ActionIcon.svelte';
 	import Btn from './ui/Btn.svelte';
-	import SelectField from './ui/SelectField.svelte';
 
 	let importInput: HTMLInputElement;
 
@@ -23,12 +21,6 @@
 			editor.msg((err as Error).message);
 		}
 	}
-
-	const snapOptions = [
-		{ value: '1', label: 'Grid lines' },
-		{ value: '.5', label: 'Half units' },
-		{ value: '0', label: 'Off' }
-	];
 </script>
 
 <header
@@ -43,33 +35,6 @@
 			>
 				{editor.projectName}
 			</a>{/if}
-		<label class="inline-flex items-center gap-1">
-			Canvas <SelectField
-				id="grid"
-				ariaLabel="Canvas size"
-				value={String(editor.grid)}
-				options={GRID_SIZES.map((n) => ({ value: String(n), label: `${n} × ${n}` }))}
-				onChange={(value) => editor.setGrid(+value)}
-			/>
-		</label>
-		<label class="inline-flex items-center gap-1">
-			Snap <SelectField
-				id="snap"
-				ariaLabel="Snap to grid"
-				value={String(editor.step)}
-				options={snapOptions}
-				onChange={(value) => (editor.step = +value)}
-			/>
-		</label>
-		<label>
-			<input
-				id="keys"
-				type="checkbox"
-				checked={editor.keys}
-				onchange={(e) => (editor.keys = e.currentTarget.checked)}
-			/>
-			Keylines
-		</label>
 	</div>
 	<div class="flex items-center justify-center gap-2">
 		<ActionIcon id="undo" disabled={editor.undoStack.length === 0} onclick={() => editor.undo()}>

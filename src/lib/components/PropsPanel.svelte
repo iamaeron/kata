@@ -228,7 +228,7 @@
 	</div>
 {/if}
 
-<div class="mb-4 space-y-6">
+<div class="mb-4 divide-y divide-line border-y border-line">
 	<PaintField kind="fill" label="Fill" value={s.fill} opacity={s.fillOpacity ?? 1} />
 	<PaintField kind="stroke" label="Stroke" value={s.stroke} opacity={s.strokeOpacity ?? 1}>
 		<div class="w-16 shrink-0">
@@ -239,7 +239,7 @@
 {@render selRow('cap', 'Ends', ['round', 'butt', 'square'], s.cap)}
 
 {#if ss.length && (vals.length || smoothVals.length)}
-	<section class="mt-6 space-y-2.5" aria-label="Corner">
+	<section class="mt-6 space-y-2.5 border-t border-line pt-5" aria-label="Corner">
 		<h3 class="font-medium">Corner</h3>
 		<div class="grid grid-cols-2 gap-2">
 			{#if vals.length}
