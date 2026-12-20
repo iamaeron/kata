@@ -60,7 +60,7 @@
 		<div class="relative min-w-0 flex-1">
 			<SelectField
 				class="w-full"
-				triggerClass="h-7 border-0 !pl-9"
+				triggerClass="h-7 border-0 !pl-8"
 				ariaLabel={label + ' paint'}
 				value={custom ? 'custom' : value}
 				{options}
@@ -78,7 +78,7 @@
 					aria-label={label + ' color picker'}
 					title={'Choose ' + label.toLowerCase() + ' color'}
 					data-ui-trigger
-					class="paint-swatch absolute top-1/2 left-2 size-5 -translate-y-1/2 overflow-hidden rounded border-0 p-0"
+					class="paint-swatch absolute top-1/2 left-1.5 size-5 -translate-y-1/2 overflow-hidden rounded border-0 p-0"
 				>
 					<span
 						class="absolute inset-0"

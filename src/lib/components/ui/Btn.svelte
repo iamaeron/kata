@@ -36,11 +36,11 @@
 	{disabled}
 	{hidden}
 	{onclick}
-	class="cursor-pointer rounded-md border [font:inherit] {small
+	class="cursor-pointer rounded-md border-0 [font:inherit] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-acc disabled:cursor-default disabled:opacity-50 {small
 		? 'px-2 py-0.5'
 		: 'px-2.5 py-[5px]'} {on
-		? 'border-acc bg-accbg text-acc'
-		: 'border-line bg-panel text-inherit hover:border-acc'} {cls}"
+		? 'bg-accbg text-acc'
+		: 'bg-[#2a2929] text-inherit hover:bg-[#343333]'} {cls}"
 >
 	{@render children?.()}
 </button>

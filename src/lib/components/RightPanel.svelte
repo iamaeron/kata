@@ -4,6 +4,7 @@
 	import ExportPanel from './ExportPanel.svelte';
 	import PropsPanel from './PropsPanel.svelte';
 	import SelectField from './ui/SelectField.svelte';
+	import Switch from './ui/Switch.svelte';
 
 	let exportContent = $state<HTMLDivElement>();
 
@@ -28,15 +29,15 @@
 				onChange={(value) => (editor.step = +value)}
 			/>
 		</div>
-		<label class="flex cursor-pointer items-center gap-2">
-			<input
+		<div class="flex items-center justify-between gap-3">
+			<label for="keys" class="cursor-pointer">Keylines</label>
+			<Switch
 				id="keys"
-				type="checkbox"
+				label="Keylines"
 				checked={editor.keys}
-				onchange={(e) => (editor.keys = e.currentTarget.checked)}
+				onCheckedChange={(checked) => (editor.keys = checked)}
 			/>
-			Keylines
-		</label>
+		</div>
 	</section>
 	{#if editor.icons.length}
 		<div id="props"><PropsPanel /></div>

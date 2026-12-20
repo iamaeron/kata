@@ -65,12 +65,12 @@
 			<a class="text-xs text-mut hover:text-ink" href="/dashboard">Projects</a>
 		{:else if page.data.user}
 			<span class="text-xs text-mut">Saved in this browser</span>
-			<a class="rounded-md border border-line px-2 py-1 text-xs hover:border-acc" href="/dashboard">
+			<a class="rounded-md bg-[#2a2929] px-2 py-1 text-xs hover:bg-[#343333]" href="/dashboard">
 				Your projects
 			</a>
 		{:else}
 			<a class="text-xs text-mut hover:text-ink" href="/login">Log in</a>
-			<a class="rounded-md border border-line px-2 py-1 text-xs hover:border-acc" href="/signup">
+			<a class="rounded-md bg-[#2a2929] px-2 py-1 text-xs hover:bg-[#343333]" href="/signup">
 				Sign up
 			</a>
 		{/if}

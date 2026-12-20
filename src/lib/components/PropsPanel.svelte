@@ -266,7 +266,7 @@
 							onkeydown={expressionKeys}
 							id="corner-radius"
 							aria-label="Corner radius"
-							class="no-spin h-7 w-full cursor-ew-resize touch-none pr-2 pl-7 text-right tabular-nums focus:cursor-text"
+							class="no-spin h-7 w-full cursor-ew-resize touch-none pr-2 pl-7 text-right tabular-nums"
 							placeholder="Mixed"
 							value={same ? r2(vals[0]) : ''}
 							title="Drag horizontally or type a radius"
@@ -284,39 +284,41 @@
 						/>
 					</div>
 				{/if}
-				{#if smoothVals.length}
-					<div class="relative min-w-0">
-						<span
-							aria-hidden="true"
-							class="pointer-events-none absolute inset-y-0 left-2 flex items-center text-xs text-mut"
-						>
-							S
-						</span>
-						<input
-							onclick={(e) => {
-								if (e.currentTarget.id !== 'corner-radius' || !scrubbed) e.currentTarget.select();
-							}}
-							type="text"
-							onkeydown={expressionKeys}
-							aria-label="Smoothing"
-							class="h-7 w-full pr-6 pl-7 text-right tabular-nums"
-							placeholder="Mixed"
-							title="Continuous corner curve (%) — 0 = circular arcs, 100 = full squircle"
-							value={smoothSame ? smoothPct[0] : ''}
-							onchange={(e) => {
-								commitExpression(e.currentTarget, smoothSame ? smoothPct[0] : NaN, (n) =>
-									editor.applySmooth(Math.max(0, Math.min(100, n)) / 100)
-								);
-							}}
-						/>
-						<span
-							aria-hidden="true"
-							class="pointer-events-none absolute inset-y-0 right-2 flex items-center text-mut"
-						>
-							%
-						</span>
-					</div>
-				{/if}
+
+				<div class="relative min-w-0">
+					<span
+						aria-hidden="true"
+						class="pointer-events-none absolute inset-y-0 left-2 flex items-center text-xs text-mut"
+					>
+						S
+					</span>
+					<input
+						onclick={(e) => {
+							if (e.currentTarget.id !== 'corner-radius' || !scrubbed) e.currentTarget.select();
+						}}
+						type="text"
+						onkeydown={expressionKeys}
+						aria-label="Smoothing"
+						class="h-7 w-full pr-6 pl-7 text-right tabular-nums disabled:opacity-40"
+						disabled={!smoothVals.length}
+						placeholder="Mixed"
+						title={smoothVals.length
+							? 'Continuous corner curve (%) — 0 = circular arcs, 100 = full squircle'
+							: 'Smoothing is available for rounded path corners'}
+						value={!smoothVals.length ? 0 : smoothSame ? smoothPct[0] : ''}
+						onchange={(e) => {
+							commitExpression(e.currentTarget, smoothSame ? smoothPct[0] : NaN, (n) =>
+								editor.applySmooth(Math.max(0, Math.min(100, n)) / 100)
+							);
+						}}
+					/>
+					<span
+						aria-hidden="true"
+						class="pointer-events-none absolute inset-y-0 right-2 flex items-center text-mut"
+					>
+						%
+					</span>
+				</div>
 			</div>
 		</section>
 	{/if}
