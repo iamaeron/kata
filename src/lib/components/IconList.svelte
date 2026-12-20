@@ -50,6 +50,7 @@
 		return aiActivities.filter(
 			(a) =>
 				a.kind === 'create' &&
+				!a.finishedAt &&
 				!editor.icons.some((icon) => icon.id === a.iconId) &&
 				(!query || a.name.toLowerCase().includes(query))
 		);
@@ -86,15 +87,17 @@
 			if (!item) return;
 			const box = item.getBoundingClientRect();
 			const viewport = listEl.getBoundingClientRect();
+			const padding = parseFloat(getComputedStyle(listEl).paddingBottom) || 0;
 			const delta =
-				box.bottom > viewport.bottom
-					? box.bottom - viewport.bottom
+				box.bottom > viewport.bottom - padding
+					? box.bottom - viewport.bottom + padding
 					: box.top < viewport.top
 						? box.top - viewport.top
 						: 0;
-			if (delta)
+			const isLast = item === listContentEl.lastElementChild;
+			if (delta || isLast)
 				listEl.scrollTo({
-					top: listEl.scrollTop + delta,
+					top: isLast ? listEl.scrollHeight : listEl.scrollTop + delta,
 					behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'instant' : 'smooth'
 				});
 			revealId = null;

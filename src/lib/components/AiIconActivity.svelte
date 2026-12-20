@@ -8,25 +8,15 @@
 	$effect(() => {
 		const id = activityId,
 			finished = finishedAt;
-		phase = 'pending';
-		if (!finished) return;
+		if (!finished) {
+			phase = 'pending';
+			return;
+		}
 		const reduced = matchMedia('(prefers-reduced-motion: reduce)').matches;
-		const first = setTimeout(
-			() => {
-				phase = reduced ? 'done' : 'dither';
-			},
-			reduced ? 0 : 900
-		);
-		const last = setTimeout(
-			() => {
-				phase = 'done';
-			},
-			reduced ? 0 : 1600
-		);
-		return () => {
-			clearTimeout(first);
-			clearTimeout(last);
-		};
+		phase = reduced ? 'done' : 'dither';
+		if (reduced) return;
+		const timer = setTimeout(() => (phase = 'done'), 700);
+		return () => clearTimeout(timer);
 	});
 </script>
 
@@ -37,9 +27,7 @@
 	role="status"
 	aria-label={phase === 'pending'
 		? `AI ${activity.kind === 'create' ? 'creating' : 'updating'} ${icon.name}`
-		: phase === 'done'
-			? `AI finished ${icon.name}`
-			: `Revealing ${icon.name}`}
+		: `AI finished ${icon.name}`}
 >
 	<span
 		class="relative flex size-[22px] shrink-0 items-center justify-center text-mut group-data-[active=true]:fill-acc group-data-[active=true]:text-acc"
@@ -55,8 +43,6 @@
 			<span class="block text-[10px] text-mut">
 				AI {activity.kind === 'create' ? 'creating' : 'updating'}…
 			</span>
-		{:else if phase === 'dither'}
-			<span class="block text-[10px] text-mut">Revealing…</span>
 		{/if}
 	</span>
 </span>
