@@ -15,13 +15,13 @@
 			() => {
 				phase = reduced ? 'done' : 'dither';
 			},
-			reduced ? 0 : 250
+			reduced ? 0 : 900
 		);
 		const last = setTimeout(
 			() => {
 				phase = 'done';
 			},
-			reduced ? 0 : 950
+			reduced ? 0 : 1600
 		);
 		return () => {
 			clearTimeout(first);
@@ -31,20 +31,34 @@
 </script>
 
 <span
-	class="relative flex size-[22px] shrink-0 items-center justify-center"
+	class="flex min-w-0 flex-1 items-center gap-2"
 	data-ai-phase={phase}
 	data-activity-id={activity.id}
 	role="status"
-	aria-label={phase === 'pending' && !activity.finishedAt
+	aria-label={phase === 'pending'
 		? `AI ${activity.kind === 'create' ? 'creating' : 'updating'} ${icon.name}`
 		: phase === 'done'
 			? `AI finished ${icon.name}`
 			: `Revealing ${icon.name}`}
 >
-	{#if phase === 'pending'}<span class="ai-skeleton ai-skeleton-icon" aria-hidden="true"></span>
-	{:else}<span aria-hidden="true" class:dither-reveal={phase === 'dither'}>
-			{@html svgOf(icon.variants[0], 22, gridOf(icon))}
-		</span>{/if}
+	<span
+		class="relative flex size-[22px] shrink-0 items-center justify-center text-mut group-data-[active=true]:fill-acc group-data-[active=true]:text-acc"
+	>
+		{#if phase === 'pending'}<span class="ai-skeleton ai-skeleton-icon" aria-hidden="true"></span>
+		{:else}<span aria-hidden="true" class:dither-reveal={phase === 'dither'}>
+				{@html svgOf(icon.variants[0], 22, gridOf(icon))}
+			</span>{/if}
+	</span>
+	<span class="min-w-0 flex-1">
+		<span class="block truncate">{icon.name}</span>
+		{#if phase === 'pending'}
+			<span class="block text-[10px] text-mut">
+				AI {activity.kind === 'create' ? 'creating' : 'updating'}…
+			</span>
+		{:else if phase === 'dither'}
+			<span class="block text-[10px] text-mut">Revealing…</span>
+		{/if}
+	</span>
 </span>
 
 <style>

@@ -277,23 +277,16 @@
 							title="Drag to reorder"
 							onclick={() => editor.selectIcon(i.id)}
 						>
-							<span
-								class="flex shrink-0 text-mut group-data-[active=true]:fill-acc group-data-[active=true]:text-acc"
-							>
-								{#if activityByIcon.get(i.id)}<AiIconActivity
-										activity={activityByIcon.get(i.id)!}
-										icon={i}
-									/>{:else}{@html svgOf(i.variants[0], 22, gridOf(i))}{/if}
-							</span>
-							<span class="min-w-0 flex-1">
-								<span class="block truncate">
-									{i.name}
-								</span>{#if activityByIcon.get(i.id) && !activityByIcon.get(i.id)!.finishedAt}<span
-										class="block text-[10px] text-mut"
-									>
-										AI updating…
-									</span>{/if}
-							</span>
+							{#if activityByIcon.get(i.id)}
+								<AiIconActivity activity={activityByIcon.get(i.id)!} icon={i} />
+							{:else}
+								<span
+									class="flex shrink-0 text-mut group-data-[active=true]:fill-acc group-data-[active=true]:text-acc"
+								>
+									{@html svgOf(i.variants[0], 22, gridOf(i))}
+								</span>
+								<span class="min-w-0 flex-1 truncate">{i.name}</span>
+							{/if}
 							<em
 								class="text-mut not-italic group-focus-within:invisible group-hover:invisible {menuIconId ===
 								i.id
