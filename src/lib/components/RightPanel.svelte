@@ -1,4 +1,5 @@
 <script lang="ts">
+	import IconCode from '@/assets/icons/icon-code.svelte';
 	import { Popover } from 'base-ui-svelte/popover';
 	import { editor } from '@/core/editor.svelte.ts';
 	import { GRID_SIZES } from '@/core/geometry.ts';
@@ -7,6 +8,7 @@
 	import SelectField from './ui/SelectField.svelte';
 	import Switch from './ui/Switch.svelte';
 
+	let showExportCode = $state(false);
 	let exportContent = $state<HTMLDivElement>();
 
 	const snapOptions = [
@@ -75,14 +77,29 @@
 						>
 							<div class="mb-4 flex items-center justify-between">
 								<Popover.Title class="font-semibold">Export</Popover.Title>
-								<Popover.Close
-									aria-label="Close export"
-									class="flex size-6 cursor-pointer items-center justify-center rounded text-lg text-mut hover:bg-[#343333] hover:text-ink"
-								>
-									×
-								</Popover.Close>
+								<div class="flex items-center gap-1">
+									<button
+										type="button"
+										aria-label="Toggle SVG code"
+										aria-pressed={showExportCode}
+										aria-expanded={showExportCode}
+										aria-controls="code"
+										onclick={() => (showExportCode = !showExportCode)}
+										class="flex size-6 cursor-pointer items-center justify-center rounded text-mut hover:bg-[#343333] hover:text-ink"
+									>
+										<IconCode size={16} />
+									</button>
+									<Popover.Close
+										aria-label="Close export"
+										class="flex size-6 cursor-pointer items-center justify-center rounded text-lg text-mut hover:bg-[#343333] hover:text-ink"
+									>
+										×
+									</Popover.Close>
+								</div>
 							</div>
-							<div bind:this={exportContent}><ExportPanel portalContainer={exportContent} /></div>
+							<div bind:this={exportContent}>
+								<ExportPanel portalContainer={exportContent} showCode={showExportCode} />
+							</div>
 						</Popover.Popup>
 					</Popover.Positioner>
 				</Popover.Portal>
