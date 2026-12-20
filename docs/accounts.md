@@ -63,7 +63,8 @@ unmounts or project access ends. Hidden tabs pause polling. Navigating away
 attempts to flush pending edits; the browser warns before unloading unsaved work.
 
 The old shared SQLite `/api/icons` connection is not used by these screens.
-This UI does not yet migrate the local stdio Kata MCP bridge to project keys.
+Use **Connect MCP** to generate and revoke project-scoped access keys and copy
+your AI client’s connection config. See [MCP setup](mcp.md).
 
 ## Verification
 

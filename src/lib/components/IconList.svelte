@@ -99,7 +99,7 @@
 
 <div class="flex h-full min-h-0 flex-col max-[900px]:h-auto">
 	<div
-		class="sticky top-0 z-20 -mx-3 -mt-3 mb-2 flex shrink-0 items-center justify-between bg-panel/95 pt-3 pr-5 pb-2 pl-3 backdrop-blur-md"
+		class="sticky top-0 z-20 -mx-3 -mt-3 mb-2 flex shrink-0 items-center justify-between bg-panel/95 pt-3 pr-5 pb-2 pl-3 backdrop-blur-md max-[900px]:mr-0"
 	>
 		<h3 class="pl-2 text-sm font-bold">Icons</h3>
 		<div class="flex items-center gap-1">

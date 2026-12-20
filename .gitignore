@@ -50,6 +50,10 @@ Thumbs.db
 /.mcp.json
 /.mcp.local.json
 /.codex/
+/opencode.json
+/opencode.jsonc
+/.cursor/mcp.json
+/.vscode/mcp.json
 
 # Logs and generated test artifacts
 *.log

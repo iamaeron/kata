@@ -5,6 +5,7 @@
 	import { authClient } from '@/auth-client';
 	import { apiRequest, ApiError } from '@/api-client';
 	import Brand from '@/components/account/Brand.svelte';
+	import ProjectAccessKeys from '@/components/projects/ProjectAccessKeys.svelte';
 	import IconPlus from '@/assets/icons/icon-plus.svelte';
 	import IconSearch from '@/assets/icons/icon-search.svelte';
 	import IconThreeDotsHorizontal from '@/assets/icons/icon-three-dots-horizontal.svelte';
@@ -30,6 +31,8 @@
 	let deleteDialog = $state<HTMLDialogElement>();
 	let deleting = $state<{ id: string; name: string } | null>(null);
 	let deleteError = $state('');
+	let mcpOpen = $state(false);
+	let mcpProject = $state<{ id: string; name: string } | null>(null);
 	let fileInput: HTMLInputElement;
 	let importSource = $state('browser');
 	let filtered = $derived(
@@ -88,6 +91,11 @@
 		deleteError = '';
 		await tick();
 		deleteDialog?.showModal();
+	}
+	async function connectMcp(project: { id: string; name: string }) {
+		mcpProject = project;
+		await tick();
+		mcpOpen = true;
 	}
 	async function removeProject(event: SubmitEvent) {
 		event.preventDefault();
@@ -320,6 +328,12 @@
 										class="menu-surface popup-motion min-w-40 p-1 text-ink outline-none"
 									>
 										<Menu.Item
+											onClick={() => connectMcp(project)}
+											class="flex cursor-pointer items-center gap-2 rounded-md px-3 py-2 text-xs text-ink outline-none"
+										>
+											<IconPlus size={17} />Connect MCP
+										</Menu.Item>
+										<Menu.Item
 											onClick={() => requestDelete(project)}
 											class="flex cursor-pointer items-center gap-2 rounded-md px-3 py-2 text-xs text-[#f0aaa3] outline-none"
 										>
@@ -350,6 +364,8 @@
 		</div>
 	</main>
 </div>
+
+{#if mcpProject}<ProjectAccessKeys project={mcpProject} bind:open={mcpOpen} />{/if}
 
 <dialog
 	bind:this={deleteDialog}

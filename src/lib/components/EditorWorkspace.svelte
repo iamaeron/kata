@@ -2,8 +2,10 @@
 	import { onMount } from 'svelte';
 	import { beforeNavigate, goto } from '$app/navigation';
 	import { ProjectWorkspace, type ProjectSnapshot } from '@/core/project-workspace.svelte';
+	import ProjectAccessKeys from '@/components/projects/ProjectAccessKeys.svelte';
 	let { snapshot, userId }: { snapshot?: ProjectSnapshot; userId?: string } = $props();
 	let ready = $state(false);
+	let mcpOpen = $state(false);
 	let workspace: ProjectWorkspace | undefined;
 	let navigating = false;
 	beforeNavigate((navigation) => {
@@ -165,7 +167,7 @@
 		id="app"
 		class="grid h-full grid-cols-[270px_minmax(0,1fr)_270px] grid-rows-[auto_1fr] max-[900px]:block max-[900px]:h-auto"
 	>
-		<Header onRetry={() => workspace?.retry()} />
+		<Header onRetry={() => workspace?.retry()} onConnectMcp={() => (mcpOpen = true)} />
 		<aside
 			id="left"
 			class="min-h-0 overflow-hidden border-r border-line bg-panel pl-3 max-[900px]:overflow-visible max-[900px]:border-t max-[900px]:border-r-0"
@@ -231,3 +233,5 @@
 			</button>
 		</div>{/if}
 {/if}
+
+{#if snapshot}<ProjectAccessKeys project={snapshot.project} bind:open={mcpOpen} />{/if}

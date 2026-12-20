@@ -1,6 +1,6 @@
 <script lang="ts">
 	import { page } from '$app/state';
-	let { onRetry }: { onRetry?: () => void } = $props();
+	let { onRetry, onConnectMcp }: { onRetry?: () => void; onConnectMcp?: () => void } = $props();
 	import IconFlatten from '@/assets/icons/icon-flatten.svelte';
 	import IconRedo from '@/assets/icons/icon-redo.svelte';
 	import IconUndo from '@/assets/icons/icon-undo.svelte';
@@ -32,7 +32,7 @@
 </script>
 
 <header
-	class="z-50 col-span-full grid grid-cols-[minmax(0,1fr)_auto_minmax(0,1fr)] items-center gap-2 border-b border-line bg-panel py-2 pr-3 pl-5"
+	class="z-50 col-span-full grid grid-cols-[minmax(0,1fr)_auto_minmax(0,1fr)] items-center gap-2 border-b border-line bg-panel py-2 pr-3 pl-5 max-[900px]:grid-cols-1 max-[900px]:gap-3 max-[900px]:px-3"
 >
 	<div class="flex min-w-0 flex-wrap items-center gap-2">
 		<a href={editor.projectName ? '/dashboard' : '/'} class="mr-2.5 text-[15px] font-bold">Kata</a>
@@ -87,8 +87,9 @@
 			<IconFlatten size={22} />
 		</ActionIcon>
 	</div>
-	<div class="flex items-center justify-end gap-2">
+	<div class="flex flex-wrap items-center justify-end gap-2 max-[900px]:justify-start">
 		{#if editor.projectName}
+			<Btn small onclick={onConnectMcp}>Connect MCP</Btn>
 			{#if editor.syncStatus === 'error'}
 				<Btn small title={editor.syncError} onclick={onRetry}>Save failed · Retry</Btn>
 			{:else}
