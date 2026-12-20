@@ -113,6 +113,30 @@ try {
 	const actor = await service.principal(event);
 	await service.readProject(a.id, actor);
 	await assert.rejects(service.readProject(b.id, actor), rejectsStatus(403));
+	await assert.rejects(service.keysFor(a.id, owners[1]), rejectsStatus(404));
+	await assert.rejects(service.createKey(a.id, owners[1], 'Foreign key'), rejectsStatus(404));
+	await assert.rejects(service.revokeKey(a.id, owners[1], key.id), rejectsStatus(404));
+	await assert.rejects(
+		service.revokeKey(b.id, owners[1], key.id),
+		rejectsStatus(404),
+		'key revocation is scoped to its project'
+	);
+	await service.readProject(a.id, await service.principal(event));
+	const expired = await service.createKey(a.id, owners[0], 'Expired key');
+	await db
+		.update(projectKeys)
+		.set({ expiresAt: new Date(Date.now() - 1000) })
+		.where(eq(projectKeys.id, expired.id));
+	const expiredEvent = {
+		request: new Request('http://localhost', {
+			headers: { authorization: `Bearer ${expired.secret}` }
+		})
+	} as Parameters<typeof service.principal>[0];
+	await assert.rejects(
+		service.principal(expiredEvent),
+		rejectsStatus(401),
+		'expired project keys are rejected'
+	);
 	assert.ok(!(await service.keysFor(a.id, owners[0])).some((k) => 'hash' in k || 'secret' in k));
 	await service.revokeKey(a.id, owners[0], key.id);
 	await assert.rejects(service.principal(event), rejectsStatus(401));

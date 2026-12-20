@@ -23,7 +23,7 @@ import {
 	uid
 } from '../src/lib/core/geometry.ts';
 import type { Icon, Shape, Variant, VariantKind } from '../src/lib/core/types.ts';
-import { getStorePath, loadStore, updateStore } from '../src/lib/server/icons-store.ts';
+import { getStorePath, loadStore, updateStore } from './project-store.ts';
 
 type Args = Record<string, unknown>;
 type Rec = Record<string, unknown>;
@@ -399,7 +399,7 @@ const TOOLS = [
 	},
 	{
 		name: 'delete_icon',
-		description: 'Delete an icon from the store. At least one icon must remain.',
+		description: 'Delete an icon from the connected project.',
 		inputSchema: {
 			type: 'object',
 			properties: { ...ICON_REF_PROP },
@@ -573,6 +573,7 @@ async function handleTool(name: string, args: Args): Promise<unknown> {
 			const data = await loadStore();
 			return {
 				store: getStorePath(),
+				project: data.project,
 				icons: data.icons.map(summarize)
 			};
 		}
@@ -582,6 +583,7 @@ async function handleTool(name: string, args: Args): Promise<unknown> {
 			const variant = findVariantRef(icon, optStr(args, 'variant'));
 			return {
 				store: getStorePath(),
+				project: data.project,
 				...iconPayload(icon, variant)
 			};
 		}
@@ -662,7 +664,6 @@ async function handleTool(name: string, args: Args): Promise<unknown> {
 			const { result } = await updateStore(
 				(icons) => {
 					const icon = findIconRef(icons, ref);
-					if (icons.length <= 1) throw new Error('Keep at least one icon.');
 					const idx = icons.findIndex((i) => i.id === icon.id);
 					icons.splice(idx, 1);
 					return { deletedId: icon.id, deletedName: icon.name, icons: icons.map(summarize) };
@@ -862,7 +863,7 @@ async function handleTool(name: string, args: Args): Promise<unknown> {
 }
 
 const server = new Server(
-	{ name: 'kata', version: '1.0.0' },
+	{ name: 'kata', version: '2.0.0' },
 	{
 		capabilities: { tools: {} },
 		instructions: `Kata is a vector icon editor and store. Use its MCP tools to author icons on 16×16, 24×24 or 32×32 grids and read or export them as SVG, Svelte or React TSX.
@@ -875,7 +876,7 @@ Workflow:
 5. Path data must be absolute uppercase commands (AI models often write relative lowercase SVG paths — convert them or use primitives).
 6. Prefer coordinates inside 0..size; tool results report warnings for shapes outside the canvas. Call export_icon to get SVG/Svelte/TSX.
 
-The store is a SQLite database (default .kata/icons.db, override with KATA_ICONS_DB). Legacy JSON at .kata/icons.json (or KATA_ICONS_FILE) is imported once on first run. When the Kata app is running, changes appear live in the editor through /api/icons; concurrent app edits use revision conflicts and merge instead of overwriting.`
+This MCP instance is bound to exactly one private Kata project, configured by KATA_API_URL, KATA_PROJECT_ID and KATA_PROJECT_KEY. It cannot switch projects. Tool reads and writes use the authenticated project API; no local icon store is used. Call list_icons first to confirm the connected project name and ID. Browser edits autosave and poll for project changes. Concurrent edits preserve both versions as a conflict copy; after a conflict, inspect both versions and do not automatically repeat the mutation. Keys may expire or be revoked. Never print or request the project key in tool arguments.`
 	}
 );
 
@@ -899,5 +900,13 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
 	}
 });
 
-const transport = new StdioServerTransport();
-await server.connect(transport);
+try {
+	getStorePath(); // Fail before connecting when project credentials are missing.
+	const transport = new StdioServerTransport();
+	await server.connect(transport);
+} catch (error) {
+	process.stderr.write(
+		`Kata MCP: ${error instanceof Error ? error.message : 'Could not start.'}\n`
+	);
+	process.exitCode = 1;
+}

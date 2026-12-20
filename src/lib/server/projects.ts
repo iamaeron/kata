@@ -384,11 +384,13 @@ export async function keysFor(projectId: string, ownerUserId: string) {
 				id: projectKeys.id,
 				name: projectKeys.name,
 				prefix: projectKeys.prefix,
+				createdAt: projectKeys.createdAt,
 				expiresAt: projectKeys.expiresAt,
 				revokedAt: projectKeys.revokedAt
 			})
 			.from(projectKeys)
-			.where(eq(projectKeys.projectId, projectId));
+			.where(eq(projectKeys.projectId, projectId))
+			.orderBy(desc(projectKeys.createdAt));
 	});
 }
 export async function createKey(projectId: string, ownerUserId: string, name: unknown) {
@@ -412,9 +414,11 @@ export async function createKey(projectId: string, ownerUserId: string, name: un
 export async function revokeKey(projectId: string, ownerUserId: string, keyId: string) {
 	await db.transaction(async (tx) => {
 		await authorize(tx, projectId, { userId: ownerUserId }, true);
-		await tx
+		const revoked = await tx
 			.update(projectKeys)
 			.set({ revokedAt: new Date() })
-			.where(and(eq(projectKeys.projectId, projectId), eq(projectKeys.id, keyId)));
+			.where(and(eq(projectKeys.projectId, projectId), eq(projectKeys.id, keyId)))
+			.returning({ id: projectKeys.id });
+		if (!revoked.length) error(404, 'Access key not found.');
 	});
 }
