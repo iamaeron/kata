@@ -1,6 +1,7 @@
 <script lang="ts">
 	import { Popover } from 'base-ui-svelte/popover';
 	import { editor } from '@/core/editor.svelte.ts';
+	import { GRID_SIZES } from '@/core/geometry.ts';
 	import ExportPanel from './ExportPanel.svelte';
 	import PropsPanel from './PropsPanel.svelte';
 	import SelectField from './ui/SelectField.svelte';
@@ -18,7 +19,19 @@
 <div class="flex min-h-full flex-col gap-3 py-1">
 	<section aria-label="Canvas guides" class="space-y-3 rounded-lg bg-white/[0.035] p-3">
 		<div class="flex items-center justify-between gap-3">
-			<label for="snap" class="text-mut">Snap</label>
+			<label for="grid" class="w-8 shrink-0 text-mut">Canvas</label>
+			<SelectField
+				id="grid"
+				class="min-w-0 flex-1"
+				triggerClass="h-7 border-0"
+				ariaLabel="Canvas size"
+				value={String(editor.grid)}
+				options={GRID_SIZES.map((n) => ({ value: String(n), label: `${n} × ${n}` }))}
+				onChange={(value) => editor.setGrid(+value)}
+			/>
+		</div>
+		<div class="flex items-center justify-between gap-3">
+			<label for="snap" class="w-8 shrink-0 text-mut">Snap</label>
 			<SelectField
 				id="snap"
 				class="min-w-0 flex-1"

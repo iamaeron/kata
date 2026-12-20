@@ -167,12 +167,12 @@
 		id="app"
 		class="grid h-full grid-cols-[270px_minmax(0,1fr)_270px] grid-rows-[auto_1fr] max-[900px]:block max-[900px]:h-auto"
 	>
-		<Header onRetry={() => workspace?.retry()} onConnectMcp={() => (mcpOpen = true)} />
+		<Header onConnectMcp={() => (mcpOpen = true)} />
 		<aside
 			id="left"
 			class="min-h-0 overflow-hidden border-r border-line bg-panel pl-3 max-[900px]:overflow-visible max-[900px]:border-t max-[900px]:border-r-0"
 		>
-			<IconList />
+			<IconList onRetry={() => workspace?.retry()} />
 		</aside>
 		<div class="relative flex min-h-0 min-w-0 flex-col">
 			{#if editor.icons.length}

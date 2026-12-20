@@ -11,7 +11,10 @@
 	import { editor } from '@/core/editor.svelte.ts';
 	import { GRID_SIZES, gridOf, svgOf } from '@/core/geometry.ts';
 	import ItemButton from './ui/ItemButton.svelte';
-	import SelectField from './ui/SelectField.svelte';
+	import IconCloud from '@/assets/icons/icon-cloud.svelte';
+	import IconCloudCheck from '@/assets/icons/icon-cloud-check.svelte';
+	import Btn from './ui/Btn.svelte';
+	let { onRetry }: { onRetry?: () => void } = $props();
 
 	let dragId = $state<string | null>(null);
 	let menuIconId = $state<string | null>(null);
@@ -359,18 +362,31 @@
 		{/if}
 	</div>
 	<div
-		class="mt-auto mr-3 flex shrink-0 items-center justify-between gap-3 border-t border-line py-4"
-		aria-label="Canvas settings"
+		class="mt-auto mr-3 flex min-h-16 shrink-0 items-center gap-2 border-t border-line px-2 py-4 text-xs text-mut"
+		role="status"
+		aria-live="polite"
 	>
-		<label for="grid" class="pl-2 text-mut">Canvas</label>
-		<SelectField
-			id="grid"
-			class="w-28"
-			triggerClass="h-7 border-0"
-			ariaLabel="Canvas size"
-			value={String(editor.grid)}
-			options={GRID_SIZES.map((n) => ({ value: String(n), label: `${n} × ${n}` }))}
-			onChange={(value) => editor.setGrid(+value)}
-		/>
+		<span
+			aria-hidden="true"
+			class:animate-pulse={editor.projectName && editor.syncStatus === 'connecting'}
+		>
+			{#if editor.projectName && editor.syncStatus === 'synced'}<IconCloudCheck
+					size={20}
+				/>{:else}<IconCloud size={20} />{/if}
+		</span>
+		{#if editor.projectName && editor.syncStatus === 'error'}
+			<span class="min-w-0 flex-1" title={editor.syncError}>Save failed</span>
+			<Btn small title={editor.syncError} onclick={onRetry}>Retry</Btn>
+		{:else}
+			<span>
+				{editor.projectName
+					? editor.syncStatus === 'connecting'
+						? 'Saving…'
+						: editor.syncStatus === 'synced'
+							? 'All changes saved'
+							: 'Waiting to sync'
+					: 'Saved in this browser'}
+			</span>
+		{/if}
 	</div>
 </div>

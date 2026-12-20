@@ -4,6 +4,7 @@
 	import { Menu } from 'base-ui-svelte/menu';
 	import type { Snippet } from 'svelte';
 	import IconDuplicate from '@/assets/icons/icon-duplicate.svelte';
+	import IconDuplicateDuotone from '@/assets/icons/icon-duplicate-duotone.svelte';
 	import IconFlipH from '@/assets/icons/icon-flip-horizontal.svelte';
 	import IconFlipV from '@/assets/icons/icon-flip-vertical.svelte';
 	import IconDown from '@/assets/icons/icon-layer-downward.svelte';
@@ -32,7 +33,12 @@
 			run: () => editor.editPts(shape.id),
 			disabled: editor.sel.size !== 1 || shape.type === 'subtract'
 		},
-		{ label: 'Duplicate', icon: IconDuplicate, run: () => editor.dupShapes(), disabled: false },
+		{
+			label: 'Duplicate',
+			icon: IconDuplicateDuotone,
+			run: () => editor.dupShapes(),
+			disabled: false
+		},
 		{ label: 'Bring forward', icon: IconUp, run: () => editor.order(true), disabled: !topLevel },
 		{ label: 'Send backward', icon: IconDown, run: () => editor.order(false), disabled: !topLevel },
 		{

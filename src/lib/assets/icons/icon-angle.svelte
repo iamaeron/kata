@@ -18,7 +18,7 @@
 	{...rest}
 >
 	<path
-		d="M 3 21 L 21 21 M 3 21 L 20 4"
+		d="M 3 21 L 21 21 M 3 21 L 12 3"
 		fill="none"
 		stroke="currentColor"
 		stroke-width="2"
@@ -26,7 +26,7 @@
 		stroke-linejoin="round"
 	/>
 	<path
-		d="M 13.5 21 A 10.5 10.5 0 0 0 10.42 13.58"
+		d="M 13 20 A -26.37 12.62 315 0 0 8 13"
 		fill="none"
 		stroke="currentColor"
 		stroke-width="2"

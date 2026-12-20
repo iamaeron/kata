@@ -1,6 +1,6 @@
 <script lang="ts">
 	import { page } from '$app/state';
-	let { onRetry, onConnectMcp }: { onRetry?: () => void; onConnectMcp?: () => void } = $props();
+	let { onConnectMcp }: { onConnectMcp?: () => void } = $props();
 	import IconFlatten from '@/assets/icons/icon-flatten.svelte';
 	import IconRedo from '@/assets/icons/icon-redo.svelte';
 	import IconUndo from '@/assets/icons/icon-undo.svelte';
@@ -55,16 +55,8 @@
 	<div class="flex flex-wrap items-center justify-end gap-2 max-[900px]:justify-start">
 		{#if editor.projectName}
 			<Btn small onclick={onConnectMcp}>Connect MCP</Btn>
-			{#if editor.syncStatus === 'error'}
-				<Btn small title={editor.syncError} onclick={onRetry}>Save failed · Retry</Btn>
-			{:else}
-				<span role="status" class="text-xs text-mut">
-					{editor.syncStatus === 'connecting' ? 'Saving…' : 'All changes saved'}
-				</span>
-			{/if}
 			<a class="text-xs text-mut hover:text-ink" href="/dashboard">Projects</a>
 		{:else if page.data.user}
-			<span class="text-xs text-mut">Saved in this browser</span>
 			<a class="rounded-md bg-[#2a2929] px-2 py-1 text-xs hover:bg-[#343333]" href="/dashboard">
 				Your projects
 			</a>

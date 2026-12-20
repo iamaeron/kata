@@ -1,7 +1,7 @@
 <script lang="ts">
-	import { page } from '$app/state';
-	import { goto, invalidateAll } from '$app/navigation';
 	import { authClient } from '@/auth-client';
+	import { goto, invalidateAll } from '$app/navigation';
+	import { page } from '$app/state';
 	import Brand from './Brand.svelte';
 	import './account.css';
 
@@ -19,7 +19,9 @@
 	let resendAt = $state(0);
 	let cooldown = $state(false);
 	let timer: ReturnType<typeof setTimeout> | undefined;
+
 	import { onDestroy } from 'svelte';
+
 	onDestroy(() => clearTimeout(timer));
 	const heading = $derived(
 		{
@@ -132,7 +134,7 @@
 	</header>
 	<main class="auth-main">
 		<section class="auth-story" aria-label="About Kata">
-			<h1>Small details.<br /><span>Endless possibilities.</span></h1>
+			<h1>Where icons take shape.</h1>
 			<div class="story-art" aria-hidden="true">
 				<div class="art-grid"></div>
 				<svg class="art-shape art-star" viewBox="0 0 100 100" fill="none">
