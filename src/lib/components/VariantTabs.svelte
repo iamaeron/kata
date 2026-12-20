@@ -97,7 +97,7 @@
 						}}
 						class="flex w-full cursor-pointer items-center gap-2 rounded-lg p-[4px_6px] text-left [font:inherit] {active
 							? 'border-acc bg-accbg text-acc'
-							: 'border-transparent bg-transparent hover:bg-bg'}"
+							: 'border-transparent bg-transparent hover:bg-[#343333]'}"
 					>
 						<span class="flex shrink-0">{@html svgOf(v, 18, editor.grid)}</span>
 						<span
@@ -114,7 +114,7 @@
 						<Tooltip.Root>
 							<Tooltip.Trigger
 								aria-label="Rename variant"
-								class="inline-flex size-6 cursor-pointer items-center justify-center rounded border-0 bg-transparent p-0 text-mut [font:inherit] hover:bg-bg hover:text-ink"
+								class="inline-flex size-6 cursor-pointer items-center justify-center rounded border-0 bg-transparent p-0 text-mut [font:inherit] hover:bg-[#343333] hover:text-ink"
 								onclick={() => startEdit(v)}
 							>
 								<IconPencilFilled size={13} />
@@ -132,7 +132,7 @@
 						<Tooltip.Root>
 							<Tooltip.Trigger
 								aria-label="Duplicate variant"
-								class="inline-flex size-6 cursor-pointer items-center justify-center rounded border-0 bg-transparent p-0 text-mut [font:inherit] hover:bg-bg hover:text-ink"
+								class="inline-flex size-6 cursor-pointer items-center justify-center rounded border-0 bg-transparent p-0 text-mut [font:inherit] hover:bg-[#343333] hover:text-ink"
 								onclick={() => duplicate(v)}
 							>
 								<IconDuplicateFilled size={13} />
@@ -162,7 +162,7 @@
 							{:else}
 								<Tooltip.Trigger
 									aria-label="Delete variant"
-									class="inline-flex size-6 cursor-pointer items-center justify-center rounded border-0 bg-transparent p-0 text-mut [font:inherit] hover:bg-bg hover:text-ink"
+									class="inline-flex size-6 cursor-pointer items-center justify-center rounded border-0 bg-transparent p-0 text-mut [font:inherit] hover:bg-[#343333] hover:text-ink"
 									onclick={() => remove(v)}
 								>
 									<IconTrashFilled size={13} />
