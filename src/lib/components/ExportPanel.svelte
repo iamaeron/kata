@@ -1,4 +1,8 @@
 <script lang="ts">
+	import IconCode from '@/assets/icons/icon-code.svelte';
+	import IconSvelte from '@/assets/icons/icon-svelte.svelte';
+	import IconTypeScript from '@/assets/icons/icon-file-icon-typescript.svelte';
+	import IconImage from '@/assets/icons/icon-image.svelte';
 	import MenuHighlight from './ui/MenuHighlight.svelte';
 	import { Menu } from 'base-ui-svelte/menu';
 	import { editor } from '@/core/editor.svelte.ts';
@@ -11,15 +15,15 @@
 	const sizes = [16, 24, 32, 48, 64, 128, 256, 512];
 	const sizeOptions = sizes.map((n) => ({ value: String(n), label: String(n) }));
 	const saveOptions = [
-		{ label: 'SVG', run: () => editor.exportSVG() },
-		{ label: 'Svelte', run: () => editor.exportSvelte() },
-		{ label: 'TSX', run: () => editor.exportTSX() },
-		{ label: 'PNG', run: () => editor.exportPNG() }
+		{ label: 'SVG', icon: IconCode, run: () => editor.exportSVG() },
+		{ label: 'Svelte', icon: IconSvelte, run: () => editor.exportSvelte() },
+		{ label: 'TSX', icon: IconTypeScript, run: () => editor.exportTSX() },
+		{ label: 'PNG', icon: IconImage, run: () => editor.exportPNG() }
 	];
 	const copyOptions = [
-		{ label: 'SVG', run: () => editor.copySVG() },
-		{ label: 'Svelte', run: () => editor.copySvelte() },
-		{ label: 'TSX', run: () => editor.copyTSX() }
+		{ label: 'SVG', icon: IconCode, run: () => editor.copySVG() },
+		{ label: 'Svelte', icon: IconSvelte, run: () => editor.copySvelte() },
+		{ label: 'TSX', icon: IconTypeScript, run: () => editor.copyTSX() }
 	];
 </script>
 
@@ -70,9 +74,10 @@
 					<MenuHighlight />
 					{#each saveOptions as option (option.label)}
 						<Menu.Item
-							class="flex w-full cursor-pointer items-center rounded px-2 py-1.5 text-left text-[13px] text-inherit outline-none data-[highlighted]:bg-bg"
+							class="flex w-full cursor-pointer items-center gap-2 rounded px-2 py-1.5 text-left text-[13px] text-inherit outline-none data-[highlighted]:bg-bg"
 							onClick={option.run}
 						>
+							<option.icon size={18} class="shrink-0 text-mut" aria-hidden="true" />
 							{option.label}
 						</Menu.Item>
 					{/each}
@@ -106,9 +111,10 @@
 					<MenuHighlight />
 					{#each copyOptions as option (option.label)}
 						<Menu.Item
-							class="flex w-full cursor-pointer items-center rounded px-2 py-1.5 text-left text-[13px] text-inherit outline-none data-[highlighted]:bg-bg"
+							class="flex w-full cursor-pointer items-center gap-2 rounded px-2 py-1.5 text-left text-[13px] text-inherit outline-none data-[highlighted]:bg-bg"
 							onClick={option.run}
 						>
+							<option.icon size={18} class="shrink-0 text-mut" aria-hidden="true" />
 							{option.label}
 						</Menu.Item>
 					{/each}

@@ -77,7 +77,7 @@
 								<Popover.Title class="font-semibold">Export</Popover.Title>
 								<Popover.Close
 									aria-label="Close export"
-									class="flex size-6 cursor-pointer items-center justify-center rounded text-lg text-mut hover:bg-bg hover:text-ink"
+									class="flex size-6 cursor-pointer items-center justify-center rounded text-lg text-mut hover:bg-[#343333] hover:text-ink"
 								>
 									×
 								</Popover.Close>
