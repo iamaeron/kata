@@ -1,3 +1,4 @@
+import { roundCappedEllipse } from './ellipse-cut';
 import { roundBoundary } from './round-boundary';
 import {
 	polylinesOfD,
@@ -111,11 +112,51 @@ export type ShapePart = {
 	attrs: Record<string, string | number>;
 };
 
+function cappedEllipsePath(s: Shape): string | null {
+	const kids = s.children ?? [],
+		base = kids[0];
+	if (
+		s.type !== 'subtract' ||
+		kids.length < 2 ||
+		base.type !== 'ellipse' ||
+		base.fill !== 'none' ||
+		s.fill !== 'none' ||
+		s.stroke === 'none' ||
+		s.sw <= 0 ||
+		(s.rx ?? 0) < s.sw / 2
+	)
+		return null;
+	return roundCappedEllipse(base, kids.slice(1).map(shapeRegion), s.sw);
+}
+
 /** Split subtract results into painted filled paths (fill and stroke geometry cut independently). */
 function subtractParts(s: Shape, mode: ElMode): ShapePart[] {
 	const kids = s.children ?? [];
 	if (kids.length < 2) return [];
 	const base = kids[0];
+	const capped = cappedEllipsePath(s);
+	if (capped !== null) {
+		const d = capped;
+		if (!d) return [];
+		const attrs: Record<string, string | number> = {
+			d,
+			fill: 'none',
+			stroke: s.stroke,
+			'stroke-width': s.sw,
+			'stroke-linecap': 'round',
+			'stroke-linejoin': 'round'
+		};
+		if ((s.strokeOpacity ?? 1) < 1) attrs['stroke-opacity'] = s.strokeOpacity!;
+		if (rotOf(s)) {
+			const c = centerOf(s);
+			attrs.transform = `rotate(${rotOf(s)} ${c[0]} ${c[1]})`;
+		}
+		if (mode === 'ed') {
+			attrs.class = 'sh';
+			attrs['data-id'] = s.id;
+		}
+		return [{ tag: 'path', attrs }];
+	}
 	const subRegions = kids.slice(1).map(shapeRegion);
 	const paint = basePaintRegions(base);
 	const baseFill = paint.fill;
@@ -909,6 +950,11 @@ function basePaintRegions(s: Shape): { fill: Region; stroke: Region } {
 
 function shapeRegion(s: Shape): Region {
 	if (s.type === 'subtract') {
+		const capped = cappedEllipsePath(s);
+		if (capped !== null)
+			return capped
+				? basePaintRegions({ ...s, type: 'path', d: capped, fill: 'none', rad: undefined }).stroke
+				: [];
 		const kids = s.children ?? [];
 		if (kids.length < 2) return [];
 		return [{ rings: ringsOfD(pd(s)) }];
@@ -925,6 +971,8 @@ function roundedSubtractD(s: Shape, d: string): string {
 
 export function pd(s: Shape): string {
 	if (s.type === 'subtract') {
+		if (cappedEllipsePath(s) !== null)
+			return ringsToD(subtractRegionRings(shapeRegion({ ...s, rot: 0 }), []));
 		const kids = s.children ?? [];
 		if (kids.length < 2) return '';
 		return roundedSubtractD(

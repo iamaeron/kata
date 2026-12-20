@@ -96,3 +96,45 @@ test('ellipse cut ends round across tessellation samples instead of stopping at 
 	assert.ok(Math.max(...radii(capped)) > 0.7, capped);
 	assert.ok(!/NaN|Infinity/.test(capped));
 });
+
+test('half-stroke radius produces actual round caps and exact ellipse arcs', () => {
+	const s: Shape = {
+		...fixture(),
+		fill: 'none',
+		stroke: 'currentColor',
+		rx: 1,
+		smooth: 0,
+		children: [
+			mk('ellipse', { x: 3, y: 3, w: 18, h: 18 }, ST()),
+			mk('rect', { x: 12, y: 2.1, w: 9, h: 9.92 }, { ...ST(), fill: 'currentColor', cap: 'butt' })
+		]
+	};
+	const part = shapeParts(s)[0];
+	assert.equal(part.attrs['stroke-linecap'], 'round');
+	assert.equal(part.attrs['stroke-width'], 2);
+	assert.match(String(part.attrs.d), /A 9 9 /);
+	assert.equal(part.attrs.fill, 'none');
+	s.rx = 0.5;
+	assert.equal(shapeParts(s)[0].attrs['stroke-linecap'], undefined);
+});
+test('moving the target cutter leaves the uncut ellipse visible across grid and fractional positions', () => {
+	const base = mk('ellipse', { x: 3, y: 3, w: 18, h: 18 }, ST());
+	for (const x of [9, 10.1, 11, 11.99, 12, 12.01, 13, 14, 15])
+		for (const y of [-1, 0, 2.1, 3, 5, 7, 9, 11, 12.01]) {
+			const s: Shape = {
+				...fixture(),
+				fill: 'none',
+				stroke: 'currentColor',
+				rx: 1,
+				smooth: 0,
+				children: [
+					base,
+					mk('rect', { x, y, w: 9, h: 9.92 }, { ...ST(), fill: 'currentColor', cap: 'butt' })
+				]
+			};
+			const parts = shapeParts(s);
+			assert.equal(parts.length, 1, `${x},${y}`);
+			assert.match(String(parts[0].attrs.d), /A 9 9/);
+			assert.ok(!/NaN|Infinity/.test(String(parts[0].attrs.d)));
+		}
+});
