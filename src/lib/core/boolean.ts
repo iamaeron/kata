@@ -2,7 +2,7 @@ import type { Seg } from './types';
 
 export type Pt = [number, number];
 export type Ring = Pt[];
-export type RegionGroup = { rings: Ring[] };
+export type RegionGroup = { rings: Ring[]; fillRule?: 'nonzero' };
 export type Region = RegionGroup[];
 export type Polyline = { pts: Pt[]; closed: boolean };
 
@@ -162,19 +162,22 @@ export function ringsOfD(d: string): Ring[] {
 	return rings;
 }
 
-function pointInRings(p: Pt, rings: Ring[]): boolean {
+function pointInRings(p: Pt, rings: Ring[], fillRule?: 'nonzero'): boolean {
 	let inside = false;
+	let winding = 0;
 	for (const ring of rings) {
 		for (let i = 0, j = ring.length - 1; i < ring.length; j = i++) {
 			const xi = ring[i][0];
 			const yi = ring[i][1];
 			const xj = ring[j][0];
 			const yj = ring[j][1];
-			if (yi > p[1] !== yj > p[1] && p[0] < ((xj - xi) * (p[1] - yi)) / (yj - yi) + xi)
+			if (yi > p[1] !== yj > p[1] && p[0] < ((xj - xi) * (p[1] - yi)) / (yj - yi) + xi) {
 				inside = !inside;
+				winding += yj > yi ? 1 : -1;
+			}
 		}
 	}
-	return inside;
+	return fillRule === 'nonzero' ? winding !== 0 : inside;
 }
 
 type Edge = { a: Pt; b: Pt; ts: number[] };
@@ -349,7 +352,7 @@ function strokeOpenRing(pts: Pt[], h: number, cap: string, roundJoin: boolean): 
 	return cleanRing(out);
 }
 
-/** Stroke band for one flattened subpath, as even-odd region groups. */
+/** Stroke band for one flattened subpath. Overlapping stroke coverage stays painted. */
 export function strokeRegionGroups(poly: Polyline, sw: number, cap = 'round'): RegionGroup[] {
 	const h = sw / 2;
 	if (h <= 0 || poly.pts.length < 2) return [];
@@ -357,11 +360,14 @@ export function strokeRegionGroups(poly: Polyline, sw: number, cap = 'round'): R
 	if (poly.closed) {
 		const a = offsetClosedLoop(poly.pts, h, 1, roundJoin);
 		const b = offsetClosedLoop(poly.pts, h, -1, roundJoin);
-		const rings = [a, b].filter((r) => r.length >= 3);
-		return rings.length ? [{ rings }] : [];
+		// Offset loops can fold over themselves when a concave curve is tighter
+		// than half the stroke width. Nonzero winding fills those overlaps instead
+		// of punching parity holes in them. Reverse one loop to retain the center.
+		const rings = [a, b.reverse()].filter((r) => r.length >= 3);
+		return rings.length ? [{ rings, fillRule: 'nonzero' }] : [];
 	}
 	const r = strokeOpenRing(poly.pts, h, cap, roundJoin);
-	return r.length >= 3 ? [{ rings: [r] }] : [];
+	return r.length >= 3 ? [{ rings: [r], fillRule: 'nonzero' }] : [];
 }
 
 export function ringsToD(rings: Ring[]): string {
@@ -411,7 +417,8 @@ export function subtractRegionRings(base: Region, subs: Region[]): Ring[] {
 		}
 	}
 
-	const inRegion = (p: Pt, region: Region) => region.some((g) => pointInRings(p, g.rings));
+	const inRegion = (p: Pt, region: Region) =>
+		region.some((g) => pointInRings(p, g.rings, g.fillRule));
 	const wanted = (p: Pt) => inRegion(p, base) && !subs.some((region) => inRegion(p, region));
 
 	type Dir = { a: Pt; b: Pt };
