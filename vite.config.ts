@@ -8,6 +8,9 @@ import { defineConfig } from 'vite';
 const lib = fileURLToPath(new URL('./src/lib', import.meta.url));
 
 export default defineConfig({
+	// This dependency exports raw .svelte components and rune modules. Keep it
+	// in Vite's SSR pipeline instead of letting Node import those files directly.
+	ssr: { noExternal: ['@tanstack/svelte-query'] },
 	resolve: {
 		alias: [{ find: /^@\//, replacement: lib + '/' }]
 	},

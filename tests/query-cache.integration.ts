@@ -56,7 +56,13 @@ try {
 			requests.push(new URL(req.url()).pathname);
 	});
 	const count = (id: string) => requests.filter((p) => p === `/api/projects/${id}/keys`).length;
-	await page.goto(process.env.KATA_TEST_PAGE_URL || '/dashboard');
+	const response = await page.goto(process.env.KATA_TEST_PAGE_URL || '/dashboard');
+	assert.equal(response.status(), 200, 'authenticated dashboard must render on the server');
+	const html = await response.text();
+	assert.ok(
+		html.includes(a.name) && html.includes(b.name),
+		'initial HTML must contain the project list before hydration'
+	);
 	await page
 		.getByRole('heading', { name: /Your projects/ })
 		.waitFor()
@@ -143,22 +149,20 @@ try {
 		await page.getByRole('heading', { name: 'Created by mutation', exact: true }).count(),
 		0
 	);
-	await page
-		.locator('input[type=file]')
-		.setInputFiles({
-			name: 'cache-test.json',
-			mimeType: 'application/json',
-			buffer: Buffer.from(
-				JSON.stringify([
-					{
-						id: 'fixture-icon',
-						name: 'Fixture icon',
-						size: 24,
-						variants: [{ id: 'regular', name: 'Regular', shapes: [] }]
-					}
-				])
-			)
-		});
+	await page.locator('input[type=file]').setInputFiles({
+		name: 'cache-test.json',
+		mimeType: 'application/json',
+		buffer: Buffer.from(
+			JSON.stringify([
+				{
+					id: 'fixture-icon',
+					name: 'Fixture icon',
+					size: 24,
+					variants: [{ id: 'regular', name: 'Regular', shapes: [] }]
+				}
+			])
+		)
+	});
 	await page.getByRole('radio', { name: 'Save as a separate project' }).check();
 	await page
 		.getByRole('textbox', { name: 'Project name', exact: true })
@@ -177,6 +181,15 @@ try {
 	);
 } catch (error) {
 	console.log('Failure page:', page?.url(), await page?.locator('body').innerText());
+	if (page)
+		console.log(
+			'Dev overlay:',
+			await page
+				.locator('vite-error-overlay')
+				.evaluateAll((items: Element[]) =>
+					items.map((item) => item.shadowRoot?.querySelector('.message-body')?.textContent)
+				)
+		);
 	throw error;
 } finally {
 	await browser?.close();

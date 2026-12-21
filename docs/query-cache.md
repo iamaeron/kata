@@ -15,3 +15,9 @@ Icon snapshots, autosave and MCP polling remain in ProjectWorkspace because its 
 `pnpm check`, `pnpm test`, and `pnpm build` cover static checks and the existing regression suite.
 
 The optional `tests/query-cache.integration.ts` browser regression uses the local database and a running dev server. Set `KATA_TEST_BASE_URL`, `KATA_PLAYWRIGHT_MODULE` (an installed Playwright module), and optionally `KATA_CHROMIUM_PATH`, then run it with `pnpm exec tsx tests/query-cache.integration.ts`. It creates a disposable account and deletes it in `finally`.
+
+## Server rendering
+
+`vite.config.ts` explicitly includes `@tanstack/svelte-query` in `ssr.noExternal`. The package exports raw Svelte components and rune modules; Node cannot import those directly. Vite must compile them for both development SSR and the production server bundle. A running dev process that had not incorporated the new dependency failed with `ERR_UNKNOWN_FILE_EXTENSION` for `HydrationBoundary.svelte`. The subsequent `header_already_set` error occurred during the failed page’s error rendering.
+
+The browser regression asserts HTTP 200 and project names in the initial dashboard HTML before checking client interactions. Run it against a production preview as well as development when changing SSR dependencies. The preview server’s `BETTER_AUTH_URL` must match `KATA_TEST_BASE_URL` so authentication handlers use the correct origin.
