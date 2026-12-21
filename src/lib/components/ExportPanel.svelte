@@ -1,15 +1,15 @@
 <script lang="ts">
+	import { Menu } from 'base-ui-svelte/menu';
+	import IconSave from '@/assets/icons/icon-arrow-down-underline.svelte';
 	import IconCode from '@/assets/icons/icon-code.svelte';
-	import IconSvelte from '@/assets/icons/icon-svelte.svelte';
+	import IconCopy from '@/assets/icons/icon-copy.svelte';
+	import IconCurlyBraces from '@/assets/icons/icon-curly-braces.svelte';
 	import IconTypeScript from '@/assets/icons/icon-file-icon-typescript.svelte';
 	import IconImage from '@/assets/icons/icon-image.svelte';
-	import MenuHighlight from './ui/MenuHighlight.svelte';
-	import { Menu } from 'base-ui-svelte/menu';
+	import IconSvelte from '@/assets/icons/icon-svelte.svelte';
 	import { editor } from '@/core/editor.svelte.ts';
-	import IconSave from '@/assets/icons/icon-arrow-down-underline.svelte';
-	import IconCopy from '@/assets/icons/icon-copy.svelte';
 	import ExportColorPicker from './ExportColorPicker.svelte';
-
+	import MenuHighlight from './ui/MenuHighlight.svelte';
 	import SelectField from './ui/SelectField.svelte';
 
 	let { portalContainer, showCode = false }: { portalContainer?: HTMLElement; showCode?: boolean } =
@@ -22,13 +22,13 @@
 		{ label: 'Svelte', icon: IconSvelte, run: () => editor.exportSvelte() },
 		{ label: 'TSX', icon: IconTypeScript, run: () => editor.exportTSX() },
 		{ label: 'PNG', icon: IconImage, run: () => editor.exportPNG() },
-		{ label: 'JSON', icon: IconCode, run: () => editor.exportJSON() }
+		{ label: 'JSON', icon: IconCurlyBraces, run: () => editor.exportJSON() }
 	];
 	const copyOptions = [
 		{ label: 'SVG', icon: IconCode, run: () => editor.copySVG() },
 		{ label: 'Svelte', icon: IconSvelte, run: () => editor.copySvelte() },
 		{ label: 'TSX', icon: IconTypeScript, run: () => editor.copyTSX() },
-		{ label: 'JSON', icon: IconCode, run: () => editor.copyJSON() }
+		{ label: 'JSON', icon: IconCurlyBraces, run: () => editor.copyJSON() }
 	];
 </script>
 

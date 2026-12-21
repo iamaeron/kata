@@ -1,13 +1,13 @@
 <script lang="ts">
-	import { fade } from 'svelte/transition';
-	import { backOut } from 'svelte/easing';
-	import IconImport from '@/assets/icons/icon-import.svelte';
 	import { Menu } from 'base-ui-svelte/menu';
 	import { Tooltip } from 'base-ui-svelte/tooltip';
 	import { onMount, tick, untrack } from 'svelte';
+	import { backOut } from 'svelte/easing';
+	import { fade } from 'svelte/transition';
 	import IconCloud from '@/assets/icons/icon-cloud.svelte';
 	import IconCloudCheck from '@/assets/icons/icon-cloud-check.svelte';
 	import IconDuplicate from '@/assets/icons/icon-duplicate.svelte';
+	import IconImport from '@/assets/icons/icon-import.svelte';
 	import IconPlus from '@/assets/icons/icon-plus.svelte';
 	import IconSearch from '@/assets/icons/icon-search.svelte';
 	import IconThreeDotsHorizontal from '@/assets/icons/icon-three-dots-horizontal.svelte';
@@ -246,7 +246,7 @@
 					inert={searchOpen}
 				>
 					<h3 class="pl-2 text-sm font-bold">Icons</h3>
-					<div class="flex items-center gap-1">
+					<div class="flex items-center">
 						<button
 							bind:this={searchTrigger}
 							type="button"
@@ -258,6 +258,19 @@
 						>
 							<IconSearch size={16} />
 						</button>
+
+						<button
+							type="button"
+							aria-label="Import JSON"
+							title="Import JSON"
+							class="inline-flex aspect-square size-7 shrink-0 cursor-pointer items-center justify-center rounded-md border-0 bg-transparent p-0 text-inherit [font:inherit] hover:bg-[#343333] focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-acc active:bg-[#2a2929]"
+							onclick={() => importInput.click()}
+						>
+							<IconImport size={16} aria-hidden="true" />
+						</button>
+
+						<div class="mx-2 h-4 border-l border-line"></div>
+
 						<Menu.Root modal={false}>
 							<Tooltip.Root bind:open={newIconTooltipOpen}>
 								<Tooltip.Trigger render="span" class="inline-flex">
@@ -301,15 +314,6 @@
 								</Menu.Positioner>
 							</Menu.Portal>
 						</Menu.Root>
-						<button
-							type="button"
-							aria-label="Import JSON"
-							title="Import JSON"
-							class="inline-flex aspect-square size-7 shrink-0 cursor-pointer items-center justify-center rounded-md border-0 bg-transparent p-0 text-inherit [font:inherit] hover:bg-[#343333] focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-acc active:bg-[#2a2929]"
-							onclick={() => importInput.click()}
-						>
-							<IconImport size={16} aria-hidden="true" />
-						</button>
 					</div>
 				</div>
 			{/if}
