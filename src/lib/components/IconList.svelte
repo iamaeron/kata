@@ -9,6 +9,7 @@
 	import IconDuplicate from '@/assets/icons/icon-duplicate.svelte';
 	import IconImport from '@/assets/icons/icon-import.svelte';
 	import IconPlus from '@/assets/icons/icon-plus.svelte';
+	import IconPen from '@/assets/icons/icon-pen.svelte';
 	import IconSearch from '@/assets/icons/icon-search.svelte';
 	import IconThreeDotsHorizontal from '@/assets/icons/icon-three-dots-horizontal.svelte';
 	import IconTrash from '@/assets/icons/icon-trash.svelte';
@@ -23,6 +24,9 @@
 
 	let dragId = $state<string | null>(null);
 	let menuIconId = $state<string | null>(null);
+	let renamingId = $state<string | null>(null);
+	let renameDraft = $state('');
+	let renameInput = $state<HTMLInputElement>();
 	let overId = $state<string | null>(null);
 	let after = $state(false);
 	let listEl: HTMLDivElement;
@@ -173,6 +177,27 @@
 	function pickAction(id: string, action: 'dup' | 'del') {
 		if (action === 'dup') editor.dupIcon(id);
 		else editor.delIcon(id);
+	}
+	function startRename(id: string) {
+		const icon = editor.icons.find((icon) => icon.id === id);
+		if (!icon) return;
+		renameDraft = icon.name;
+		renamingId = id;
+		// Let the menu restore focus to its trigger before focusing the input.
+		void tick().then(() =>
+			requestAnimationFrame(() => {
+				if (renamingId !== id) return;
+				renameInput?.focus();
+				renameInput?.select();
+			})
+		);
+	}
+	function finishRename(id: string, cancel = false) {
+		if (renamingId !== id) return;
+		const name = renameDraft.trim();
+		const icon = editor.icons.find((icon) => icon.id === id);
+		renamingId = null;
+		if (!cancel && name && name !== icon?.name) editor.renameIcon(name, id);
 	}
 
 	function onDragOver(e: DragEvent, id: string) {
@@ -344,7 +369,7 @@
 								? 'drop-after'
 								: 'drop-before'
 							: ''}"
-						draggable="true"
+						draggable={renamingId !== i.id}
 						role="listitem"
 						ondragstart={(e) => {
 							dragId = i.id;
@@ -370,7 +395,7 @@
 							title="Drag to reorder"
 							onclick={() => editor.selectIcon(i.id)}
 						>
-							{#if activityByIcon.get(i.id)}
+							{#if activityByIcon.get(i.id) && renamingId !== i.id}
 								<AiIconActivity activity={activityByIcon.get(i.id)!} icon={i} />
 							{:else}
 								<span
@@ -378,7 +403,9 @@
 								>
 									{@html svgOf(i.variants[0], 22, gridOf(i))}
 								</span>
-								<span class="min-w-0 flex-1 truncate">{i.name}</span>
+								<span class="min-w-0 flex-1 truncate" class:invisible={renamingId === i.id}>
+									{i.name}
+								</span>
 							{/if}
 							<em
 								class="text-mut not-italic group-focus-within:invisible group-hover:invisible {menuIconId ===
@@ -389,6 +416,24 @@
 								{i.variants.length}
 							</em>
 						</ItemButton>
+						{#if renamingId === i.id}
+							<input
+								bind:this={renameInput}
+								bind:value={renameDraft}
+								aria-label="Rename icon"
+								autocomplete="off"
+								spellcheck={false}
+								class="absolute inset-y-1 right-1 left-9 h-auto border-0 bg-[#2a2929] px-0 py-0 text-[13px] text-ink"
+								onblur={() => finishRename(i.id)}
+								onkeydown={(e) => {
+									e.stopPropagation();
+									if (e.key === 'Enter' || e.key === 'Escape') {
+										e.preventDefault();
+										finishRename(i.id, e.key === 'Escape');
+									}
+								}}
+							/>
+						{/if}
 						<Menu.Root
 							modal={false}
 							onOpenChange={(open) => {
@@ -401,6 +446,7 @@
 								title="Icon actions"
 								data-ui-trigger
 								draggable="false"
+								style={renamingId === i.id ? 'visibility: hidden' : undefined}
 								class="pointer-events-none absolute top-1/2 right-1 bottom-0 inline-flex size-7 -translate-y-1/2 cursor-pointer items-center justify-center rounded-md border-0 bg-transparent p-0 text-inherit opacity-0 group-focus-within:pointer-events-auto group-focus-within:opacity-100 group-hover:pointer-events-auto group-hover:opacity-100 hover:bg-[#343333] focus-visible:opacity-100 focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-acc data-[open]:pointer-events-auto data-[open]:bg-[#2a2929] data-[open]:text-ink data-[open]:opacity-100"
 								ondragstart={(e) => {
 									e.preventDefault();
@@ -416,6 +462,14 @@
 										class="menu-surface popup-motion z-50 min-w-[7.5rem] rounded-lg border border-line bg-panel p-1 text-ink shadow-lg outline-none"
 									>
 										<MenuHighlight />
+										<Menu.Item
+											draggable="false"
+											class="flex w-full cursor-pointer items-center rounded-md px-2 py-1.5 text-left text-[13px] text-inherit outline-none data-[highlighted]:bg-bg"
+											onClick={() => startRename(i.id)}
+										>
+											<IconPen size={18} class="mr-2 text-mut" />
+											Rename
+										</Menu.Item>
 										<Menu.Item
 											draggable="false"
 											class="flex w-full cursor-pointer items-center rounded-md px-2 py-1.5 text-left text-[13px] text-inherit outline-none data-[highlighted]:bg-bg"

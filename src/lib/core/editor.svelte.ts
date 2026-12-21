@@ -870,8 +870,9 @@ export class Editor {
 		if (active) this.size = gridOf(this.icon);
 	}
 
-	renameIcon(name: string) {
-		this.mutate(() => (this.icon.name = name.trim() || 'icon'));
+	renameIcon(name: string, id = this.iconId) {
+		const icon = this.icons.find((icon) => icon.id === id);
+		if (icon) this.mutate(() => (icon.name = name.trim() || 'icon'));
 	}
 
 	moveIcon(dragId: string, targetId: string, after: boolean) {
