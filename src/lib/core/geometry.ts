@@ -1,4 +1,5 @@
 import { roundCappedEllipse } from './ellipse-cut';
+import { wideEllipseStrokeD } from './ellipse-stroke';
 import { roundBoundary } from './round-boundary';
 import {
 	polylinesOfD,
@@ -223,6 +224,35 @@ export function shapeParts(s: Shape, mode: ElMode = 'plain'): ShapePart[] {
 				return { ...part, attrs };
 			})
 		);
+	}
+	const wideStroke = wideEllipseStrokeD(s);
+	if (wideStroke !== null) {
+		// Native wide ellipse strokes can invert their inner edge in browsers,
+		// leaving a gap even with an opaque fill. Paint the solid stroke region.
+		const attrs = shapeAttrs(
+			{
+				...s,
+				type: 'path',
+				d: wideStroke,
+				rot: 0,
+				fill: s.stroke,
+				stroke: 'none',
+				sw: 0,
+				fillOpacity: s.strokeOpacity ?? 1
+			},
+			mode
+		);
+		if (mode === 'hit')
+			Object.assign(attrs, { fill: 'rgba(0,0,0,0)', stroke: 'none', 'pointer-events': 'fill' });
+		if (rotOf(s)) {
+			const c = centerOf(s);
+			attrs.transform = `rotate(${rotOf(s)} ${r2(c[0])} ${r2(c[1])})`;
+		}
+		const parts: ShapePart[] = [];
+		if (mode !== 'hit' && s.fill !== 'none' && (s.strokeOpacity ?? 1) < 1)
+			parts.push({ tag: 'ellipse', attrs: shapeAttrs({ ...s, stroke: 'none', sw: 0 }, mode) });
+		parts.push({ tag: 'path', attrs });
+		return parts;
 	}
 
 	if (s.type !== 'subtract') {
@@ -972,7 +1002,12 @@ function basePaintRegions(s: Shape): { fill: Region; stroke: Region } {
 	}
 	const stroke: Region = [];
 	if (s.stroke && s.stroke !== 'none' && s.sw > 0) {
-		for (const poly of polylinesOfD(d)) stroke.push(...strokeRegionGroups(poly, s.sw, s.cap));
+		const wideStroke = wideEllipseStrokeD(s);
+		if (wideStroke !== null)
+			stroke.push({
+				rings: ringsOfD(rotOf(s) ? rotateD(wideStroke, centerOf(s), rotOf(s)) : wideStroke)
+			});
+		else for (const poly of polylinesOfD(d)) stroke.push(...strokeRegionGroups(poly, s.sw, s.cap));
 	}
 	return { fill, stroke };
 }
