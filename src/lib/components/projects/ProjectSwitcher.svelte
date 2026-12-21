@@ -1,7 +1,9 @@
 <script lang="ts">
 	import { Menu } from 'base-ui-svelte/menu';
-	import { onDestroy } from 'svelte';
-	import { apiRequest } from '@/api-client';
+	import { createQuery } from '@tanstack/svelte-query';
+	import { page } from '$app/state';
+	import { browser } from '$app/env';
+	import { projectsQuery } from '@/queries/projects';
 	import IconChevronDownFilled from '@/assets/icons/icon-chevron-down-filled.svelte';
 	import IconFolder from '@/assets/icons/icon-folder.svelte';
 	import MenuHighlight from '../ui/MenuHighlight.svelte';
@@ -10,37 +12,17 @@
 		currentProjectId,
 		currentProjectName
 	}: { currentProjectId?: string; currentProjectName: string } = $props();
-	let projects = $state<{ id: string; name: string }[]>([]);
-	let loading = $state(false);
-	let loadError = $state('');
-	let request: AbortController | undefined;
-
-	async function loadProjects() {
-		request?.abort();
-		const controller = new AbortController();
-		request = controller;
-		loading = true;
-		loadError = '';
-		try {
-			const result = await apiRequest<{ projects: typeof projects }>('/api/projects', {
-				signal: controller.signal
-			});
-			if (!controller.signal.aborted) projects = result.projects;
-		} catch {
-			if (!controller.signal.aborted) loadError = 'Couldn’t load projects.';
-		} finally {
-			if (!controller.signal.aborted) loading = false;
-		}
-	}
-	onDestroy(() => request?.abort());
+	let open = $state(false);
+	const query = createQuery(() => ({
+		...projectsQuery(page.data.user?.id ?? 'guest'),
+		enabled: browser && open && Boolean(page.data.user)
+	}));
+	let projects = $derived(query.data ?? []);
+	let loading = $derived(query.isPending && query.isFetching);
+	let loadError = $derived(query.isError ? 'Couldn’t load projects.' : '');
 </script>
 
-<Menu.Root
-	modal={false}
-	onOpenChange={(open) => {
-		if (open) void loadProjects();
-	}}
->
+<Menu.Root modal={false} bind:open>
 	<Menu.Trigger
 		title={`Switch project: ${currentProjectName}`}
 		data-ui-trigger

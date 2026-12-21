@@ -20,6 +20,9 @@ importers:
       '@neon/env':
         specifier: ^2.1.27
         version: 2.1.27
+      '@tanstack/svelte-query':
+        specifier: ^6.4.12
+        version: 6.4.12(svelte@5.61.0)
       allo-font:
         specifier: ^1.2.5
         version: 1.2.5
@@ -1212,6 +1215,14 @@ packages:
     resolution: {integrity: sha512-BCNiY0a1ZjdOHVqw7kyb7U72BwfMF3dfUuN+tQsLWky/J5JOI/r7abibglXfygrZhVO/3u3V+E25kkKTeMkXaQ==}
     peerDependencies:
       vite: ^5.2.0 || ^6 || ^7 || ^8
+
+  '@tanstack/query-core@5.108.9':
+    resolution: {integrity: sha512-ymbA7PTXmWQPAxCnw6FyOzsQuUQih6RbA0SE3hUIVitjIbgR0uni2RBg/hmCs5TiPJlQTidtDfwK6DRUrb7zRw==}
+
+  '@tanstack/svelte-query@6.4.12':
+    resolution: {integrity: sha512-xG2wKBPNo1SFkEQvr4r6DOZVPGI+M5yOf4rd3xxvUCL2KAXBj9x01yzTvPD6ru1N21cDgerURtdcmhJkirUG/A==}
+    peerDependencies:
+      svelte: ^5.25.0
 
   '@types/estree@1.0.11':
     resolution: {integrity: sha512-YBdNe5JcjYR0sPhJW1QIeRCmI11YhYvaRuGCs9+WCeTTb+Yhb2BE2XMe5/wAqF10FK5g3+q1PDhQABfT7aX0gg==}
@@ -3358,6 +3369,13 @@ snapshots:
       '@tailwindcss/oxide': 4.3.5
       tailwindcss: 4.3.5
       vite: 8.4.3(@types/node@24.19.5)(esbuild@0.28.2)(jiti@2.7.0)(tsx@4.23.16)
+
+  '@tanstack/query-core@5.108.9': {}
+
+  '@tanstack/svelte-query@6.4.12(svelte@5.61.0)':
+    dependencies:
+      '@tanstack/query-core': 5.108.9
+      svelte: 5.61.0
 
   '@types/estree@1.0.11': {}
 

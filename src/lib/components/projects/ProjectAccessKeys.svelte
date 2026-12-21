@@ -1,5 +1,9 @@
 <script lang="ts">
 	import { onDestroy } from 'svelte';
+	import { browser } from '$app/env';
+	import { page } from '$app/state';
+	import { createQuery, createMutation, useQueryClient } from '@tanstack/svelte-query';
+	import { accessKeysQuery, projectKeys, type KeyInfo } from '@/queries/projects';
 	import { ApiError, apiRequest } from '@/api-client';
 	import IconCopy from '@/assets/icons/icon-copy.svelte';
 	import IconPlus from '@/assets/icons/icon-plus.svelte';
@@ -9,17 +13,15 @@
 		open = $bindable(false),
 		project
 	}: { open?: boolean; project: { id: string; name: string } } = $props();
-	type KeyInfo = {
-		id: string;
-		name: string;
-		prefix: string;
-		expiresAt: string;
-		revokedAt: string | null;
-	};
 	let dialog = $state<HTMLDialogElement>();
-	let keys = $state<KeyInfo[]>([]);
-	let loading = $state(false);
-	let busy = $state(false);
+	const queryClient = useQueryClient();
+	const userId = $derived(page.data.user?.id ?? 'guest');
+	const keyQuery = createQuery(() => ({
+		...accessKeysQuery(userId, project.id),
+		enabled: browser && open && Boolean(page.data.user)
+	}));
+	let keys = $derived(keyQuery.data ?? []);
+	let loading = $derived(keyQuery.isPending && keyQuery.isFetching);
 	let error = $state('');
 	let name = $state('AI client');
 	let secret = $state('');
@@ -55,7 +57,8 @@
 	);
 	$effect(() => {
 		const element = dialog;
-		const id = project.id;
+		// Reinitialize dialog-only state when its project changes.
+		project.id;
 		if (!element) return;
 		if (!open) {
 			element.close();
@@ -68,32 +71,50 @@
 		reveal = false;
 		copied = '';
 		confirmRevoke = null;
-		keys = [];
 		controller = new AbortController();
-		const signal = controller.signal;
 		element.showModal();
-		void load(id, signal);
 		return () => controller?.abort();
 	});
 	onDestroy(() => {
 		controller?.abort();
 		clearTimeout(clipboardTimer);
 	});
-	async function load(id: string, signal?: AbortSignal) {
-		loading = true;
-		try {
-			const response = await apiRequest<{ keys: KeyInfo[] }>(endpoint(id), { signal });
-			if (!signal?.aborted && open && project.id === id) keys = response.keys;
-		} catch (e) {
-			if (!signal?.aborted)
-				error =
-					e instanceof ApiError && e.status === 401
-						? 'Sign in again to manage project keys.'
-						: 'Could not load access keys. Please retry.';
-		} finally {
-			if (!signal?.aborted) loading = false;
-		}
-	}
+	const generateKey = createMutation(() => ({
+		mutationFn: async (input: { userId: string; id: string; name: string }) => {
+			const generated = await apiRequest<{ id: string; secret: string }>(endpoint(input.id), {
+				method: 'POST',
+				signal: controller?.signal,
+				body: JSON.stringify({ name: input.name })
+			});
+			// The one-time secret is local dialog state, never query/mutation data.
+			if (open && project.id === input.id && userId === input.userId) {
+				secret = generated.secret;
+				secretId = generated.id;
+				reveal = false;
+			}
+			return { id: generated.id };
+		},
+		onSuccess: (_result, input) =>
+			queryClient.invalidateQueries({ queryKey: projectKeys.access(input.userId, input.id) })
+	}));
+	const revokeKey = createMutation(() => ({
+		mutationFn: (input: { userId: string; id: string; keyId: string }) =>
+			apiRequest(`${endpoint(input.id)}/${encodeURIComponent(input.keyId)}`, {
+				method: 'DELETE',
+				signal: controller?.signal
+			}),
+		onSuccess: (_result, input) =>
+			queryClient.invalidateQueries({ queryKey: projectKeys.access(input.userId, input.id) })
+	}));
+	let busy = $derived(generateKey.isPending || revokeKey.isPending);
+	let loadError = $derived(
+		keyQuery.isError
+			? keyQuery.error instanceof ApiError && keyQuery.error.status === 401
+				? 'Sign in again to manage project keys.'
+				: 'Could not load access keys. Please retry.'
+			: ''
+	);
+
 	function close() {
 		if (busy) return;
 		open = false;
@@ -106,52 +127,41 @@
 	async function generate(event: SubmitEvent) {
 		event.preventDefault();
 		if (busy) return;
-		busy = true;
 		error = '';
 		copied = '';
 		const id = project.id;
 		try {
-			const generated = await apiRequest<{ id: string; secret: string }>(endpoint(id), {
-				method: 'POST',
-				signal: controller?.signal,
-				body: JSON.stringify({ name: name.trim() })
-			});
-			secret = generated.secret;
-			secretId = generated.id;
-			reveal = false;
-			await load(id, controller?.signal);
+			await generateKey.mutateAsync({ userId, id, name: name.trim() });
 		} catch (e) {
-			if (!controller?.signal.aborted)
+			if (open && project.id === id && !controller?.signal.aborted)
 				error = e instanceof Error ? e.message : 'Could not generate a key.';
 		} finally {
-			busy = false;
+			generateKey.reset();
 		}
 	}
 	async function revoke() {
 		if (!confirmRevoke || busy) return;
-		busy = true;
 		error = '';
 		copied = '';
-		const id = project.id;
+		const id = project.id,
+			keyId = confirmRevoke.id;
 		try {
-			await apiRequest(`${endpoint(id)}/${encodeURIComponent(confirmRevoke.id)}`, {
-				method: 'DELETE',
-				signal: controller?.signal
-			});
-			if (secretId === confirmRevoke.id) {
+			await revokeKey.mutateAsync({ userId, id, keyId });
+			if (project.id !== id) return;
+			if (secretId === keyId) {
 				secret = '';
 				secretId = '';
 				reveal = false;
 			}
 			confirmRevoke = null;
-			await load(id, controller?.signal);
 		} catch (e) {
-			if (!controller?.signal.aborted)
+			if (open && project.id === id && !controller?.signal.aborted)
 				error = e instanceof Error ? e.message : 'Could not revoke this key.';
 		} finally {
-			busy = false;
+			revokeKey.reset();
 		}
 	}
+
 	async function copy(value: string, label: string) {
 		try {
 			await navigator.clipboard.writeText(value);
@@ -188,16 +198,16 @@
 			×
 		</button>
 	</div>
-	{#if error}<div
+	{#if error || loadError}<div
 			role="alert"
 			class="mb-5 flex items-center justify-between gap-3 rounded-lg border border-[#573030] bg-[#281919] px-3 py-2 text-xs leading-relaxed text-[#f0b5af]"
 		>
-			{error}<button
+			{error || loadError}<button
 				class="shrink-0 cursor-pointer underline"
 				disabled={busy}
 				onclick={() => {
 					error = '';
-					void load(project.id, controller?.signal);
+					void keyQuery.refetch();
 				}}
 			>
 				Retry

@@ -1,9 +1,20 @@
 <script lang="ts">
-	import { onMount, tick } from 'svelte';
+	import { onMount, tick, untrack } from 'svelte';
 	import { Menu } from 'base-ui-svelte/menu';
 	import { goto, invalidateAll } from '$app/navigation';
+	import { createQuery, createMutation, useQueryClient } from '@tanstack/svelte-query';
+	import { browser } from '$app/env';
+	import {
+		projectsQuery,
+		projectKeys,
+		refreshProjects,
+		createProjectRequest,
+		deleteProjectRequest,
+		importProjectRequest,
+		type ProjectSummary
+	} from '@/queries/projects';
 	import { authClient } from '@/auth-client';
-	import { apiRequest, ApiError } from '@/api-client';
+	import { ApiError } from '@/api-client';
 	import Brand from '@/components/account/Brand.svelte';
 	import ProjectAccessKeys from '@/components/projects/ProjectAccessKeys.svelte';
 	import IconPlus from '@/assets/icons/icon-plus.svelte';
@@ -15,6 +26,44 @@
 	import type { PageProps } from './$types';
 	import '@/components/account/account.css';
 	let { data }: PageProps = $props();
+	const queryClient = useQueryClient();
+	const projectQuery = createQuery(() => ({
+		...projectsQuery(data.user!.id),
+		enabled: browser,
+		initialData: data.loadError ? undefined : data.projects,
+		initialDataUpdatedAt: data.projectsFetchedAt
+	}));
+	$effect(() => {
+		const { user, projects, projectsFetchedAt, loadError } = data;
+		if (loadError) return;
+		untrack(() => {
+			const key = projectKeys.list(user!.id);
+			if ((queryClient.getQueryState(key)?.dataUpdatedAt ?? 0) < projectsFetchedAt)
+				queryClient.setQueryData(key, projects, { updatedAt: projectsFetchedAt });
+		});
+	});
+	const projects = $derived(projectQuery.data ?? []);
+	const loadError = $derived(
+		projectQuery.isError ? 'Your projects couldn’t be loaded. Please try again.' : ''
+	);
+	const createProject = createMutation(() => ({
+		mutationFn: createProjectRequest,
+		onSuccess: () => refreshProjects(queryClient, data.user!.id)
+	}));
+	const deleteProject = createMutation(() => ({
+		mutationFn: deleteProjectRequest,
+		onSuccess: (_result, id) => {
+			queryClient.removeQueries({ queryKey: [...projectKeys.all(data.user!.id), id] });
+			queryClient.setQueryData<ProjectSummary[]>(projectKeys.list(data.user!.id), (old) =>
+				old?.filter((p) => p.id !== id)
+			);
+			return refreshProjects(queryClient, data.user!.id);
+		}
+	}));
+	const importProject = createMutation(() => ({
+		mutationFn: importProjectRequest,
+		onSuccess: () => refreshProjects(queryClient, data.user!.id)
+	}));
 	let query = $state('');
 	let order = $state('recent');
 	let busy = $state(false);
@@ -36,7 +85,7 @@
 	let fileInput: HTMLInputElement;
 	let importSource = $state('browser');
 	let filtered = $derived(
-		data.projects
+		projects
 			.filter((p) => p.name.toLowerCase().includes(query.toLowerCase()))
 			.toSorted((a, b) =>
 				order === 'name'
@@ -78,6 +127,7 @@
 		try {
 			const result = await authClient.signOut();
 			if (result.error) throw new Error('Could not log out. Please try again.');
+			queryClient.clear();
 			await invalidateAll();
 			await goto('/login');
 		} catch (e) {
@@ -103,7 +153,7 @@
 		busy = true;
 		deleteError = '';
 		try {
-			await apiRequest(`/api/projects/${encodeURIComponent(deleting.id)}`, { method: 'DELETE' });
+			await deleteProject.mutateAsync(deleting.id);
 			try {
 				const key = `kata:project:${data.user!.id}:${deleting.id}`;
 				localStorage.removeItem(key);
@@ -113,7 +163,6 @@
 			}
 			deleteDialog?.close();
 			deleting = null;
-			await invalidateAll();
 		} catch (e) {
 			if (e instanceof ApiError && e.status === 401) {
 				deleteDialog?.close();
@@ -136,10 +185,7 @@
 		busy = true;
 		error = '';
 		try {
-			const result = await apiRequest<{ project: { id: string } }>('/api/projects', {
-				method: 'POST',
-				body: JSON.stringify({ name: projectName.trim() })
-			});
+			const result = await createProject.mutateAsync(projectName.trim());
 			newDialog?.close();
 			await goto(`/projects/${result.project.id}`);
 		} catch (e) {
@@ -152,8 +198,8 @@
 		error = '';
 		importSource = source;
 		importName = '';
-		importMode = data.projects.length ? 'existing' : 'new';
-		destination = data.projects[0]?.id || '';
+		importMode = projects.length ? 'existing' : 'new';
+		destination = projects[0]?.id || '';
 		importOperation = crypto.randomUUID();
 		importDialog?.showModal();
 	}
@@ -185,10 +231,7 @@
 				icons: importSource === 'browser' ? localIcons : fileIcons,
 				...(importMode === 'existing' ? { projectId: destination } : { name: importName.trim() })
 			};
-			const result = await apiRequest<{ projectId: string }>('/api/projects/import', {
-				method: 'POST',
-				body: JSON.stringify(body)
-			});
+			const result = await importProject.mutateAsync(body);
 			if (importSource === 'browser') dismissImport();
 			importDialog?.close();
 			await goto(`/projects/${result.projectId}`);
@@ -251,7 +294,7 @@
 			</section>{/if}
 		<div class="project-toolbar">
 			<div class="project-tabs">
-				<span>All projects</span><span class="project-count">{data.projects.length}</span>
+				<span>All projects</span><span class="project-count">{projects.length}</span>
 			</div>
 			<div class="project-tools">
 				<label class="project-search">
@@ -273,8 +316,10 @@
 				/>
 			</div>
 		</div>
-		{#if data.loadError}<div class="feedback error" role="alert">
-				{data.loadError}<button class="quiet-button" onclick={() => invalidateAll()}>Retry</button>
+		{#if loadError}<div class="feedback error" role="alert">
+				{loadError}<button class="quiet-button" onclick={() => projectQuery.refetch()}>
+					Retry
+				</button>
 			</div>{/if}
 		{#if error && !newDialog?.open && !importDialog?.open}<p class="feedback error" role="alert">
 				{error}
@@ -349,7 +394,7 @@
 					</span><small>A fresh home for your icons</small>
 				</button>
 			</div>
-		{:else if !data.loadError}<div class="dashboard-empty">
+		{:else if !loadError && !projectQuery.isPending}<div class="dashboard-empty">
 				<IconSearch size={30} />
 				<h2>{query ? 'No projects found.' : 'Your next idea belongs here.'}</h2>
 				<p>
@@ -466,7 +511,7 @@
 			disabled={busy}
 			onchange={() => (importOperation = crypto.randomUUID())}
 		>
-			<legend class="sr-only">Import destination</legend>{#if data.projects.length}<label>
+			<legend class="sr-only">Import destination</legend>{#if projects.length}<label>
 					<input type="radio" bind:group={importMode} value="existing" /> Add to an existing project
 				</label>{/if}<label>
 				<input type="radio" bind:group={importMode} value="new" /> Save as a separate project
@@ -478,7 +523,7 @@
 					disabled={busy}
 					onchange={() => (importOperation = crypto.randomUUID())}
 				>
-					{#each data.projects as p}<option value={p.id}>{p.name}</option>{/each}
+					{#each projects as p}<option value={p.id}>{p.name}</option>{/each}
 				</select>
 			</label>{:else}<label class="account-field">
 				Project name<input

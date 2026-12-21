@@ -48,6 +48,7 @@
 		"@modelcontextprotocol/sdk": "^1.32.2",
 		"@neon/config": "^1.16.0",
 		"@neon/env": "^2.1.27",
+		"@tanstack/svelte-query": "^6.4.12",
 		"allo-font": "^1.2.5",
 		"base-ui-svelte": "^0.3.1",
 		"better-drizzle": "0.2.0",
