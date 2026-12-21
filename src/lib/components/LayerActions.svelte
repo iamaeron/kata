@@ -1,8 +1,8 @@
 <script lang="ts">
-	import MenuHighlight from './ui/MenuHighlight.svelte';
 	import { ContextMenu } from 'base-ui-svelte/context-menu';
 	import { Menu } from 'base-ui-svelte/menu';
-	import { onMount, type Snippet } from 'svelte';
+	import { onMount, tick, type Snippet } from 'svelte';
+	import IconPencil from '@/assets/icons/icon-pencil.svelte';
 	import IconDuplicateDuotone from '@/assets/icons/icon-duplicate-duotone.svelte';
 	import IconFlipH from '@/assets/icons/icon-flip-horizontal.svelte';
 	import IconFlipV from '@/assets/icons/icon-flip-vertical.svelte';
@@ -15,10 +15,30 @@
 	import IconTrash from '@/assets/icons/icon-trash.svelte';
 	import { editor } from '@/core/editor.svelte';
 	import type { Shape } from '@/core/types';
+	import MenuHighlight from './ui/MenuHighlight.svelte';
 
 	let { shape, children }: { shape: Shape; children: Snippet } = $props();
 	let menuOpen = $state(false);
 	let contextOpen = $state(false);
+	let renaming = $state(false);
+	let renameDraft = $state('');
+	let renameInput = $state<HTMLInputElement>();
+	function startRename() {
+		renameDraft = shape.name || shape.type;
+		renaming = true;
+		void tick().then(() =>
+			requestAnimationFrame(() => {
+				if (!renaming) return;
+				renameInput?.focus();
+				renameInput?.select();
+			})
+		);
+	}
+	function finishRename(cancel = false) {
+		if (!renaming) return;
+		renaming = false;
+		if (!cancel) editor.renameLayer(shape.id, renameDraft);
+	}
 	let isMac = $state(false);
 	onMount(() => {
 		isMac = /Mac|iPhone|iPad/.test(navigator.platform);
@@ -29,6 +49,13 @@
 	const targets = $derived(editor.sel.has(shape.id) ? editor.selShapes : [shape]);
 	const topLevel = $derived(targets.every((s) => editor.shapes.some((top) => top.id === s.id)));
 	const actions = $derived([
+		{
+			label: 'Rename',
+			icon: IconPencil,
+			run: startRename,
+			disabled: false,
+			preserveSelection: true
+		},
 		{
 			label: 'Group layers',
 			shortcut: isMac ? '⌘G' : 'Ctrl+G',
@@ -101,7 +128,7 @@
 		}
 	]);
 	const itemClass =
-		'flex w-full cursor-pointer items-center rounded-md px-3 gap-3 py-1.5 text-left text-[13px] outline-none data-[highlighted]:bg-bg data-[disabled]:cursor-default data-[disabled]:opacity-35';
+		'flex w-full cursor-pointer items-center rounded-md px-3 gap-3 py-1.25 text-left text-[13px] outline-none data-[highlighted]:bg-bg data-[disabled]:cursor-default data-[disabled]:opacity-35';
 	const popupClass =
 		'popup-motion menu-surface z-60 min-w-64 rounded-lg border border-line bg-panel p-1 text-ink shadow-lg outline-none';
 </script>
@@ -117,6 +144,29 @@
 >
 	<ContextMenu.Trigger class="layer-row relative min-w-0 flex-1">
 		<div class="pr-7">{@render children()}</div>
+		{#if renaming}
+			<input
+				bind:this={renameInput}
+				bind:value={renameDraft}
+				aria-label="Rename layer"
+				autocomplete="off"
+				spellcheck={false}
+				class="absolute inset-y-1 right-1 left-9 z-1 h-auto border-0 bg-[#2a2929] px-0 py-0 text-[13px] text-ink"
+				onblur={() => finishRename()}
+				onpointerdown={(e) => e.stopPropagation()}
+				ondragstart={(e) => {
+					e.preventDefault();
+					e.stopPropagation();
+				}}
+				onkeydown={(e) => {
+					e.stopPropagation();
+					if (e.key === 'Enter' || e.key === 'Escape') {
+						e.preventDefault();
+						finishRename(e.key === 'Escape');
+					}
+				}}
+			/>
+		{/if}
 		<Menu.Root
 			bind:open={menuOpen}
 			modal={false}
@@ -132,6 +182,7 @@
 				data-menu-active={menuOpen || contextOpen}
 				data-ui-trigger
 				draggable="false"
+				style={renaming ? 'visibility: hidden' : undefined}
 				ondragstart={(e) => {
 					e.preventDefault();
 					e.stopPropagation();
@@ -149,7 +200,7 @@
 								class={itemClass}
 								disabled={action.disabled}
 								onClick={() => {
-									selectTarget();
+									if (!action.preserveSelection) selectTarget();
 									action.run();
 								}}
 							>
@@ -179,7 +230,7 @@
 						class={itemClass}
 						disabled={action.disabled}
 						onClick={() => {
-							selectTarget();
+							if (!action.preserveSelection) selectTarget();
 							action.run();
 						}}
 					>

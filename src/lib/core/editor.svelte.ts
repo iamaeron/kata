@@ -158,6 +158,11 @@ export class Editor {
 		}
 		return undefined;
 	}
+	renameLayer(id: string, name: string) {
+		const shape = this.findShape(id);
+		const trimmed = name.trim();
+		if (shape && trimmed && trimmed !== shape.name) this.mutate(() => (shape.name = trimmed));
+	}
 
 	replaceShape(next: Shape, list: Shape[] = this.shapes): boolean {
 		const i = list.findIndex((s) => s.id === next.id);

@@ -40,7 +40,7 @@
 		(s.type === 'subtract' || s.type === 'group') && s.children && s.children.length
 			? s.children
 			: null;
-	const label = (s: Shape) => (s.type === 'subtract' ? 'subtract' : s.name || s.type);
+	const label = (s: Shape) => s.name || s.type;
 </script>
 
 {#snippet thumb(s: Shape)}

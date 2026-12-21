@@ -2,7 +2,7 @@
 	import { Tooltip } from 'base-ui-svelte/tooltip';
 	import IconDuplicate from '@/assets/icons/icon-duplicate.svelte';
 	import IconDuplicateFilled from '@/assets/icons/icon-duplicate-filled.svelte';
-	import IconPencilFilled from '@/assets/icons/icon-pen-filled.svelte';
+	import IconPencil from '@/assets/icons/icon-pencil.svelte';
 	import IconTrash from '@/assets/icons/icon-trash.svelte';
 	import IconTrashFilled from '@/assets/icons/icon-trash-filled.svelte';
 	import { editor } from '@/core/editor.svelte.ts';
@@ -117,7 +117,7 @@
 								class="inline-flex size-6 cursor-pointer items-center justify-center rounded border-0 bg-transparent p-0 text-mut [font:inherit] hover:bg-[#343333] hover:text-ink"
 								onclick={() => startEdit(v)}
 							>
-								<IconPencilFilled size={13} />
+								<IconPencil size={13} />
 							</Tooltip.Trigger>
 							<Tooltip.Portal>
 								<Tooltip.Positioner side="top" sideOffset={6} class="z-50">

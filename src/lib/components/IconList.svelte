@@ -7,9 +7,10 @@
 	import IconCloud from '@/assets/icons/icon-cloud.svelte';
 	import IconCloudCheck from '@/assets/icons/icon-cloud-check.svelte';
 	import IconDuplicate from '@/assets/icons/icon-duplicate.svelte';
+	import IconDuplicateDuotone from '@/assets/icons/icon-duplicate-duotone.svelte';
 	import IconImport from '@/assets/icons/icon-import.svelte';
+	import IconPencil from '@/assets/icons/icon-pencil.svelte';
 	import IconPlus from '@/assets/icons/icon-plus.svelte';
-	import IconPen from '@/assets/icons/icon-pen.svelte';
 	import IconSearch from '@/assets/icons/icon-search.svelte';
 	import IconThreeDotsHorizontal from '@/assets/icons/icon-three-dots-horizontal.svelte';
 	import IconTrash from '@/assets/icons/icon-trash.svelte';
@@ -447,7 +448,7 @@
 								data-ui-trigger
 								draggable="false"
 								style={renamingId === i.id ? 'visibility: hidden' : undefined}
-								class="pointer-events-none absolute top-1/2 right-1 bottom-0 inline-flex size-7 -translate-y-1/2 cursor-pointer items-center justify-center rounded-md border-0 bg-transparent p-0 text-inherit opacity-0 group-focus-within:pointer-events-auto group-focus-within:opacity-100 group-hover:pointer-events-auto group-hover:opacity-100 hover:bg-[#343333] focus-visible:opacity-100 focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-acc data-[open]:pointer-events-auto data-[open]:bg-[#2a2929] data-[open]:text-ink data-[open]:opacity-100"
+								class="pointer-events-none absolute top-1/2 right-1 bottom-0 inline-flex size-6 -translate-y-1/2 cursor-pointer items-center justify-center rounded-md border-0 bg-transparent p-0 text-inherit opacity-0 group-focus-within:pointer-events-auto group-focus-within:opacity-100 group-hover:pointer-events-auto group-hover:opacity-100 hover:bg-[#343333] focus-visible:opacity-100 focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-acc data-[open]:pointer-events-auto data-[open]:bg-[#2a2929] data-[open]:text-ink data-[open]:opacity-100"
 								ondragstart={(e) => {
 									e.preventDefault();
 									e.stopPropagation();
@@ -467,7 +468,7 @@
 											class="flex w-full cursor-pointer items-center rounded-md px-2 py-1.5 text-left text-[13px] text-inherit outline-none data-[highlighted]:bg-bg"
 											onClick={() => startRename(i.id)}
 										>
-											<IconPen size={18} class="mr-2 text-mut" />
+											<IconPencil size={22} class="mr-2 text-mut" />
 											Rename
 										</Menu.Item>
 										<Menu.Item
@@ -475,7 +476,7 @@
 											class="flex w-full cursor-pointer items-center rounded-md px-2 py-1.5 text-left text-[13px] text-inherit outline-none data-[highlighted]:bg-bg"
 											onClick={() => pickAction(i.id, 'dup')}
 										>
-											<IconDuplicate size={22} class="mr-2 text-mut" />
+											<IconDuplicateDuotone size={22} class="mr-2 text-mut" />
 											Duplicate
 										</Menu.Item>
 										<Menu.Item
