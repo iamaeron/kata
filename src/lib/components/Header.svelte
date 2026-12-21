@@ -6,6 +6,7 @@
 	import IconFlatten from '@/assets/icons/icon-flatten.svelte';
 	import IconPlug from '@/assets/icons/icon-plug.svelte';
 	import IconRedo from '@/assets/icons/icon-redo.svelte';
+	import IconRocket from '@/assets/icons/icon-rocket.svelte';
 	import IconUndo from '@/assets/icons/icon-undo.svelte';
 	import { editor } from '@/core/editor.svelte.ts';
 	import ActionIcon from './ui/ActionIcon.svelte';
@@ -34,15 +35,18 @@
 		<a href={editor.projectName ? '/dashboard' : '/'} class="mr-2.5 text-[15px] font-bold">Kata</a>
 		{#if editor.projectName}
 			<nav aria-label="Project breadcrumb" class="flex min-w-0 items-center gap-2">
-				<ProjectSwitcher currentProjectId={page.params.projectId} />
-				<span class="text-xs text-mut" aria-hidden="true">/</span>
-				<span
-					class="max-w-36 truncate text-xs text-ink"
-					aria-current="page"
-					title={editor.projectName}
+				<a
+					href="/dashboard"
+					class="inline-flex shrink-0 items-center gap-1.5 rounded-md border-0 bg-[#2a2929] px-1.5 py-0.5 text-inherit [font:inherit] hover:bg-[#343333] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-acc"
 				>
-					{editor.projectName}
-				</span>
+					<IconRocket size={18} class="text-mut" aria-hidden="true" />
+					Projects
+				</a>
+				<span class="text-xs text-mut" aria-hidden="true">/</span>
+				<ProjectSwitcher
+					currentProjectId={page.params.projectId}
+					currentProjectName={editor.projectName}
+				/>
 			</nav>
 		{/if}
 	</div>

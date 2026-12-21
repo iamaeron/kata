@@ -3,10 +3,12 @@
 	import { Menu } from 'base-ui-svelte/menu';
 	import { apiRequest } from '@/api-client';
 	import IconFolder from '@/assets/icons/icon-folder.svelte';
-	import IconRocket from '@/assets/icons/icon-rocket.svelte';
 	import MenuHighlight from '../ui/MenuHighlight.svelte';
 
-	let { currentProjectId }: { currentProjectId?: string } = $props();
+	let {
+		currentProjectId,
+		currentProjectName
+	}: { currentProjectId?: string; currentProjectName: string } = $props();
 	let projects = $state<{ id: string; name: string }[]>([]);
 	let loading = $state(false);
 	let loadError = $state('');
@@ -39,13 +41,19 @@
 	}}
 >
 	<Menu.Trigger
-		title="Projects"
+		title={`Switch project: ${currentProjectName}`}
 		data-ui-trigger
-		class="inline-flex shrink-0 cursor-pointer items-center gap-1.5 rounded-md border-0 bg-[#2a2929] px-1.5 py-0.5 text-inherit [font:inherit] hover:bg-[#343333] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-acc"
+		class="inline-flex min-w-0 cursor-pointer items-center gap-1.5 rounded-md border-0 bg-[#2a2929] px-1.5 py-0.5 text-inherit [font:inherit] hover:bg-[#343333] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-acc"
 	>
-		<IconRocket size={18} aria-hidden="true" />
-		Projects
-		<svg width="14" height="14" viewBox="0 0 24 24" fill="none" class="text-mut" aria-hidden="true">
+		<span class="max-w-36 truncate">{currentProjectName}</span>
+		<svg
+			width="14"
+			height="14"
+			viewBox="0 0 24 24"
+			fill="none"
+			class="shrink-0 text-mut"
+			aria-hidden="true"
+		>
 			<path
 				d="M 6 9 L 12 15 L 18 9"
 				stroke="currentColor"
