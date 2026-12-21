@@ -189,6 +189,20 @@ function subtractParts(s: Shape, mode: ElMode): ShapePart[] {
 		if (color && color !== 'none') push(shapeRegion(base), color, opacity);
 		return parts;
 	}
+	// Identical opaque paint has one visible silhouette. Rounding its fill and
+	// stroke separately creates mismatched cut corners and slivers between them.
+	if (
+		baseFill.length &&
+		baseStroke.length &&
+		s.fill !== 'none' &&
+		s.fill === s.stroke &&
+		s.sw > 0 &&
+		(s.fillOpacity ?? 1) === 1 &&
+		(s.strokeOpacity ?? 1) === 1
+	) {
+		push([...baseFill, ...baseStroke], s.fill);
+		return parts;
+	}
 	if (baseFill.length && s.fill && s.fill !== 'none') push(baseFill, s.fill, s.fillOpacity ?? 1);
 	if (baseStroke.length && s.stroke && s.stroke !== 'none' && s.sw > 0)
 		push(baseStroke, s.stroke, s.strokeOpacity ?? 1);

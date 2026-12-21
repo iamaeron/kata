@@ -108,8 +108,10 @@ export function roundBoundary(rings: Ring[], radius: number, smoothing = 0): str
 			for (let k = 0; k < fillets.length; k++) {
 				const current = fillets[k],
 					next = fillets[(k + 1) % fillets.length];
-				let end = next.start;
-				while (end < current.end - 1e-7) end += total;
+				// Only the last corner crosses the ring seam. Adjacent fillets can
+				// overlap by fitting tolerance; treating that as a wrap walks the
+				// entire outline again and cancels filled areas under even-odd fill.
+				const end = Math.max(current.end, next.start + (k === fillets.length - 1 ? total : 0));
 				for (let lap = -1; lap <= 2; lap++)
 					for (let i = 0; i < n; i++) {
 						const t = dist[i] + lap * total;

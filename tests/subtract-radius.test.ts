@@ -3,6 +3,8 @@ import test from 'node:test';
 import { mk, ST, pd, shapeParts, scaledBy } from '../src/lib/core/geometry';
 import { validateIcons } from '../src/lib/core/authoring';
 import type { Shape } from '../src/lib/core/types';
+import { ringsOfD, type Ring } from '../src/lib/core/boolean';
+import { roundBoundary } from '../src/lib/core/round-boundary';
 const fixture = (): Shape => ({
 	...mk('subtract', {}, ST()),
 	fill: 'currentColor',
@@ -137,4 +139,81 @@ test('moving the target cutter leaves the uncut ellipse visible across grid and 
 			assert.match(String(parts[0].attrs.d), /A 9 9/);
 			assert.ok(!/NaN|Infinity/.test(String(parts[0].attrs.d)));
 		}
+});
+
+// The Filled pen has both fill and stroke, rounded path vertices, and a stroked
+// open-path cutter. Its tessellated corners meet at the fillet fitting tolerance.
+const filledPen = (): Shape => ({
+	...mk('subtract', {}, ST()),
+	fill: 'currentColor',
+	fr: 'evenodd',
+	rx: 1,
+	children: [
+		mk(
+			'path',
+			{ d: 'M 3 21 L 9 20 L 22 7 L 17 2 L 4 15 Z', rad: { 2: 5, 3: 5 } },
+			{ ...ST(), fill: 'currentColor' }
+		),
+		mk('path', { d: 'M 11 6 L 18 13' }, ST())
+	]
+});
+const area = (ring: Ring) =>
+	Math.abs(
+		ring.reduce((sum, p, i) => {
+			const q = ring[(i + 1) % ring.length];
+			return sum + p[0] * q[1] - q[0] * p[1];
+		}, 0) / 2
+	);
+
+test('touching fillets trace the filled pen boundaries once instead of wrapping an extra lap', () => {
+	const s = filledPen();
+	s.rx = 0;
+	const rings = ringsOfD(pd(s));
+	assert.equal(rings.length, 2);
+	for (const radius of [0.25, 0.5, 1, 2, 4])
+		for (const smoothing of [0, 0.6, 1]) {
+			const rounded = ringsOfD(roundBoundary(rings, radius, smoothing));
+			assert.equal(rounded.length, 2);
+			for (let i = 0; i < rings.length; i++) {
+				assert.ok(
+					area(rounded[i]) <= area(rings[i]) * 1.01,
+					`Repeated boundary at radius ${radius}, smoothing ${smoothing}`
+				);
+				assert.ok(
+					area(rounded[i]) >= area(rings[i]) * 0.7,
+					`Lost pen region at radius ${radius}, smoothing ${smoothing}`
+				);
+			}
+		}
+});
+
+test('matching opaque fill and stroke round as one silhouette without pen seams', () => {
+	const s = filledPen(),
+		children = JSON.stringify(s.children);
+	for (const radius of [0, 0.5, 1, 2, 4]) {
+		s.rx = radius;
+		const parts = shapeParts(s);
+		assert.equal(parts.length, 1);
+		assert.equal(parts[0].attrs.d, pd(s));
+		assert.equal(parts[0].attrs.fill, 'currentColor');
+		assert.equal(parts[0].attrs['fill-rule'], 'evenodd');
+	}
+	assert.equal(JSON.stringify(s.children), children);
+});
+
+test('different colors and translucent fill/stroke retain separate paint semantics', () => {
+	for (const style of [
+		{ stroke: '#ff0000' },
+		{ fillOpacity: 0.5 },
+		{ strokeOpacity: 0.5 },
+		{ fillOpacity: 0.5, strokeOpacity: 0.5 }
+	]) {
+		const s = { ...filledPen(), ...style },
+			parts = shapeParts(s);
+		assert.equal(parts.length, 2);
+		assert.equal(parts[0].attrs.fill, s.fill);
+		assert.equal(parts[1].attrs.fill, s.stroke);
+		assert.equal(parts[0].attrs['fill-opacity'] ?? 1, s.fillOpacity ?? 1);
+		assert.equal(parts[1].attrs['fill-opacity'] ?? 1, s.strokeOpacity ?? 1);
+	}
 });
