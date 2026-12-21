@@ -147,8 +147,11 @@
 		}
 		if ((e.code === 'BracketLeft' || e.code === 'BracketRight') && editor.sel.size) {
 			e.preventDefault();
-			const d = e.shiftKey ? 90 : 15;
-			editor.rotateSelection(e.code === 'BracketRight' ? d : -d);
+			if (m) editor.order(e.code === 'BracketRight');
+			else {
+				const d = e.shiftKey ? 90 : 15;
+				editor.rotateSelection(e.code === 'BracketRight' ? d : -d);
+			}
 			return;
 		}
 		if (e.shiftKey && editor.sel.size && (k === 'h' || k === 'v')) {

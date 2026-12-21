@@ -57,8 +57,20 @@
 			run: () => editor.dupShapes(),
 			disabled: false
 		},
-		{ label: 'Bring forward', icon: IconUp, run: () => editor.order(true), disabled: !topLevel },
-		{ label: 'Send backward', icon: IconDown, run: () => editor.order(false), disabled: !topLevel },
+		{
+			label: 'Bring forward',
+			shortcut: isMac ? '⌘]' : 'Ctrl+]',
+			icon: IconUp,
+			run: () => editor.order(true),
+			disabled: !topLevel
+		},
+		{
+			label: 'Send backward',
+			shortcut: isMac ? '⌘[' : 'Ctrl+[',
+			icon: IconDown,
+			run: () => editor.order(false),
+			disabled: !topLevel
+		},
 		{
 			label: 'Flip horizontal',
 			shortcut: isMac ? '⇧H' : 'Shift+H',
