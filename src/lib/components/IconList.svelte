@@ -1,5 +1,4 @@
 <script lang="ts">
-	import AiIconActivity from './AiIconActivity.svelte';
 	import { Menu } from 'base-ui-svelte/menu';
 	import { Tooltip } from 'base-ui-svelte/tooltip';
 	import { onMount, tick, untrack } from 'svelte';
@@ -12,6 +11,7 @@
 	import IconTrash from '@/assets/icons/icon-trash.svelte';
 	import { editor } from '@/core/editor.svelte.ts';
 	import { GRID_SIZES, gridOf, svgOf } from '@/core/geometry.ts';
+	import AiIconActivity from './AiIconActivity.svelte';
 	import Btn from './ui/Btn.svelte';
 	import ItemButton from './ui/ItemButton.svelte';
 	import MenuHighlight from './ui/MenuHighlight.svelte';
@@ -380,7 +380,7 @@
 	</div>
 	<div class="flex pr-3 pb-3">
 		<div
-			class="flex min-h-10 w-full items-center gap-2 rounded-lg bg-white/[0.035] px-2 py-4 text-xs text-mut"
+			class="flex w-full items-center gap-2 rounded-lg bg-white/[0.035] p-2 text-xs text-mut"
 			role="status"
 			aria-live="polite"
 		>

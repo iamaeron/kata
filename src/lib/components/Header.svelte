@@ -3,15 +3,17 @@
 
 	let { onConnectMcp }: { onConnectMcp?: () => void } = $props();
 
+	import IconArrowLeft from '@/assets/icons/icon-arrow-left.svelte';
+	import IconChevronRight from '@/assets/icons/icon-chevron-right.svelte';
 	import IconFlatten from '@/assets/icons/icon-flatten.svelte';
 	import IconPlug from '@/assets/icons/icon-plug.svelte';
 	import IconRedo from '@/assets/icons/icon-redo.svelte';
 	import IconRocket from '@/assets/icons/icon-rocket.svelte';
 	import IconUndo from '@/assets/icons/icon-undo.svelte';
 	import { editor } from '@/core/editor.svelte.ts';
+	import ProjectSwitcher from './projects/ProjectSwitcher.svelte';
 	import ActionIcon from './ui/ActionIcon.svelte';
 	import Btn from './ui/Btn.svelte';
-	import ProjectSwitcher from './projects/ProjectSwitcher.svelte';
 
 	let importInput: HTMLInputElement;
 
@@ -37,12 +39,14 @@
 			<nav aria-label="Project breadcrumb" class="flex min-w-0 items-center gap-2">
 				<a
 					href="/dashboard"
-					class="inline-flex shrink-0 items-center gap-1.5 rounded-md border-0 bg-[#2a2929] px-1.5 py-0.5 text-inherit [font:inherit] hover:bg-[#343333] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-acc"
+					class="inline-flex shrink-0 items-center gap-1.5 rounded-md border-0 px-1.5 py-0.5 text-inherit [font:inherit] hover:bg-[#343333] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-acc"
 				>
-					<IconRocket size={18} class="text-mut" aria-hidden="true" />
+					<!-- <IconArrowLeft size={18} class="text-mut" aria-hidden="true" /> -->
 					Projects
 				</a>
-				<span class="text-xs text-mut" aria-hidden="true">/</span>
+				<span class="text-xs text-mut" aria-hidden="true">
+					<IconChevronRight size={12} />
+				</span>
 				<ProjectSwitcher
 					currentProjectId={page.params.projectId}
 					currentProjectName={editor.projectName}

@@ -180,6 +180,16 @@ export class ProjectWorkspace {
 			return !this.dirty;
 		} catch (e) {
 			this.handleError(e);
+			if (
+				e instanceof ApiError &&
+				[400, 413].includes(e.status) &&
+				this.pending?.operationId === operation.operationId
+			) {
+				const changedSinceSend = !same(this.editor.icons, operation.sent);
+				this.pending = null;
+				this.cache();
+				if (changedSinceSend) this.queueSave();
+			}
 			return false;
 		} finally {
 			this.saving = false;

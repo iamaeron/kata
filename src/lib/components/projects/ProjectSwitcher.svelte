@@ -1,7 +1,8 @@
 <script lang="ts">
-	import { onDestroy } from 'svelte';
 	import { Menu } from 'base-ui-svelte/menu';
+	import { onDestroy } from 'svelte';
 	import { apiRequest } from '@/api-client';
+	import IconChevronDownFilled from '@/assets/icons/icon-chevron-down-filled.svelte';
 	import IconFolder from '@/assets/icons/icon-folder.svelte';
 	import MenuHighlight from '../ui/MenuHighlight.svelte';
 
@@ -43,25 +44,10 @@
 	<Menu.Trigger
 		title={`Switch project: ${currentProjectName}`}
 		data-ui-trigger
-		class="inline-flex min-w-0 cursor-pointer items-center gap-1.5 rounded-md border-0 bg-[#2a2929] px-1.5 py-0.5 text-inherit [font:inherit] hover:bg-[#343333] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-acc"
+		class="inline-flex min-w-0 cursor-pointer items-center gap-1.5 rounded-md border-0  px-1.5 py-0.5 text-inherit [font:inherit] hover:bg-[#343333] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-acc"
 	>
-		<span class="max-w-36 truncate">{currentProjectName}</span>
-		<svg
-			width="14"
-			height="14"
-			viewBox="0 0 24 24"
-			fill="none"
-			class="shrink-0 text-mut"
-			aria-hidden="true"
-		>
-			<path
-				d="M 6 9 L 12 15 L 18 9"
-				stroke="currentColor"
-				stroke-width="2"
-				stroke-linecap="round"
-				stroke-linejoin="round"
-			/>
-		</svg>
+		<span class="max-w-36 truncate font-semibold">{currentProjectName}</span>
+		<IconChevronDownFilled size={14} class="shrink-0 text-mut" aria-hidden="true" />
 	</Menu.Trigger>
 	<Menu.Portal>
 		<Menu.Positioner sideOffset={4} align="start" class="z-50">
