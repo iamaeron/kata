@@ -21,12 +21,14 @@
 		{ label: 'SVG', icon: IconCode, run: () => editor.exportSVG() },
 		{ label: 'Svelte', icon: IconSvelte, run: () => editor.exportSvelte() },
 		{ label: 'TSX', icon: IconTypeScript, run: () => editor.exportTSX() },
-		{ label: 'PNG', icon: IconImage, run: () => editor.exportPNG() }
+		{ label: 'PNG', icon: IconImage, run: () => editor.exportPNG() },
+		{ label: 'JSON', icon: IconCode, run: () => editor.exportJSON() }
 	];
 	const copyOptions = [
 		{ label: 'SVG', icon: IconCode, run: () => editor.copySVG() },
 		{ label: 'Svelte', icon: IconSvelte, run: () => editor.copySvelte() },
-		{ label: 'TSX', icon: IconTypeScript, run: () => editor.copyTSX() }
+		{ label: 'TSX', icon: IconTypeScript, run: () => editor.copyTSX() },
+		{ label: 'JSON', icon: IconCode, run: () => editor.copyJSON() }
 	];
 </script>
 

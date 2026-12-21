@@ -1736,10 +1736,35 @@ export class Editor {
 		return this.saveFile(this.fname('.tsx'), this.tsx);
 	}
 
-	exportJSON() {
+	private collectionJSON() {
 		// Export the in-memory data as-is so malformed legacy data can still be
 		// backed up and repaired later instead of being blocked by validation.
-		return this.saveFile('kata-icons.json', JSON.stringify(this.icons, null, 2) + '\n');
+		return JSON.stringify(this.icons, null, 2) + '\n';
+	}
+
+	exportJSON() {
+		return this.saveFile('kata-icons.json', this.collectionJSON());
+	}
+
+	async copyJSON() {
+		const text = this.collectionJSON();
+		try {
+			await navigator.clipboard.writeText(text);
+		} catch {
+			const input = document.createElement('textarea');
+			input.value = text;
+			document.body.appendChild(input);
+			input.select();
+			try {
+				if (!document.execCommand('copy')) throw new Error('Copy failed');
+			} catch {
+				this.msg('Couldn’t copy JSON. Use Save as JSON instead.');
+				return;
+			} finally {
+				input.remove();
+			}
+		}
+		this.msg('Copied icons as JSON.');
 	}
 
 	importJSONText(text: string) {

@@ -1,4 +1,7 @@
 <script lang="ts">
+	import { fade } from 'svelte/transition';
+	import { backOut } from 'svelte/easing';
+	import IconImport from '@/assets/icons/icon-import.svelte';
 	import { Menu } from 'base-ui-svelte/menu';
 	import { Tooltip } from 'base-ui-svelte/tooltip';
 	import { onMount, tick, untrack } from 'svelte';
@@ -30,6 +33,8 @@
 	let searchOpen = $state(false);
 	let searchQuery = $state('');
 	let searchInput = $state<HTMLInputElement>();
+	let searchTrigger = $state<HTMLButtonElement>();
+	let importInput: HTMLInputElement;
 	let filteredIcons = $derived.by(() => {
 		const query = searchQuery.trim().toLowerCase();
 		return query
@@ -109,7 +114,37 @@
 
 	function toggleSearch() {
 		searchOpen = !searchOpen;
-		if (!searchOpen) searchQuery = '';
+		newIconTooltipOpen = false;
+		if (!searchOpen) {
+			searchQuery = '';
+			void tick().then(() => searchTrigger?.focus());
+		}
+	}
+
+	async function onImportFile(e: Event) {
+		const input = e.currentTarget as HTMLInputElement;
+		const file = input.files?.[0];
+		input.value = '';
+		if (!file) return;
+		try {
+			editor.importJSONText(await file.text());
+		} catch (err) {
+			editor.msg((err as Error).message);
+		}
+	}
+
+	function headerFade(node: Element) {
+		return fade(node, {
+			duration: matchMedia('(prefers-reduced-motion: reduce)').matches ? 0 : 120
+		});
+	}
+	function searchTransition(_node: Element) {
+		return {
+			duration: matchMedia('(prefers-reduced-motion: reduce)').matches ? 0 : 300,
+			easing: backOut,
+			css: (t: number) =>
+				`opacity: ${Math.max(0, Math.min(1, t))}; transform: translateX(${8 * (1 - t)}px) scale(${0.96 + 0.04 * t}); transform-origin: right center;`
+		};
 	}
 
 	function updateScrollFades() {
@@ -164,78 +199,129 @@
 	<div
 		class="sticky top-0 z-20 -mx-3 -mt-3 mb-2 flex shrink-0 items-center justify-between bg-panel/95 pt-3 pr-5 pb-2 pl-3 backdrop-blur-md max-[900px]:mr-0"
 	>
-		<h3 class="pl-2 text-sm font-bold">Icons</h3>
-		<div class="flex items-center gap-1">
+		<div class="grid min-h-7 w-full">
 			{#if searchOpen}
-				<input
-					bind:this={searchInput}
-					bind:value={searchQuery}
-					type="search"
-					aria-label="Search icons"
-					placeholder="Search icons"
-					class="w-28 text-xs"
-					onkeydown={(e) => {
-						if (e.key === 'Escape') {
-							if (searchQuery) searchQuery = '';
-							else toggleSearch();
-						}
-					}}
-				/>
-			{/if}
-			<button
-				type="button"
-				aria-label="Search icons"
-				title="Search icons"
-				aria-expanded={searchOpen}
-				class="inline-flex aspect-square size-7 shrink-0 cursor-pointer items-center justify-center rounded-md border-0 bg-transparent p-0 text-inherit [font:inherit] hover:bg-[#343333] focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-acc active:bg-[#2a2929]"
-				onclick={toggleSearch}
-			>
-				<IconSearch size={16} />
-			</button>
-			<Menu.Root modal={false}>
-				<Tooltip.Root bind:open={newIconTooltipOpen}>
-					<Tooltip.Trigger render="span" class="inline-flex">
-						<Menu.Trigger
-							id="newi"
-							aria-label="New icon"
-							data-ui-trigger
+				<div
+					class="col-start-1 row-start-1 flex h-7 min-w-0 items-center gap-1.5 rounded-md bg-[#2a2929] pl-2"
+					transition:searchTransition
+					inert={!searchOpen}
+				>
+					<IconSearch size={16} class="shrink-0 text-mut" aria-hidden="true" />
+					<input
+						bind:this={searchInput}
+						bind:value={searchQuery}
+						type="search"
+						aria-label="Search icons"
+						placeholder="Search icons"
+						class="h-full min-w-0 flex-1 border-0 bg-transparent p-0 text-xs outline-none focus:outline-none"
+						onkeydown={(e) => {
+							if (e.key === 'Escape') {
+								e.preventDefault();
+								if (searchQuery) searchQuery = '';
+								else toggleSearch();
+							}
+						}}
+					/>
+					<button
+						type="button"
+						aria-label="Close icon search"
+						title="Close search"
+						class="inline-flex size-7 shrink-0 cursor-pointer items-center justify-center rounded-md text-mut hover:bg-[#343333] hover:text-ink focus-visible:outline-2 focus-visible:outline-acc"
+						onclick={toggleSearch}
+					>
+						<svg width="16" height="16" viewBox="0 0 24 24" fill="none" aria-hidden="true">
+							<path
+								d="M 6 6 L 18 18 M 18 6 L 6 18"
+								stroke="currentColor"
+								stroke-width="2"
+								stroke-linecap="round"
+							/>
+						</svg>
+					</button>
+				</div>
+			{:else}
+				<div
+					class="col-start-1 row-start-1 flex w-full items-center justify-between"
+					transition:headerFade
+					inert={searchOpen}
+				>
+					<h3 class="pl-2 text-sm font-bold">Icons</h3>
+					<div class="flex items-center gap-1">
+						<button
+							bind:this={searchTrigger}
+							type="button"
+							aria-label="Search icons"
+							title="Search icons"
+							aria-expanded={false}
 							class="inline-flex aspect-square size-7 shrink-0 cursor-pointer items-center justify-center rounded-md border-0 bg-transparent p-0 text-inherit [font:inherit] hover:bg-[#343333] focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-acc active:bg-[#2a2929]"
-							onfocus={() => (newIconTooltipOpen = true)}
-							onblur={() => (newIconTooltipOpen = false)}
+							onclick={toggleSearch}
 						>
-							<IconPlus size={16} />
-						</Menu.Trigger>
-					</Tooltip.Trigger>
-					<Tooltip.Portal>
-						<Tooltip.Positioner side="bottom" sideOffset={6} align="end" class="z-50">
-							<Tooltip.Popup
-								class="popup-motion z-60 rounded-md border border-line bg-panel px-2 py-1 text-xs text-ink shadow-lg"
-							>
-								New icon
-							</Tooltip.Popup>
-						</Tooltip.Positioner>
-					</Tooltip.Portal>
-				</Tooltip.Root>
-				<Menu.Portal>
-					<Menu.Positioner sideOffset={4} align="start" class="z-50">
-						<Menu.Popup
-							aria-label="New icon size"
-							class="menu-surface popup-motion z-50 min-w-[7.5rem] rounded-md border border-line bg-panel p-1 text-ink shadow-lg outline-none"
+							<IconSearch size={16} />
+						</button>
+						<Menu.Root modal={false}>
+							<Tooltip.Root bind:open={newIconTooltipOpen}>
+								<Tooltip.Trigger render="span" class="inline-flex">
+									<Menu.Trigger
+										id="newi"
+										aria-label="New icon"
+										data-ui-trigger
+										class="inline-flex aspect-square size-7 shrink-0 cursor-pointer items-center justify-center rounded-md border-0 bg-transparent p-0 text-inherit [font:inherit] hover:bg-[#343333] focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-acc active:bg-[#2a2929]"
+										onfocus={() => (newIconTooltipOpen = true)}
+										onblur={() => (newIconTooltipOpen = false)}
+									>
+										<IconPlus size={16} />
+									</Menu.Trigger>
+								</Tooltip.Trigger>
+								<Tooltip.Portal>
+									<Tooltip.Positioner side="bottom" sideOffset={6} align="end" class="z-50">
+										<Tooltip.Popup
+											class="popup-motion z-60 rounded-md border border-line bg-panel px-2 py-1 text-xs text-ink shadow-lg"
+										>
+											New icon
+										</Tooltip.Popup>
+									</Tooltip.Positioner>
+								</Tooltip.Portal>
+							</Tooltip.Root>
+							<Menu.Portal>
+								<Menu.Positioner sideOffset={4} align="start" class="z-50">
+									<Menu.Popup
+										aria-label="New icon size"
+										class="menu-surface popup-motion z-50 min-w-[7.5rem] rounded-md border border-line bg-panel p-1 text-ink shadow-lg outline-none"
+									>
+										<MenuHighlight />
+										{#each GRID_SIZES as n (n)}
+											<Menu.Item
+												class="flex w-full cursor-pointer items-center rounded px-2 py-1.5 text-left text-[13px] text-inherit outline-none data-[highlighted]:bg-bg"
+												onClick={() => editor.newIcon(n)}
+											>
+												{n} × {n}
+											</Menu.Item>
+										{/each}
+									</Menu.Popup>
+								</Menu.Positioner>
+							</Menu.Portal>
+						</Menu.Root>
+						<button
+							type="button"
+							aria-label="Import JSON"
+							title="Import JSON"
+							class="inline-flex aspect-square size-7 shrink-0 cursor-pointer items-center justify-center rounded-md border-0 bg-transparent p-0 text-inherit [font:inherit] hover:bg-[#343333] focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-acc active:bg-[#2a2929]"
+							onclick={() => importInput.click()}
 						>
-							<MenuHighlight />
-							{#each GRID_SIZES as n (n)}
-								<Menu.Item
-									class="flex w-full cursor-pointer items-center rounded px-2 py-1.5 text-left text-[13px] text-inherit outline-none data-[highlighted]:bg-bg"
-									onClick={() => editor.newIcon(n)}
-								>
-									{n} × {n}
-								</Menu.Item>
-							{/each}
-						</Menu.Popup>
-					</Menu.Positioner>
-				</Menu.Portal>
-			</Menu.Root>
+							<IconImport size={16} aria-hidden="true" />
+						</button>
+					</div>
+				</div>
+			{/if}
 		</div>
+		<input
+			bind:this={importInput}
+			type="file"
+			accept="application/json,.json"
+			aria-label="Import icons JSON file"
+			class="hidden"
+			onchange={onImportFile}
+		/>
 	</div>
 	<div class="relative min-h-0 flex-1 pt-1 max-[900px]:flex-none">
 		<div

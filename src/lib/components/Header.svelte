@@ -14,20 +14,6 @@
 	import ProjectSwitcher from './projects/ProjectSwitcher.svelte';
 	import ActionIcon from './ui/ActionIcon.svelte';
 	import Btn from './ui/Btn.svelte';
-
-	let importInput: HTMLInputElement;
-
-	async function onImportFile(e: Event) {
-		const input = e.currentTarget as HTMLInputElement;
-		const file = input.files?.[0];
-		input.value = '';
-		if (!file) return;
-		try {
-			editor.importJSONText(await file.text());
-		} catch (err) {
-			editor.msg((err as Error).message);
-		}
-	}
 </script>
 
 <header
@@ -86,18 +72,5 @@
 				Sign up
 			</a>
 		{/if}
-		<Btn small title="Save all icons as a JSON file" onclick={() => editor.exportJSON()}>
-			Export JSON
-		</Btn>
-		<Btn small title="Load icons from a JSON file" onclick={() => importInput.click()}>
-			Import JSON
-		</Btn>
-		<input
-			bind:this={importInput}
-			type="file"
-			accept="application/json,.json"
-			class="hidden"
-			onchange={onImportFile}
-		/>
 	</div>
 </header>
