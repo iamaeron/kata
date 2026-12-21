@@ -215,7 +215,7 @@ export async function saveChanges(
 	const op = operationId(input.operationId);
 	if (!Array.isArray(input.changes) || input.changes.length > 1000)
 		error(400, 'Expected at most 1000 changes.');
-	const changes = input.changes.map((raw) => {
+	const changes = input.changes.map((raw, index) => {
 		if (!raw || typeof raw !== 'object') error(400, 'Invalid change.');
 		const c = raw as { iconId: unknown; expectedRevision: unknown; data: unknown };
 		if (typeof c.iconId !== 'string' || c.iconId.length > 100 || !c.iconId)
@@ -229,7 +229,7 @@ export async function saveChanges(
 		try {
 			data = c.data === null ? null : validateIcons([c.data])[0];
 		} catch (e) {
-			error(400, (e as Error).message);
+			error(400, `changes[${index}] (${c.iconId}): ${(e as Error).message}`);
 		}
 		if (data && data.id !== c.iconId) error(400, 'Icon ID does not match.');
 		return { iconId: c.iconId, expectedRevision: c.expectedRevision as number | null, data };

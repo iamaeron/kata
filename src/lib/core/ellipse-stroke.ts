@@ -15,6 +15,12 @@ export function wideEllipseStrokeD(s: Shape): string | null {
 		const r = a + half;
 		return `M ${fmt([cx - r, cy])} A ${r} ${r} 0 1 0 ${fmt([cx + r, cy])} A ${r} ${r} 0 1 0 ${fmt([cx - r, cy])} Z`;
 	}
+	if (a === 0) {
+		return `M ${fmt([cx - half, s.y!])} L ${fmt([cx - half, s.y! + s.h!])} A ${half} ${half} 0 0 0 ${fmt([cx + half, s.y! + s.h!])} L ${fmt([cx + half, s.y!])} A ${half} ${half} 0 0 0 ${fmt([cx - half, s.y!])} Z`;
+	}
+	if (b === 0) {
+		return `M ${fmt([s.x!, cy - half])} L ${fmt([s.x! + s.w!, cy - half])} A ${half} ${half} 0 0 1 ${fmt([s.x! + s.w!, cy + half])} L ${fmt([s.x!, cy + half])} A ${half} ${half} 0 0 1 ${fmt([s.x!, cy - half])} Z`;
+	}
 	// An oval's outer parallel curve is not another ellipse. Offset along its
 	// normals, then adaptively fit cubics so wide/flat ovals keep their shape.
 	const at = (t: number): { point: Point; tangent: Point } => {

@@ -1212,6 +1212,12 @@ export class Editor {
 					return s.type === 'group' ? (s.children ?? []).flatMap(leaves) : [s];
 				})
 				.forEach((s) => {
+					if ((k === 'w' || k === 'h') && (s.type === 'ellipse' || s.type === 'rect')) {
+						const dimension = Number(v);
+						if (Number.isFinite(dimension))
+							s[k] = Math.max(s.type === 'ellipse' ? 0 : 0.01, dimension);
+						return;
+					}
 					if (s.type === 'path' && (k === 'x' || k === 'y' || k === 'w' || k === 'h')) {
 						const b = boundsOf(s);
 						const val = Number(v) || 0;

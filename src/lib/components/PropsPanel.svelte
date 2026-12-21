@@ -84,7 +84,10 @@
 		const value =
 			drag.kind === 'x' || drag.kind === 'y'
 				? next
-				: Math.max(drag.kind === 'w' || drag.kind === 'h' ? 0.01 : 0, next);
+				: Math.max(
+						(drag.kind === 'w' || drag.kind === 'h') && one?.type !== 'ellipse' ? 0.01 : 0,
+						next
+					);
 		if (drag.kind === 'smoothing') editor.applySmooth(Math.min(100, value) / 100);
 		else if (drag.kind === 'stroke') editor.setProp('sw', value);
 		else if (drag.kind === 'radius') editor.applyRadius(value);

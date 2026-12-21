@@ -205,8 +205,14 @@ function normalizeShape(raw: unknown, path: string, seen: Set<string>): Shape {
 		shape.y = num(raw.y, `${path}.y`);
 		shape.w = num(raw.w, `${path}.w`);
 		shape.h = num(raw.h, `${path}.h`);
-		if (shape.w <= 0) fail(`${path}.w`, 'must be > 0');
-		if (shape.h <= 0) fail(`${path}.h`, 'must be > 0');
+		if (t === 'ellipse') {
+			// A zero-size ellipse is an intentional dot whose size comes from its stroke.
+			if (shape.w < 0) fail(`${path}.w`, 'must be >= 0');
+			if (shape.h < 0) fail(`${path}.h`, 'must be >= 0');
+		} else {
+			if (shape.w <= 0) fail(`${path}.w`, 'must be > 0');
+			if (shape.h <= 0) fail(`${path}.h`, 'must be > 0');
+		}
 		if (t === 'rect') {
 			const rx = optNum(raw.rx, `${path}.rx`);
 			if (rx !== undefined) {

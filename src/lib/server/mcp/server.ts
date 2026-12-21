@@ -212,8 +212,16 @@ const SHAPE_DEFS = {
 			...COMMON_SCHEMA_PROPS,
 			x: { type: 'number', description: 'Left edge (rect/ellipse).' },
 			y: { type: 'number', description: 'Top edge (rect/ellipse).' },
-			w: { type: 'number', description: 'Width > 0 (rect/ellipse).' },
-			h: { type: 'number', description: 'Height > 0 (rect/ellipse).' },
+			w: {
+				type: 'number',
+				description:
+					'Width: > 0 for rectangles, >= 0 for ellipses. Use w=0 and h=0 for a stroke-sized dot.'
+			},
+			h: {
+				type: 'number',
+				description:
+					'Height: > 0 for rectangles, >= 0 for ellipses. Use w=0 and h=0 for a stroke-sized dot.'
+			},
 			rx: {
 				type: 'number',
 				minimum: 0,
