@@ -221,6 +221,19 @@
 	bottom: -2px;
 }
 
+/* Keep menu, select, and popover triggers highlighted until their popup closes. */
+:is(button, a)[aria-haspopup][aria-expanded='true'],
+button[data-menu-active='true'] {
+	background-color: #343333;
+	color: var(--ink);
+}
+
+/* A swatch must retain its actual paint; use an outer highlight instead. */
+button.paint-swatch[aria-expanded='true'] {
+	outline: 2px solid var(--mut);
+	outline-offset: 2px;
+}
+
 /* Shared popup surfaces: one border, with depth supplied only by the outer shadow. */
 .menu-surface {
 	position: relative;

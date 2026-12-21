@@ -2,7 +2,7 @@
 	import MenuHighlight from './ui/MenuHighlight.svelte';
 	import { ContextMenu } from 'base-ui-svelte/context-menu';
 	import { Menu } from 'base-ui-svelte/menu';
-	import type { Snippet } from 'svelte';
+	import { onMount, type Snippet } from 'svelte';
 	import IconDuplicateDuotone from '@/assets/icons/icon-duplicate-duotone.svelte';
 	import IconFlipH from '@/assets/icons/icon-flip-horizontal.svelte';
 	import IconFlipV from '@/assets/icons/icon-flip-vertical.svelte';
@@ -19,6 +19,10 @@
 	let { shape, children }: { shape: Shape; children: Snippet } = $props();
 	let menuOpen = $state(false);
 	let contextOpen = $state(false);
+	let isMac = $state(false);
+	onMount(() => {
+		isMac = /Mac|iPhone|iPad/.test(navigator.platform);
+	});
 	function selectTarget() {
 		if (!editor.sel.has(shape.id)) editor.selectLayer(shape.id, false);
 	}
@@ -27,24 +31,28 @@
 	const actions = $derived([
 		{
 			label: 'Group layers',
+			shortcut: isMac ? '⌘G' : 'Ctrl+G',
 			icon: IconDuplicateDuotone,
 			run: () => editor.group(),
 			disabled: !topLevel || targets.length < 2
 		},
 		{
 			label: 'Ungroup',
+			shortcut: isMac ? '⇧⌘G' : 'Ctrl+Shift+G',
 			icon: IconDuplicateDuotone,
 			run: () => editor.ungroup(),
 			disabled: !topLevel || targets.length !== 1 || shape.type !== 'group'
 		},
 		{
 			label: 'Edit points',
+			shortcut: isMac ? '↵' : 'Enter',
 			icon: IconSnap,
 			run: () => editor.editPts(shape.id),
 			disabled: targets.length !== 1 || shape.type === 'subtract' || shape.type === 'group'
 		},
 		{
 			label: 'Duplicate',
+			shortcut: isMac ? '⌘D' : 'Ctrl+D',
 			icon: IconDuplicateDuotone,
 			run: () => editor.dupShapes(),
 			disabled: false
@@ -53,12 +61,14 @@
 		{ label: 'Send backward', icon: IconDown, run: () => editor.order(false), disabled: !topLevel },
 		{
 			label: 'Flip horizontal',
+			shortcut: isMac ? '⇧H' : 'Shift+H',
 			icon: IconFlipH,
 			run: () => editor.flip(true, false),
 			disabled: false
 		},
 		{
 			label: 'Flip vertical',
+			shortcut: isMac ? '⇧V' : 'Shift+V',
 			icon: IconFlipV,
 			run: () => editor.flip(false, true),
 			disabled: false
@@ -70,12 +80,18 @@
 			run: () => editor.subtract(),
 			disabled: !topLevel || targets.length < 2
 		},
-		{ label: 'Delete', icon: IconTrash, run: () => editor.delShapes(), disabled: false }
+		{
+			label: 'Delete',
+			shortcut: isMac ? '⌫' : 'Del',
+			icon: IconTrash,
+			run: () => editor.delShapes(),
+			disabled: false
+		}
 	]);
 	const itemClass =
 		'flex w-full cursor-pointer items-center rounded-md px-3 gap-3 py-1.5 text-left text-[13px] outline-none data-[highlighted]:bg-bg data-[disabled]:cursor-default data-[disabled]:opacity-35';
 	const popupClass =
-		'popup-motion menu-surface z-60 min-w-44 rounded-lg border border-line bg-panel p-1 text-ink shadow-lg outline-none';
+		'popup-motion menu-surface z-60 min-w-64 rounded-lg border border-line bg-panel p-1 text-ink shadow-lg outline-none';
 </script>
 
 <ContextMenu.Root
@@ -87,7 +103,7 @@
 		}
 	}}
 >
-	<ContextMenu.Trigger class="layer-row relative min-w-0 flex-1" data-ui-trigger>
+	<ContextMenu.Trigger class="layer-row relative min-w-0 flex-1">
 		<div class="pr-7">{@render children()}</div>
 		<Menu.Root
 			bind:open={menuOpen}
@@ -130,6 +146,11 @@
 									class={action.label === 'Delete' ? 'text-red-400' : 'text-mut'}
 								/>
 								<span class:text-red-400={action.label === 'Delete'}>{action.label}</span>
+								{#if action.shortcut}<kbd
+										class="ml-auto shrink-0 pl-4 font-sans text-[11px] whitespace-nowrap text-mut"
+									>
+										{action.shortcut}
+									</kbd>{/if}
 							</Menu.Item>
 						{/each}
 					</Menu.Popup>
@@ -155,6 +176,11 @@
 							class={action.label === 'Delete' ? 'text-red-400' : 'text-mut'}
 						/>
 						<span class:text-red-400={action.label === 'Delete'}>{action.label}</span>
+						{#if action.shortcut}<kbd
+								class="ml-auto shrink-0 pl-4 font-sans text-[11px] whitespace-nowrap text-mut"
+							>
+								{action.shortcut}
+							</kbd>{/if}
 					</ContextMenu.Item>
 				{/each}
 			</ContextMenu.Popup>
