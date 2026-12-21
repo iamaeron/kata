@@ -257,3 +257,9 @@ button.paint-swatch[aria-expanded='true'] {
 .menu-surface [role='option'] {
 	background-color: transparent;
 }
+
+/* An exiting popup stays mounted for its fade. Its items must not steal
+   focus from a newly opened rename input when the pointer moves over it. */
+[role='menu'][data-closed] {
+	pointer-events: none;
+}
