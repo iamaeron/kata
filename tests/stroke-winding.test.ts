@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
-import { mk, ST, shapeParts } from '../src/lib/core/geometry';
+import { mk, ST, shapeParts, parseD } from '../src/lib/core/geometry';
 import {
 	ringsOfD,
 	strokeRegionGroups,
@@ -79,4 +79,28 @@ test('closed strokes retain their center hole in either path direction', () => {
 		assert.equal(contains(rings, [4, -0.5]), true);
 		assert.equal(contains(rings, [4, -1.5]), false);
 	}
+});
+
+test('100% smoothing keeps opposite gear notches equally rounded', () => {
+	const s = gear();
+	s.rx = 1;
+	s.children![0].smooth = 1;
+	const original = JSON.stringify(s.children);
+	const spans = { left: 0, right: 0 };
+	let previous: number[] | undefined;
+	for (const segment of parseD(String(shapeParts(s)[0].attrs.d))) {
+		if (segment.c === 'C' && previous && segment.p) {
+			const end = segment.p;
+			// The single fillet crossing y=12 rounds each inward-facing notch.
+			if ((previous[1] - 12) * (end[1] - 12) < 0) {
+				const span = Math.abs(previous[1] - end[1]);
+				if (previous[0] < 5 && end[0] < 5) spans.left = Math.max(spans.left, span);
+				if (previous[0] > 19 && end[0] > 19) spans.right = Math.max(spans.right, span);
+			}
+		}
+		previous = segment.c === 'Z' ? undefined : segment.p;
+	}
+	assert.ok(spans.left > 0.9 && spans.right > 0.9, JSON.stringify(spans));
+	assert.ok(Math.abs(spans.left - spans.right) < 0.1, JSON.stringify(spans));
+	assert.equal(JSON.stringify(s.children), original);
 });

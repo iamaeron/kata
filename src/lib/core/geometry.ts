@@ -6,6 +6,7 @@ import {
 	ringsToD,
 	strokeRegionGroups,
 	subtractRegionRings,
+	type Ring,
 	type Region
 } from './boolean';
 import type { Box, Corner, Icon, Seg, Shape, Style, SubPath, Variant } from './types';
@@ -166,7 +167,7 @@ function subtractParts(s: Shape, mode: ElMode): ShapePart[] {
 	const parts: ShapePart[] = [];
 
 	const push = (region: Region, color: string, opacity = 1) => {
-		const d = roundedSubtractD(s, ringsToD(subtractRegionRings(region, subRegions)));
+		const d = roundedSubtractRings(s, subtractRegionRings(region, subRegions));
 		if (!d) return;
 		const attrs: Record<string, string | number> = {
 			d,
@@ -993,9 +994,11 @@ function shapeRegion(s: Shape): Region {
 }
 
 /** Round the final boolean boundary, including corners introduced by cutters. */
-function roundedSubtractD(s: Shape, d: string): string {
-	if (!d || !(s.rx && s.rx > 0)) return d;
-	return roundBoundary(ringsOfD(d), s.rx, s.smooth ?? DEFAULT_CORNER_SMOOTH);
+function roundedSubtractRings(s: Shape, rings: Ring[]): string {
+	if (!(s.rx && s.rx > 0)) return ringsToD(rings);
+	// Preserve intersection precision until corners are fitted. Serializing to
+	// two-decimal SVG first introduces tiny jogs that falsely clamp nearby radii.
+	return roundBoundary(rings, s.rx, s.smooth ?? DEFAULT_CORNER_SMOOTH);
 }
 
 export function pd(s: Shape): string {
@@ -1006,9 +1009,9 @@ export function pd(s: Shape): string {
 			return ringsToD(subtractRegionRings(shapeRegion({ ...s, rot: 0 }), []));
 		const kids = s.children ?? [];
 		if (kids.length < 2) return '';
-		return roundedSubtractD(
+		return roundedSubtractRings(
 			s,
-			ringsToD(subtractRegionRings(shapeRegion(kids[0]), kids.slice(1).map(shapeRegion)))
+			subtractRegionRings(shapeRegion(kids[0]), kids.slice(1).map(shapeRegion))
 		);
 	}
 	return s.rad && Object.values(s.rad).some((v) => v > 0) && corners(s).length ? roundD(s) : s.d!;
