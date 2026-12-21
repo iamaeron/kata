@@ -265,7 +265,7 @@
 										id="newi"
 										aria-label="New icon"
 										data-ui-trigger
-										class="inline-flex aspect-square size-7 shrink-0 cursor-pointer items-center justify-center rounded-md border-0 bg-transparent p-0 text-inherit [font:inherit] hover:bg-[#343333] focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-acc active:bg-[#2a2929]"
+										class="inline-flex aspect-square size-7 shrink-0 cursor-pointer items-center justify-center rounded-md border-0 bg-transparent p-0 text-inherit [font:inherit] hover:bg-[#343333] focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-acc active:bg-[#2a2929] data-[open]:bg-[#2a2929] data-[open]:text-ink"
 										onfocus={() => (newIconTooltipOpen = true)}
 										onblur={() => (newIconTooltipOpen = false)}
 									>
